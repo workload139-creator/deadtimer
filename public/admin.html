@@ -8,4 +8,25 @@
 <h2>Participant locations (only after participant approval)</h2><div id="locations"></div>
 <h2>Live participant cameras</h2><div id="liveCameras" class="photos"></div>
 <h2>Photos sent by participant</h2><div id="photos" class="photos"></div>
+
+<h2>DEADTIMER AI INTELLIGENCE</h2>
+<section class="panel" id="intelligencePanel">
+  <p class="muted">Admin-only · Upload a photo/video you are authorized to inspect. Analysis runs in this browser; the file is not sent to DeadTimer.</p>
+  <label>Choose photo or video <input id="intelFile" type="file" accept="image/*,video/*"></label>
+  <div id="intelPreview" class="photos"></div>
+  <div id="intelMeta" class="session muted" aria-live="polite">No file selected.</div>
+  <div class="actions">
+    <button id="intelLens" disabled>Open Google Lens</button>
+    <button id="intelBing" disabled class="secondary">Open Bing Visual Search</button>
+    <button id="intelCopy" disabled>Copy file details</button>
+  </div>
+  <p class="muted">Visual search opens the provider's website. Upload the same file there manually. DeadTimer cannot automatically read private profiles or guarantee that every public repost is indexed.</p>
+  <h3>Public result details (only what the public page visibly shows)</h3>
+  <label>Platform <select id="intelPlatform"><option>Instagram</option><option>Facebook</option><option>X</option><option>Reddit</option><option>TikTok</option><option>YouTube</option><option>Other</option></select></label>
+  <label>Visible public username <input id="intelUsername" maxlength="120" placeholder="@username shown on the public post"></label>
+  <label>Public post URL <input id="intelUrl" type="url" placeholder="https://..."></label>
+  <label>Publicly stated place (optional) <input id="intelPlace" maxlength="160" placeholder="Only if the post itself states it"></label>
+  <button id="intelAdd">Add result to this page</button>
+  <div id="intelResults" class="photos"></div>
+</section>
 </section></main><script src="/socket.io/socket.io.js"></script><script src="/admin.js?v=20261129-2"></script></body></html>
