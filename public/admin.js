@@ -25,7 +25,7 @@ socket.on("admin:ready", items => {
   isAdminReady = true;
   $("loginPanel").hidden = true; $("dashboard").hidden = false;
   $("msg").textContent = "Admin login successful.";
-  items.forEach(renderSession);
+  items.forEach(item => { renderSession(item); if (item.location) renderLocation({id:item.id, ...item.location}); });
 });
 socket.on("admin:error", msg => { isAdminReady = false; $("msg").textContent = msg; });
 socket.on("admin:link", url => {
