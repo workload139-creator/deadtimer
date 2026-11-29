@@ -6,7 +6,6 @@ import android.media.projection.MediaProjectionManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -15,7 +14,7 @@ public class MainActivity extends Activity {
     private static final int REQUEST_CAPTURE = 701;
     private String sessionId;
     private TextView status;
-    private Button startButton;
+    private Button toggleButton;
     private boolean permissionRequestOpen = false;
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -29,6 +28,11 @@ public class MainActivity extends Activity {
         setIntent(intent);
         sessionId = readSession(intent);
         showScreen();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        syncButton();
     }
 
     private String readSession(Intent intent) {
@@ -52,7 +56,7 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
 
         TextView detail = new TextView(this);
-        detail.setText("Screen sharing starts only after you approve Android's system screen-capture prompt. The administrator can view your screen while sharing is active. You can stop at any time.");
+        detail.setText("Tap the button to start screen sharing. Android will ask you to approve screen capture. Tap the same button again to stop sharing. A permanent notification also provides a Stop control.");
         detail.setTextSize(16);
         detail.setTextColor(0xFFE0E6F0);
         detail.setGravity(Gravity.CENTER);
@@ -61,41 +65,49 @@ public class MainActivity extends Activity {
         status = new TextView(this);
         status.setTextColor(0xFF8FE3B0);
         status.setGravity(Gravity.CENTER);
-        status.setText(sessionId == null
-                ? "Open your personal sharing link to connect."
-                : "Ready to request screen-sharing permission.");
 
-        startButton = new Button(this);
-        startButton.setText("ALLOW SCREEN SHARING");
-        startButton.setEnabled(true);
-        startButton.setOnClickListener(v -> requestCapture());
-
-        Button stop = new Button(this);
-        stop.setText("STOP SHARING");
-        stop.setOnClickListener(v -> {
-            stopService(new Intent(this, ScreenShareService.class).setAction(ScreenShareService.ACTION_STOP));
-            status.setText("Sharing stopped.");
-            startButton.setEnabled(sessionId != null);
-        });
+        toggleButton = new Button(this);
+        toggleButton.setOnClickListener(v -> toggleSharing());
 
         root.addView(title);
         root.addView(detail);
         root.addView(status);
-        root.addView(startButton);
-        root.addView(stop);
+        root.addView(toggleButton);
         setContentView(root);
+        syncButton();
+    }
+
+    private void syncButton() {
+        if (toggleButton == null || status == null) return;
+        if (ScreenShareService.isRunning) {
+            toggleButton.setText("STOP SCREEN SHARING");
+            status.setText("Sharing service is running. Tap to stop.");
+        } else {
+            toggleButton.setText("START SCREEN SHARING");
+            status.setText(sessionId == null
+                    ? "Open your personal sharing link sent by Admin first."
+                    : "Ready. Tap START SCREEN SHARING and approve Android's prompt.");
+        }
+        toggleButton.setEnabled(!permissionRequestOpen);
+    }
+
+    private void toggleSharing() {
+        if (ScreenShareService.isRunning) {
+            stopService(new Intent(this, ScreenShareService.class));
+            ScreenShareService.isRunning = false;
+            status.setText("Screen sharing stopped.");
+            syncButton();
+            return;
+        }
+        requestCapture();
     }
 
     private void requestCapture() {
         if (sessionId == null) {
             status.setText("No active session link. Open the sharing link sent by the Admin first.");
-            startButton.setEnabled(true);
             return;
         }
-        if (permissionRequestOpen) {
-            status.setText("Android's permission window is already open. Approve it there, or press Back and try again.");
-            return;
-        }
+        if (permissionRequestOpen) return;
         try {
             MediaProjectionManager manager =
                     (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
@@ -104,12 +116,12 @@ public class MainActivity extends Activity {
                 return;
             }
             permissionRequestOpen = true;
-            startButton.setEnabled(false);
-            status.setText("Android permission window opened. Tap Start now / Start sharing in that system window.");
+            toggleButton.setEnabled(false);
+            status.setText("Android permission window opened. Select the screen/app and tap Start now.");
             startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_CAPTURE);
         } catch (Exception e) {
             permissionRequestOpen = false;
-            startButton.setEnabled(true);
+            syncButton();
             status.setText("Could not open Android permission. Please try again.");
         }
     }
@@ -120,8 +132,8 @@ public class MainActivity extends Activity {
         permissionRequestOpen = false;
 
         if (resultCode != RESULT_OK || data == null) {
-            status.setText("Permission was not approved. Sharing is OFF. Tap ALLOW SCREEN SHARING to try again.");
-            startButton.setEnabled(true);
+            status.setText("Permission not approved. Sharing is OFF.");
+            syncButton();
             return;
         }
 
@@ -135,11 +147,12 @@ public class MainActivity extends Activity {
             } else {
                 startService(service);
             }
-            status.setText("Sharing request sent. Keep this app open briefly; the persistent notification will confirm when active.");
-            startButton.setEnabled(false);
+            status.setText("Starting screen sharing. Wait for the persistent notification.");
+            toggleButton.setText("STOP SCREEN SHARING");
+            toggleButton.setEnabled(true);
         } catch (Exception e) {
-            status.setText("Could not start sharing. Please reopen the link and try again.");
-            startButton.setEnabled(true);
+            status.setText("Could not start sharing. Please open the link and try again.");
+            syncButton();
         }
     }
 }
