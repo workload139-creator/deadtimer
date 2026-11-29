@@ -1,15 +1,33 @@
-const socket = io();
+const socket = io({ reconnection: true, reconnectionAttempts: Infinity, reconnectionDelay: 1000, reconnectionDelayMax: 5000 });
 const $ = id => document.getElementById(id);
-$("login").onclick = () => socket.emit("admin:auth", $("password").value);
+let adminPassword = "";
+let isAdminReady = false;
+$("login").onclick = () => {
+  adminPassword = $("password").value;
+  if (!adminPassword) { $("msg").textContent = "Enter the admin password."; return; }
+  socket.emit("admin:auth", adminPassword);
+};
+socket.on("connect", () => {
+  isAdminReady = false;
+  if (adminPassword) {
+    $("msg").textContent = "Reconnecting Admin session…";
+    socket.emit("admin:auth", adminPassword);
+  }
+});
+socket.on("disconnect", () => {
+  isAdminReady = false;
+  $("msg").textContent = "Admin connection lost. Reconnecting…";
+});
 $("password").addEventListener("keydown", e => { if (e.key === "Enter") $("login").click(); });
-$("create").onclick = () => socket.emit("admin:create-link");
-$("logout").onclick = () => { socket.emit("admin:logout"); $("dashboard").hidden = true; $("loginPanel").hidden = false; $("msg").textContent = "Logged out."; };
+$("create").onclick = () => { if (!isAdminReady || !socket.connected) { $("msg").textContent = "Admin is reconnecting. Please wait and try again."; return; } socket.emit("admin:create-link"); };
+$("logout").onclick = () => { socket.emit("admin:logout"); adminPassword = ""; isAdminReady = false; $("dashboard").hidden = true; $("loginPanel").hidden = false; $("msg").textContent = "Logged out."; };
 socket.on("admin:ready", items => {
+  isAdminReady = true;
   $("loginPanel").hidden = true; $("dashboard").hidden = false;
   $("msg").textContent = "Admin login successful.";
   items.forEach(renderSession);
 });
-socket.on("admin:error", msg => $("msg").textContent = msg);
+socket.on("admin:error", msg => { isAdminReady = false; $("msg").textContent = msg; });
 socket.on("admin:link", url => {
   const a = document.createElement("a"); a.href = new URL(url, location.origin).href; a.textContent = a.href; a.target = "_blank";
   $("link").replaceChildren(a);
