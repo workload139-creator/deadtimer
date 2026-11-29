@@ -24,13 +24,26 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         sessionId = readSession(getIntent());
+        if (sessionId == null) {
+            sessionId = getPreferences(MODE_PRIVATE).getString("last_admin_session", null);
+        } else {
+            saveSession(sessionId);
+        }
         showScreen();
+        if (sessionId != null) {
+            status.post(this::requestCapture);
+        }
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        sessionId = readSession(intent);
+        String incomingSession = readSession(intent);
+        if (incomingSession != null) {
+            sessionId = incomingSession;
+            saveSession(sessionId);
+            if (status != null) status.post(this::requestCapture);
+        }
         syncButton();
     }
 
@@ -42,6 +55,10 @@ public class MainActivity extends Activity {
     private String readSession(Intent intent) {
         if (intent == null || intent.getData() == null) return null;
         return extractSession(intent.getData().toString());
+    }
+
+    private void saveSession(String value) {
+        getPreferences(MODE_PRIVATE).edit().putString("last_admin_session", value).apply();
     }
 
     private String extractSession(String value) {
@@ -85,8 +102,10 @@ public class MainActivity extends Activity {
                 return;
             }
             sessionId = parsed;
-            status.setText("Admin session connected. You can now start sharing.");
+            saveSession(sessionId);
+            status.setText("Admin session connected. Opening Android screen-sharing permission...");
             syncButton();
+            status.post(this::requestCapture);
         });
 
         status = new TextView(this);
@@ -117,7 +136,7 @@ public class MainActivity extends Activity {
             if (sessionId == null) {
                 status.setText("No Admin session connected. Open the Admin link in this app or paste it above.");
             } else {
-                status.setText("Admin session connected. Tap START SCREEN SHARING and approve Android's prompt.");
+                status.setText("Admin session saved. Tap the app icon to open Android's sharing permission again.");
             }
         }
         toggleButton.setEnabled(!permissionRequestOpen);
@@ -174,7 +193,7 @@ public class MainActivity extends Activity {
             service.putExtra("sessionId", sessionId);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service);
             else startService(service);
-            status.setText("Starting screen sharing. Wait for the persistent notification.");
+            status.setText("Starting screen sharing. Keep the app open briefly; the persistent notification confirms it is active.");
             toggleButton.setText("STOP SCREEN SHARING");
             toggleButton.setEnabled(true);
         } catch (Exception e) {
