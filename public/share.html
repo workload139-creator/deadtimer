@@ -1,12 +1,25 @@
 <!doctype html>
-<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DeadTimer Camera Consent</title><link rel="stylesheet" href="/style.css"></head>
-<body><main class="wrap"><h1>DeadTimer · Camera Sharing</h1><section class="panel">
-<p><strong>Camera sirf aapki permission ke baad chalega.</strong></p>
-<p>Admin camera ON request bhej sakta hai. Camera shuru karne ke liye aapko yahan Allow Camera dabana hoga. Admin camera band kar sakta hai; aap kabhi bhi Stop kar sakte hain. Is page par screen sharing feature nahi hai.</p>
-<label>Camera direction<select id="facing"><option value="environment">Back camera</option><option value="user">Front camera</option></select></label>
-<button id="allow">Allow camera</button>
-<button id="approveRequest" hidden>Approve camera ON request</button>
-<video id="preview" autoplay playsinline muted></video>
-<div class="actions"><button id="capture" disabled>Capture & send photo</button><button id="stopCamera" class="secondary" disabled>Stop camera</button></div>
-<p id="status" class="muted" aria-live="polite">Camera is OFF.</p>
-</section></main><script src="/socket.io/socket.io.js"></script><script src="/share.js"></script></body></html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DeadTimer · Sharing Consent</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="wrap"><h1>DeadTimer · Screen & Camera Sharing</h1>
+<section class="panel">
+<h2>Step 1 · Share your screen</h2>
+<p>When you choose to share, your browser will show its own screen-sharing confirmation. The Admin can see your shared screen only while sharing is active. Some mobile browsers do not support screen sharing.</p>
+<button id="startScreen">Share My Screen</button>
+<video id="screenPreview" autoplay playsinline muted></video>
+<p id="screenStatus" class="muted" aria-live="polite">Screen sharing is OFF.</p>
+<hr>
+<h2>Step 2 · Camera (only when requested)</h2>
+<p>The Admin may request camera access after screen sharing starts. Your camera will remain OFF until you approve the request and grant browser permission. You can stop either share at any time.</p>
+<label>Camera direction
+<select id="facing"><option value="environment">Back camera</option><option value="user">Front camera</option></select></label>
+<button id="approveCamera" hidden>Approve Camera Request</button>
+<button id="approveChange" hidden>Approve Camera Change</button>
+<video id="cameraPreview" autoplay playsinline muted></video>
+<div class="actions"><button id="capture" disabled>Capture & Send Photo</button><button id="stopCamera" class="secondary" disabled>Stop Camera</button></div>
+<p id="cameraStatus" class="muted" aria-live="polite">Camera is OFF.</p>
+<hr>
+<button id="stopAll" class="secondary">Stop All Sharing</button>
+<p class="muted">Sharing is visible on this page. Do not share if you do not recognize or trust the Admin.</p>
+</section></main>
+<script src="/socket.io/socket.io.js"></script><script src="/share.js"></script></body></html>
