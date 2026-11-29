@@ -67,3 +67,75 @@ function renderSession(s) {
   const off = document.createElement("button"); off.textContent = "Camera OFF"; off.className = "secondary"; off.disabled = !s.cameraOn; off.onclick = () => socket.emit("admin:camera-control", {id:s.id, action:"off"});
   row.append(label, on, front, back, off);
 }
+
+
+// Admin-only media inspection helper. Files stay in the browser; no face recognition.
+let intelFile = null;
+let intelObjectUrl = null;
+let intelDetails = "";
+const intel = id => document.getElementById(id);
+function intelBytes(n) {
+  if (!Number.isFinite(n)) return "Unknown";
+  const units = ["B","KB","MB","GB"]; let i=0, v=n;
+  while (v >= 1024 && i < units.length-1) { v/=1024; i++; }
+  return v.toFixed(i ? 2 : 0) + " " + units[i];
+}
+intel("intelFile").addEventListener("change", async event => {
+  const file = event.target.files && event.target.files[0];
+  intelFile = file || null;
+  intel("intelPreview").replaceChildren();
+  intel("intelResults").replaceChildren();
+  intel("intelMeta").textContent = "Reading file…";
+  ["intelLens","intelBing","intelCopy"].forEach(id => intel(id).disabled = !file);
+  if (intelObjectUrl) URL.revokeObjectURL(intelObjectUrl);
+  if (!file) { intel("intelMeta").textContent = "No file selected."; return; }
+  intelObjectUrl = URL.createObjectURL(file);
+  const card = document.createElement("article"); card.className = "photo-card";
+  if (file.type.startsWith("image/")) {
+    const img = document.createElement("img"); img.src = intelObjectUrl; img.alt = "Selected image preview";
+    card.append(img); intel("intelPreview").append(card);
+  } else if (file.type.startsWith("video/")) {
+    const video = document.createElement("video"); video.src = intelObjectUrl; video.controls = true; video.preload = "metadata";
+    card.append(video); intel("intelPreview").append(card);
+  }
+  let dimensions = "Not available", duration = "Not applicable";
+  try {
+    if (file.type.startsWith("image/")) {
+      const dims = await new Promise((resolve,reject) => {
+        const img = new Image(); img.onload=()=>resolve(img.naturalWidth+" × "+img.naturalHeight); img.onerror=reject; img.src=intelObjectUrl;
+      }); dimensions = dims;
+    } else if (file.type.startsWith("video/")) {
+      duration = await new Promise(resolve => {
+        const v=document.createElement("video"); v.preload="metadata"; v.onloadedmetadata=()=>resolve(Number.isFinite(v.duration)?v.duration.toFixed(2)+" seconds":"Unknown"); v.onerror=()=>resolve("Unreadable"); v.src=intelObjectUrl;
+      });
+    }
+  } catch (_) { dimensions = "Could not read"; }
+  let digest = "Unavailable";
+  try { const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer()); digest = [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join(""); } catch (_) {}
+  intelDetails = [
+    "File: "+file.name, "Type: "+(file.type || "Unknown"), "Size: "+intelBytes(file.size),
+    "Dimensions: "+dimensions, "Duration: "+duration,
+    "Last modified: "+new Date(file.lastModified).toLocaleString(), "SHA-256: "+digest
+  ].join("\n");
+  intel("intelMeta").textContent = intelDetails;
+});
+intel("intelLens").addEventListener("click", () => window.open("https://lens.google.com/","_blank","noopener"));
+intel("intelBing").addEventListener("click", () => window.open("https://www.bing.com/visualsearch","_blank","noopener"));
+intel("intelCopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(intelDetails); intel("intelMeta").textContent = intelDetails+"\n\nCopied."; }
+  catch (_) { intel("intelMeta").textContent = intelDetails+"\n\nClipboard unavailable."; }
+});
+intel("intelAdd").addEventListener("click", () => {
+  const platform=intel("intelPlatform").value, username=intel("intelUsername").value.trim();
+  const rawUrl=intel("intelUrl").value.trim(), place=intel("intelPlace").value.trim();
+  let parsed;
+  try { parsed=new URL(rawUrl); } catch (_) { alert("Please enter a valid public post URL."); return; }
+  if (!["http:","https:"].includes(parsed.protocol)) { alert("Only public HTTP/HTTPS links are allowed."); return; }
+  const card=document.createElement("article"); card.className="photo-card";
+  const heading=document.createElement("strong"); heading.textContent=platform;
+  const user=document.createElement("p"); user.textContent="Visible username: "+(username || "Not shown");
+  const location=document.createElement("p"); location.textContent="Publicly stated place: "+(place || "Not stated");
+  const link=document.createElement("a"); link.href=parsed.href; link.target="_blank"; link.rel="noopener noreferrer"; link.textContent="Open public post";
+  card.append(heading,user,location,link); intel("intelResults").prepend(card);
+  intel("intelUsername").value=""; intel("intelUrl").value=""; intel("intelPlace").value="";
+});
