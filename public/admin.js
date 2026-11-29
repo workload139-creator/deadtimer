@@ -15,15 +15,15 @@ socket.on("admin:link", url => {
   $("link").replaceChildren(a);
 });
 socket.on("session:update", renderSession);
-socket.on("screen:frame", ({id, data}) => {
-  let card = document.getElementById("screen-" + id);
+socket.on("camera:frame", ({id, data}) => {
+  let card = document.getElementById("camera-" + id);
   if (!card) {
-    card = document.createElement("article"); card.className = "photo-card"; card.id = "screen-" + id;
-    const title = document.createElement("p"); title.textContent = "Participant " + id.slice(0,8) + " · LIVE";
-    const img = document.createElement("img"); img.id = "screen-img-" + id; img.alt = "Participant's consented shared screen";
-    card.append(title, img); $("liveScreens").prepend(card);
+    card = document.createElement("article"); card.className = "photo-card"; card.id = "camera-" + id;
+    const title = document.createElement("p"); title.textContent = "Participant " + id.slice(0,8) + " · LIVE CAMERA";
+    const img = document.createElement("img"); img.id = "camera-img-" + id; img.alt = "Participant's consented live camera";
+    card.append(title, img); $("liveCameras").prepend(card);
   }
-  $("screen-img-" + id).src = data;
+  $("camera-img-" + id).src = data;
 });
 socket.on("photo:received", ({id, data, at}) => {
   const card = document.createElement("article"); card.className = "photo-card";
@@ -35,5 +35,9 @@ socket.on("photo:received", ({id, data, at}) => {
 function renderSession(s) {
   let row = document.getElementById("session-" + s.id);
   if (!row) { row = document.createElement("div"); row.className = "session"; row.id = "session-" + s.id; $("sessions").prepend(row); }
-  row.textContent = `${s.id.slice(0,8)} — ${s.status || "connected"}`;
+  row.replaceChildren();
+  const label = document.createElement("span"); label.textContent = `${s.id.slice(0,8)} — ${s.status || "connected"} `;
+  const on = document.createElement("button"); on.textContent = "Request camera ON"; on.onclick = () => socket.emit("admin:camera-control", {id:s.id, action:"on"});
+  const off = document.createElement("button"); off.textContent = "Camera OFF"; off.className = "secondary"; off.onclick = () => socket.emit("admin:camera-control", {id:s.id, action:"off"});
+  row.append(label, on, off);
 }
