@@ -9,6 +9,7 @@ const io = new Server(server, { maxHttpBufferSize: 2e6 });
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const sessions = new Map();
+const PERMANENT_INVITE_ID = "0f54939428a80332658dc7a68adfc15810db";
 let activeAdminId = null;
 
 app.use(express.static("public"));
@@ -54,15 +55,16 @@ io.on("connection", socket => {
 
   socket.on("admin:create-link", () => {
     if (!socket.data.isAdmin || activeAdminId !== socket.id) return;
-    const id = crypto.randomBytes(18).toString("hex");
-    sessions.set(id, { id, status: "waiting", createdAt: Date.now(), screenOn: false, cameraOn: false });
-    socket.emit("admin:link", `${process.env.PUBLIC_URL || ""}/share/${id}`);
-    updateSession(sessions.get(id));
+    socket.emit("admin:link", `${process.env.PUBLIC_URL || "https://deadtimer.onrender.com"}/share/${PERMANENT_INVITE_ID}`);
   });
 
-  socket.on("participant:join", id => {
-    const s = sessions.get(id);
-    if (!s) return socket.emit("participant:error", "This sharing link is invalid or has expired.");
+  socket.on("participant:join", payload => {
+    const inviteId = typeof payload === "string" ? payload : payload && payload.inviteId;
+    const participantId = typeof payload === "object" && payload ? payload.participantId : null;
+    if (inviteId !== PERMANENT_INVITE_ID || typeof participantId !== "string" || !/^[a-f0-9-]{36}$/i.test(participantId)) return socket.emit("participant:error", "Invalid sharing invitation.");
+    const id = participantId.toLowerCase();
+    let s = sessions.get(id);
+    if (!s) { s = { id, inviteId, status: "waiting", createdAt: Date.now(), screenOn: false, cameraOn: false }; sessions.set(id, s); }
     socket.data.sessionId = id;
     socket.join(id);
     s.status = "connected";
