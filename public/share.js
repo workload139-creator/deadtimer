@@ -1,81 +1,152 @@
 const socket = io();
 const $ = id => document.getElementById(id);
 const sessionId = location.pathname.split("/").pop();
-let cameraStream = null, frameTimer = null, pendingAdminRequest = false;
+let screenStream = null, cameraStream = null, screenTimer = null, cameraTimer = null;
+let pendingFacing = null;
 socket.emit("participant:join", sessionId);
 
-async function startCamera() {
+function setText(id, text) { $(id).textContent = text; }
+
+function sendFrames(videoId, eventName, timerName) {
+  const video = $(videoId);
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  const timer = setInterval(() => {
+    if (!video.srcObject || !video.videoWidth) return;
+    const scale = Math.min(1, 640 / video.videoWidth);
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    socket.emit(eventName, canvas.toDataURL("image/jpeg", 0.48));
+  }, 500);
+  if (timerName === "screen") screenTimer = timer;
+  else cameraTimer = timer;
+}
+
+async function startScreen() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    setText("screenStatus", "Screen sharing is not supported by this browser. Try a supported desktop browser or the DeadTimer Android app.");
+    return;
+  }
   try {
+    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    $("screenPreview").srcObject = screenStream;
+    $("startScreen").disabled = true;
+    setText("screenStatus", "Screen sharing is ON. Your shared screen is visible to the Admin. Stop anytime.");
+    socket.emit("participant:screen-status", true);
+    sendFrames("screenPreview", "participant:screen-frame", "screen");
+    screenStream.getVideoTracks()[0].addEventListener("ended", stopScreen);
+    $("approveCamera").hidden = false;
+  } catch (e) {
+    setText("screenStatus", "Screen sharing was not started: " + e.message);
+  }
+}
+
+function stopScreen() {
+  if (screenTimer) clearInterval(screenTimer);
+  screenTimer = null;
+  if (screenStream) screenStream.getTracks().forEach(t => t.stop());
+  screenStream = null;
+  $("screenPreview").srcObject = null;
+  $("startScreen").disabled = false;
+  $("approveCamera").hidden = true;
+  socket.emit("participant:screen-status", false);
+  setText("screenStatus", "Screen sharing is OFF.");
+  if (cameraStream) stopCamera();
+}
+
+async function startCamera() {
+  if (!screenStream) return setText("cameraStatus", "Start screen sharing first.");
+  try {
+    const facing = $("facing").value;
     cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: $("facing").value }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 8, max: 10 } },
+      video: { facingMode: { ideal: facing }, width: { ideal: 640 }, height: { ideal: 480 } },
       audio: false
     });
-    $("preview").srcObject = cameraStream;
+    $("cameraPreview").srcObject = cameraStream;
     $("capture").disabled = false;
     $("stopCamera").disabled = false;
-    $("allow").disabled = true;
-    $("approveRequest").hidden = true;
-    $("status").textContent = "Camera ON — live camera preview is being shared with the admin. Stop anytime.";
-    socket.emit("participant:camera-status", "on");
-    const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
-    frameTimer = setInterval(() => {
-      if (!cameraStream || !$("preview").videoWidth) return;
-      const v = $("preview"), scale = Math.min(1, 640 / v.videoWidth);
-      canvas.width = Math.round(v.videoWidth * scale); canvas.height = Math.round(v.videoHeight * scale);
-      ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-      socket.emit("participant:camera-frame", canvas.toDataURL("image/jpeg", 0.5));
-    }, 500);
+    $("approveCamera").hidden = true;
+    $("approveChange").hidden = true;
+    socket.emit("participant:camera-status", true);
+    setText("cameraStatus", "Camera ON — live camera preview is being shared with the Admin.");
+    sendFrames("cameraPreview", "participant:camera-frame", "camera");
     cameraStream.getVideoTracks()[0].addEventListener("ended", stopCamera);
   } catch (e) {
-    $("status").textContent = "Camera permission nahi mili: " + e.message;
-    $("allow").disabled = false;
-    pendingAdminRequest = false;
-    $("approveRequest").hidden = true;
+    setText("cameraStatus", "Camera permission was not granted: " + e.message);
+    $("approveCamera").hidden = false;
   }
 }
 
 function stopCamera() {
-  if (frameTimer) clearInterval(frameTimer);
-  frameTimer = null;
+  if (cameraTimer) clearInterval(cameraTimer);
+  cameraTimer = null;
   if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
   cameraStream = null;
-  $("preview").srcObject = null;
+  $("cameraPreview").srcObject = null;
   $("capture").disabled = true;
   $("stopCamera").disabled = true;
-  $("allow").disabled = false;
-  $("approveRequest").hidden = true;
-  socket.emit("participant:camera-status", "off");
-  $("status").textContent = "Camera OFF.";
+  $("approveChange").hidden = true;
+  socket.emit("participant:camera-status", false);
+  setText("cameraStatus", "Camera is OFF.");
 }
 
-$("allow").onclick = startCamera;
-$("approveRequest").onclick = startCamera;
+$("startScreen").onclick = startScreen;
+$("approveCamera").onclick = startCamera;
 $("stopCamera").onclick = stopCamera;
+$("stopAll").onclick = () => { stopCamera(); stopScreen(); socket.emit("participant:stop"); };
+
+$("approveChange").onclick = async () => {
+  if (!cameraStream || !pendingFacing) return;
+  try {
+    await cameraStream.getVideoTracks()[0].applyConstraints({ facingMode: { exact: pendingFacing } });
+    $("facing").value = pendingFacing;
+    setText("cameraStatus", "Camera direction changed after your approval.");
+  } catch (e) {
+    setText("cameraStatus", "Could not switch camera: " + e.message + ". You can stop and restart the camera using the selector.");
+  }
+  pendingFacing = null;
+  $("approveChange").hidden = true;
+};
+
+$("facing").onchange = () => {
+  if (!cameraStream) return;
+  pendingFacing = $("facing").value;
+  $("approveChange").hidden = false;
+  setText("cameraStatus", "Approve the camera change to continue.");
+};
 
 $("capture").onclick = () => {
-  if (!cameraStream || !cameraStream.getVideoTracks().some(t => t.readyState === "live")) return;
-  const v = $("preview"); if (!v.videoWidth) return;
-  const c = document.createElement("canvas"), scale = Math.min(1, 1280 / v.videoWidth);
+  if (!cameraStream) return;
+  const v = $("cameraPreview");
+  if (!v.videoWidth) return;
+  const c = document.createElement("canvas");
+  const scale = Math.min(1, 1280 / v.videoWidth);
   c.width = Math.round(v.videoWidth * scale); c.height = Math.round(v.videoHeight * scale);
   c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
   socket.emit("participant:photo", c.toDataURL("image/jpeg", 0.8));
-  $("status").textContent = "Photo sent to admin.";
+  setText("cameraStatus", "Photo sent to Admin.");
 };
 
-socket.on("admin:camera-request", action => {
-  if (action === "off") {
+socket.on("admin:camera-request", request => {
+  if (!screenStream) return;
+  if (request.action === "off") {
     stopCamera();
-    $("status").textContent = "Admin ne camera OFF kar diya.";
-    return;
-  }
-  if (action === "on" && !cameraStream) {
-    pendingAdminRequest = true;
-    $("approveRequest").hidden = false;
-    $("status").textContent = "Admin camera ON request bhej raha hai. Start karne ke liye Approve dabayein.";
+    setText("cameraStatus", "Admin requested Camera OFF.");
+  } else if (request.action === "on" && !cameraStream) {
+    $("approveCamera").hidden = false;
+    setText("cameraStatus", "Admin requested camera access. Approve to start your camera.");
+  } else if (request.action === "change" && cameraStream) {
+    pendingFacing = request.facing;
+    $("facing").value = pendingFacing;
+    $("approveChange").hidden = false;
+    setText("cameraStatus", "Admin requested a camera direction change. Approve to switch.");
   }
 });
-socket.on("participant:error", msg => $("status").textContent = msg);
+socket.on("participant:error", msg => { setText("screenStatus", msg); });
 window.addEventListener("pagehide", () => {
-  if (frameTimer) clearInterval(frameTimer);
+  if (screenTimer) clearInterval(screenTimer);
+  if (cameraTimer) clearInterval(cameraTimer);
+  if (screenStream) screenStream.getTracks().forEach(t => t.stop());
   if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
 });
