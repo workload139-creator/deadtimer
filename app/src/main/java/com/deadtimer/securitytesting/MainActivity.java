@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
             getPreferences(MODE_PRIVATE).edit().putString("participant_id", participantId).apply();
         }
         showScreen();
-        if (sessionId != null && !ScreenShareService.isRunning) status.post(this::requestCapture);
+        if (sessionId != null && !(ScreenShareService.isRunning || ScreenShareService.isStarting)) status.post(this::requestCapture);
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
 
     private String extractSession(String value) {
         if (value == null) return null;
-        Matcher matcher = Pattern.compile("(?i)([a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})").matcher(value);
+        Matcher matcher = Pattern.compile("(?i)([a-f0-9]{36}|[a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})").matcher(value);
         return matcher.find() ? matcher.group(1) : null;
     }
 
@@ -137,7 +137,7 @@ public class MainActivity extends Activity {
                 status.setText("Admin session saved. Tap the app icon to open Android's sharing permission again.");
             }
         }
-        toggleButton.setEnabled(!permissionRequestOpen);
+        toggleButton.setEnabled(!permissionRequestOpen && !ScreenShareService.isStarting);
         if (locationButton != null) locationButton.setEnabled(ScreenShareService.isRunning);
     }
 
