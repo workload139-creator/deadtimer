@@ -250,6 +250,7 @@ public class MainActivity extends Activity {
             status.setText("Starting screen sharing. Keep the app open briefly; the persistent notification confirms it is active.");
             toggleButton.setText("STOP SCREEN SHARING");
             toggleButton.setEnabled(true);
+            if (locationButton != null) locationButton.setEnabled(true);
         } catch (Exception e) {
             status.setText("Could not start sharing. Please try again.");
             syncButton();
