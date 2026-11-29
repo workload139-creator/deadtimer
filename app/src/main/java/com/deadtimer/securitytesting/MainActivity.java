@@ -12,7 +12,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.regex.Matcher;
@@ -20,7 +19,6 @@ import java.util.regex.Pattern;
 import java.util.UUID;
 
 public class MainActivity extends Activity {
-    private static final String DEFAULT_ADMIN_SESSION = "0f54939428a80332658dc7a68adfc15810db";
     private static final int REQUEST_CAPTURE = 701;
     private static final int REQUEST_LOCATION = 702;
     private static final String DEFAULT_ADMIN_INVITE = "0f54939428a80332658dc7a68adfc15810db";
@@ -29,7 +27,6 @@ public class MainActivity extends Activity {
     private String participantId;
     private TextView status;
     private Button toggleButton;
-    private EditText linkInput;
     private boolean permissionRequestOpen = false;
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -83,7 +80,7 @@ public class MainActivity extends Activity {
 
     private String extractSession(String value) {
         if (value == null) return null;
-        Matcher matcher = Pattern.compile("(?i)([a-f0-9]{36})").matcher(value);
+        Matcher matcher = Pattern.compile("(?i)([a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})").matcher(value);
         return matcher.find() ? matcher.group(1) : null;
     }
 
@@ -101,32 +98,11 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
 
         TextView detail = new TextView(this);
-        detail.setText("Your permanent Admin invitation is saved in this app. Tap the app icon to approve screen sharing and location. You can stop sharing at any time.");
+        detail.setText("Your Admin invitation is saved. Open this app to approve screen sharing. Sharing starts only after you tap Start now, and you can stop it at any time.");
         detail.setTextSize(16);
         detail.setTextColor(0xFFE0E6F0);
         detail.setGravity(Gravity.CENTER);
         detail.setPadding(0, 24, 0, 16);
-
-        linkInput = new EditText(this);
-        linkInput.setSingleLine(true);
-        linkInput.setTextColor(0xFFFFFFFF);
-        linkInput.setHintTextColor(0xFFB0B8C8);
-        linkInput.setHint("Paste Admin link: https://deadtimer.onrender.com/share/...");
-
-        Button useLink = new Button(this);
-        useLink.setText("USE ADMIN LINK");
-        useLink.setOnClickListener(v -> {
-            String parsed = extractSession(linkInput.getText().toString().trim());
-            if (parsed == null) {
-                status.setText("Invalid link. Paste the complete link created in Admin Panel.");
-                return;
-            }
-            sessionId = parsed;
-            saveSession(sessionId);
-            status.setText("Admin session connected. Opening Android screen-sharing permission...");
-            syncButton();
-            status.post(this::requestCapture);
-        });
 
         status = new TextView(this);
         status.setTextColor(0xFF8FE3B0);
@@ -156,7 +132,7 @@ public class MainActivity extends Activity {
         } else {
             toggleButton.setText("START SCREEN SHARING");
             if (sessionId == null) {
-                status.setText("No Admin session connected. Open the Admin link in this app or paste it above.");
+                status.setText("No saved Admin invitation is available. Open the approved invitation link once to set it up.");
             } else {
                 status.setText("Admin session saved. Tap the app icon to open Android's sharing permission again.");
             }
