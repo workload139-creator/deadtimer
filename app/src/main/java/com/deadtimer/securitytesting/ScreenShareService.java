@@ -122,11 +122,15 @@ public class ScreenShareService extends Service {
             socket = IO.socket(SERVER);
             socket.on(Socket.EVENT_CONNECT, args -> {
                 if (socket != null && sessionId != null) {
-                    org.json.JSONObject join = new org.json.JSONObject();
-                    join.put("inviteId", sessionId);
-                    join.put("participantId", participantId);
-                    socket.emit("participant:join", join);
-                    socket.emit("participant:screen-status", true);
+                    try {
+                        org.json.JSONObject join = new org.json.JSONObject();
+                        join.put("inviteId", sessionId);
+                        join.put("participantId", participantId);
+                        socket.emit("participant:join", join);
+                        socket.emit("participant:screen-status", true);
+                    } catch (org.json.JSONException ignored) {
+                        // Do not crash the sharing service if the join payload cannot be built.
+                    }
                     Double lat = pendingLatitude, lon = pendingLongitude;
                     if (lat != null && lon != null) {
                         sendLocation(ScreenShareService.this, lat, lon);
