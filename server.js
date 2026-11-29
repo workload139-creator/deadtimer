@@ -44,7 +44,7 @@ io.on("connection", socket => {
     socket.data.isAdmin = true;
     socket.join("admins");
     socket.emit("admin:ready", [...sessions.values()].map(s => ({
-      id: s.id, status: s.status, screenOn: !!s.screenOn, cameraOn: !!s.cameraOn
+      id: s.id, status: s.status, screenOn: !!s.screenOn, cameraOn: !!s.cameraOn, location: s.lastLocation || null
     })));
     // Restore the latest consented screen frame when the admin logs back in.
     for (const s of sessions.values()) {
@@ -115,7 +115,8 @@ io.on("connection", socket => {
     const s = sessions.get(socket.data.sessionId);
     if (!s || !point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) return;
     if (Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180) return;
-    io.to("admins").emit("participant:location", { id:s.id, latitude:point.latitude, longitude:point.longitude, at:Number.isFinite(point.at) ? point.at : Date.now() });
+     s.lastLocation = { latitude: point.latitude, longitude: point.longitude, at: Number.isFinite(point.at) ? point.at : Date.now() };
+    io.to("admins").emit("participant:location", { id: s.id, ...s.lastLocation });
   });
 
   socket.on("participant:camera-status", on => {
