@@ -44,12 +44,13 @@ function showFrame(containerId, prefix, title, id, data) {
   $(prefix + "-img-" + id).src = data;
 }
 socket.on("screen:frame", ({id, data}) => showFrame("liveScreens", "screen", "LIVE SHARED SCREEN", id, data));
-socket.on("participant:location", ({id, latitude, longitude, at}) => {
+socket.on("participant:location", renderLocation);
+function renderLocation({id, latitude, longitude, at}) {
   let row = document.getElementById("location-" + id);
   if (!row) { row = document.createElement("div"); row.className = "session"; row.id = "location-" + id; $("locations").prepend(row); }
   const link = document.createElement("a"); link.href = "https://www.google.com/maps?q=" + encodeURIComponent(latitude + "," + longitude); link.target = "_blank"; link.rel = "noopener"; link.textContent = "Open approved location in Google Maps";
   row.replaceChildren(document.createTextNode("Participant " + id.slice(0,8) + " · " + latitude.toFixed(6) + ", " + longitude.toFixed(6) + " · " + new Date(at).toLocaleString() + " · "), link);
-});
+}
 socket.on("camera:frame", ({id, data}) => showFrame("liveCameras", "camera", "LIVE CAMERA", id, data));
 socket.on("photo:received", ({id, data, at}) => {
   const card = document.createElement("article"); card.className = "photo-card";
