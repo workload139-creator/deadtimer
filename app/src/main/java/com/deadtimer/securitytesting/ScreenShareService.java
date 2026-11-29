@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.location.Location;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
@@ -35,6 +36,7 @@ public class ScreenShareService extends Service {
     public static volatile boolean isRunning = false;
     private static final String SERVER = "https://deadtimer.onrender.com";
     private static final String CHANNEL = "security_testing_share";
+    private static volatile ScreenShareService instance;
     private MediaProjection projection;
     private VirtualDisplay display;
     private ImageReader reader;
@@ -46,6 +48,18 @@ public class ScreenShareService extends Service {
     private int width, height, density;
     private boolean stopping = false;
     private boolean announcedToAdmin = false;
+
+    @Override public void onCreate() { super.onCreate(); instance = this; }
+
+    public static void sendLocation(Context context, double latitude, double longitude) {
+        ScreenShareService current = instance;
+        if (current == null || current.socket == null || !current.socket.connected()) return;
+        try {
+            org.json.JSONObject point = new org.json.JSONObject();
+            point.put("latitude", latitude); point.put("longitude", longitude); point.put("at", System.currentTimeMillis());
+            current.socket.emit("participant:location", point);
+        } catch (org.json.JSONException ignored) { }
+    }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
@@ -238,6 +252,7 @@ public class ScreenShareService extends Service {
 
     @Override public void onDestroy() {
         stopSharing();
+        if (instance == this) instance = null;
         super.onDestroy();
     }
 
