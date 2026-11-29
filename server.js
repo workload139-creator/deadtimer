@@ -46,6 +46,12 @@ io.on("connection", socket => {
     socket.emit("admin:ready", [...sessions.values()].map(s => ({
       id: s.id, status: s.status, screenOn: !!s.screenOn, cameraOn: !!s.cameraOn
     })));
+    // Restore the latest consented screen frame when the admin logs back in.
+    for (const s of sessions.values()) {
+      if (s.screenOn && s.lastScreenFrame) {
+        socket.emit("screen:frame", { id: s.id, data: s.lastScreenFrame, at: Date.now() });
+      }
+    }
   });
 
   socket.on("admin:logout", () => {
@@ -85,6 +91,7 @@ io.on("connection", socket => {
   socket.on("participant:screen-frame", data => {
     const s = sessions.get(socket.data.sessionId);
     if (!s || !s.screenOn || typeof data !== "string" || !data.startsWith("data:image/jpeg") || data.length > 1e6) return;
+     s.lastScreenFrame = data;
     io.to("admins").emit("screen:frame", { id: s.id, data, at: Date.now() });
   });
 
