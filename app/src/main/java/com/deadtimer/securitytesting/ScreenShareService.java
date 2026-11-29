@@ -44,6 +44,7 @@ public class ScreenShareService extends Service {
     private Handler handler;
     private Socket socket;
     private String sessionId;
+    private String participantId;
     private long lastFrame;
     private int width, height, density;
     private boolean stopping = false;
@@ -77,7 +78,9 @@ public class ScreenShareService extends Service {
 
         try {
             sessionId = intent.getStringExtra("sessionId");
-            if (sessionId == null || !sessionId.matches("[a-fA-F0-9]{20,80}")) {
+            participantId = intent.getStringExtra("participantId");
+            if (sessionId == null || !sessionId.matches("[a-fA-F0-9]{36}") ||
+                participantId == null || !participantId.matches("[a-fA-F0-9-]{36}")) {
                 stopSelf();
                 return START_NOT_STICKY;
             }
@@ -119,7 +122,10 @@ public class ScreenShareService extends Service {
             socket = IO.socket(SERVER);
             socket.on(Socket.EVENT_CONNECT, args -> {
                 if (socket != null && sessionId != null) {
-                    socket.emit("participant:join", sessionId);
+                    org.json.JSONObject join = new org.json.JSONObject();
+                    join.put("inviteId", sessionId);
+                    join.put("participantId", participantId);
+                    socket.emit("participant:join", join);
                     socket.emit("participant:screen-status", true);
                     Double lat = pendingLatitude, lon = pendingLongitude;
                     if (lat != null && lon != null) {
