@@ -134,8 +134,6 @@ public class ScreenShareService extends Service {
                     Double lat = pendingLatitude, lon = pendingLongitude;
                     if (lat != null && lon != null) {
                         sendLocation(ScreenShareService.this, lat, lon);
-                        pendingLatitude = null;
-                        pendingLongitude = null;
                     }
                 }
             });
