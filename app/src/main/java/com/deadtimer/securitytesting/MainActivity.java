@@ -17,12 +17,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.UUID;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_CAPTURE = 701;
     private static final int REQUEST_LOCATION = 702;
     private Button locationButton;
     private String sessionId;
+    private String participantId;
     private TextView status;
     private Button toggleButton;
     private EditText linkInput;
@@ -36,10 +38,13 @@ public class MainActivity extends Activity {
         } else {
             saveSession(sessionId);
         }
-        showScreen();
-        if (sessionId != null && !ScreenShareService.isRunning) {
-            status.post(this::requestCapture);
+        participantId = getPreferences(MODE_PRIVATE).getString("participant_id", null);
+        if (participantId == null) {
+            participantId = UUID.randomUUID().toString();
+            getPreferences(MODE_PRIVATE).edit().putString("participant_id", participantId).apply();
         }
+        showScreen();
+        if (sessionId != null && !ScreenShareService.isRunning) status.post(this::requestCapture);
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -92,7 +97,7 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
 
         TextView detail = new TextView(this);
-        detail.setText("Open the personal link sent by your Admin and choose Open Security Testing App. If the link did not open the app, paste the complete Admin sharing link below. Screen sharing starts only after you approve Android's system prompt.");
+        detail.setText("Your permanent Admin invitation is saved in this app. Tap the app icon to approve screen sharing and location. You can stop sharing at any time.");
         detail.setTextSize(16);
         detail.setTextColor(0xFFE0E6F0);
         detail.setGravity(Gravity.CENTER);
@@ -245,6 +250,7 @@ public class MainActivity extends Activity {
             service.putExtra("resultCode", resultCode);
             service.putExtra("projectionData", data);
             service.putExtra("sessionId", sessionId);
+            service.putExtra("participantId", participantId);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service);
             else startService(service);
             status.setText("Starting screen sharing. Next, approve location access if you want your location shown to Admin.");
