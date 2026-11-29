@@ -22,9 +22,6 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         sessionId = readSession(getIntent());
         showScreen();
-        if (sessionId != null) {
-            findViewById(android.R.id.content).post(this::requestCapture);
-        }
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -32,7 +29,6 @@ public class MainActivity extends Activity {
         setIntent(intent);
         sessionId = readSession(intent);
         showScreen();
-        if (sessionId != null) findViewById(android.R.id.content).post(this::requestCapture);
     }
 
     private String readSession(Intent intent) {
@@ -71,7 +67,7 @@ public class MainActivity extends Activity {
 
         startButton = new Button(this);
         startButton.setText("ALLOW SCREEN SHARING");
-        startButton.setEnabled(sessionId != null);
+        startButton.setEnabled(true);
         startButton.setOnClickListener(v -> requestCapture());
 
         Button stop = new Button(this);
@@ -91,7 +87,15 @@ public class MainActivity extends Activity {
     }
 
     private void requestCapture() {
-        if (sessionId == null || permissionRequestOpen) return;
+        if (sessionId == null) {
+            status.setText("No active session link. Open the sharing link sent by the Admin first.");
+            startButton.setEnabled(true);
+            return;
+        }
+        if (permissionRequestOpen) {
+            status.setText("Android's permission window is already open. Approve it there, or press Back and try again.");
+            return;
+        }
         try {
             MediaProjectionManager manager =
                     (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
@@ -101,7 +105,7 @@ public class MainActivity extends Activity {
             }
             permissionRequestOpen = true;
             startButton.setEnabled(false);
-            status.setText("Please approve the Android screen-sharing prompt.");
+            status.setText("Android permission window opened. Tap Start now / Start sharing in that system window.");
             startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_CAPTURE);
         } catch (Exception e) {
             permissionRequestOpen = false;
@@ -116,7 +120,7 @@ public class MainActivity extends Activity {
         permissionRequestOpen = false;
 
         if (resultCode != RESULT_OK || data == null) {
-            status.setText("Permission was not approved. Sharing is OFF.");
+            status.setText("Permission was not approved. Sharing is OFF. Tap ALLOW SCREEN SHARING to try again.");
             startButton.setEnabled(true);
             return;
         }
@@ -131,7 +135,8 @@ public class MainActivity extends Activity {
             } else {
                 startService(service);
             }
-            status.setText("Starting secure screen sharing. Use the Android notification to stop.");
+            status.setText("Sharing request sent. Keep this app open briefly; the persistent notification will confirm when active.");
+            startButton.setEnabled(false);
         } catch (Exception e) {
             status.setText("Could not start sharing. Please reopen the link and try again.");
             startButton.setEnabled(true);
