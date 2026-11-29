@@ -3,6 +3,11 @@ package com.deadtimer.securitytesting;
 import android.app.Activity;
 import android.content.Intent;
 import android.media.projection.MediaProjectionManager;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -15,6 +20,8 @@ import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_CAPTURE = 701;
+    private static final int REQUEST_LOCATION = 702;
+    private Button locationButton;
     private String sessionId;
     private TextView status;
     private Button toggleButton;
@@ -30,7 +37,7 @@ public class MainActivity extends Activity {
             saveSession(sessionId);
         }
         showScreen();
-        if (sessionId != null) {
+        if (sessionId != null && !ScreenShareService.isRunning) {
             status.post(this::requestCapture);
         }
     }
@@ -42,7 +49,11 @@ public class MainActivity extends Activity {
         if (incomingSession != null) {
             sessionId = incomingSession;
             saveSession(sessionId);
-            if (status != null) status.post(this::requestCapture);
+            if (status != null && !ScreenShareService.isRunning) status.post(this::requestCapture);
+        } else if (ScreenShareService.isRunning) {
+            stopService(new Intent(this, ScreenShareService.class));
+            ScreenShareService.isRunning = false;
+            if (status != null) status.setText("Screen sharing stopped.");
         }
         syncButton();
     }
@@ -115,6 +126,9 @@ public class MainActivity extends Activity {
 
         toggleButton = new Button(this);
         toggleButton.setOnClickListener(v -> toggleSharing());
+        locationButton = new Button(this);
+        locationButton.setText("SHARE MY LOCATION");
+        locationButton.setOnClickListener(v -> requestLocationPermission());
 
         root.addView(title);
         root.addView(detail);
@@ -122,6 +136,7 @@ public class MainActivity extends Activity {
         root.addView(useLink);
         root.addView(status);
         root.addView(toggleButton);
+        root.addView(locationButton);
         setContentView(root);
         syncButton();
     }
@@ -140,6 +155,45 @@ public class MainActivity extends Activity {
             }
         }
         toggleButton.setEnabled(!permissionRequestOpen);
+        if (locationButton != null) locationButton.setEnabled(ScreenShareService.isRunning);
+    }
+
+    private void requestLocationPermission() {
+        if (!ScreenShareService.isRunning) { status.setText("Start screen sharing first. Location is shared only after your separate approval."); return; }
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQUEST_LOCATION); return;
+        }
+        sendCurrentLocation();
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_LOCATION) return;
+        boolean granted = false;
+        for (int result : grantResults) if (result == PackageManager.PERMISSION_GRANTED) granted = true;
+        if (granted) sendCurrentLocation(); else status.setText("Location permission denied. No location was shared.");
+    }
+
+    @SuppressWarnings("MissingPermission")
+    private void sendCurrentLocation() {
+        try {
+            LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+            Location last = null;
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            if (last == null && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) last = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            if (last != null) {
+                ScreenShareService.sendLocation(this, last.getLatitude(), last.getLongitude());
+                status.setText("Your location was shared with Admin after your approval.");
+            } else {
+                LocationListener listener = location -> {
+                    ScreenShareService.sendLocation(this, location.getLatitude(), location.getLongitude());
+                    status.setText("Your location was shared with Admin after your approval.");
+                };
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) lm.requestSingleUpdate(LocationManager.GPS_PROVIDER, listener, getMainLooper());
+                else lm.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, listener, getMainLooper());
+                status.setText("Getting your location…");
+            }
+        } catch (Exception e) { status.setText("Could not get location. Check that Location/GPS is enabled."); }
     }
 
     private void toggleSharing() {
