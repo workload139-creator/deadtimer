@@ -7,14 +7,18 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_CAPTURE = 701;
     private String sessionId;
     private TextView status;
     private Button toggleButton;
+    private EditText linkInput;
     private boolean permissionRequestOpen = false;
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -27,7 +31,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         sessionId = readSession(intent);
-        showScreen();
+        syncButton();
     }
 
     @Override protected void onResume() {
@@ -37,9 +41,13 @@ public class MainActivity extends Activity {
 
     private String readSession(Intent intent) {
         if (intent == null || intent.getData() == null) return null;
-        String value = intent.getData().getLastPathSegment();
-        if (value == null || !value.matches("[a-fA-F0-9]{20,80}")) return null;
-        return value;
+        return extractSession(intent.getData().toString());
+    }
+
+    private String extractSession(String value) {
+        if (value == null) return null;
+        Matcher matcher = Pattern.compile("(?i)([a-f0-9]{36})").matcher(value);
+        return matcher.find() ? matcher.group(1) : null;
     }
 
     private void showScreen() {
@@ -56,21 +64,43 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
 
         TextView detail = new TextView(this);
-        detail.setText("Tap the button to start screen sharing. Android will ask you to approve screen capture. Tap the same button again to stop sharing. A permanent notification also provides a Stop control.");
+        detail.setText("Open the personal link sent by your Admin and choose Open Security Testing App. If the link did not open the app, paste the complete Admin sharing link below. Screen sharing starts only after you approve Android's system prompt.");
         detail.setTextSize(16);
         detail.setTextColor(0xFFE0E6F0);
         detail.setGravity(Gravity.CENTER);
-        detail.setPadding(0, 24, 0, 24);
+        detail.setPadding(0, 24, 0, 16);
+
+        linkInput = new EditText(this);
+        linkInput.setSingleLine(true);
+        linkInput.setTextColor(0xFFFFFFFF);
+        linkInput.setHintTextColor(0xFFB0B8C8);
+        linkInput.setHint("Paste Admin link: https://deadtimer.onrender.com/share/...");
+
+        Button useLink = new Button(this);
+        useLink.setText("USE ADMIN LINK");
+        useLink.setOnClickListener(v -> {
+            String parsed = extractSession(linkInput.getText().toString().trim());
+            if (parsed == null) {
+                status.setText("Invalid link. Paste the complete link created in Admin Panel.");
+                return;
+            }
+            sessionId = parsed;
+            status.setText("Admin session connected. You can now start sharing.");
+            syncButton();
+        });
 
         status = new TextView(this);
         status.setTextColor(0xFF8FE3B0);
         status.setGravity(Gravity.CENTER);
+        status.setPadding(0, 14, 0, 14);
 
         toggleButton = new Button(this);
         toggleButton.setOnClickListener(v -> toggleSharing());
 
         root.addView(title);
         root.addView(detail);
+        root.addView(linkInput);
+        root.addView(useLink);
         root.addView(status);
         root.addView(toggleButton);
         setContentView(root);
@@ -81,12 +111,14 @@ public class MainActivity extends Activity {
         if (toggleButton == null || status == null) return;
         if (ScreenShareService.isRunning) {
             toggleButton.setText("STOP SCREEN SHARING");
-            status.setText("Sharing service is running. Tap to stop.");
+            status.setText("Screen sharing service is running. Tap to stop.");
         } else {
             toggleButton.setText("START SCREEN SHARING");
-            status.setText(sessionId == null
-                    ? "Open your personal sharing link sent by Admin first."
-                    : "Ready. Tap START SCREEN SHARING and approve Android's prompt.");
+            if (sessionId == null) {
+                status.setText("No Admin session connected. Open the Admin link in this app or paste it above.");
+            } else {
+                status.setText("Admin session connected. Tap START SCREEN SHARING and approve Android's prompt.");
+            }
         }
         toggleButton.setEnabled(!permissionRequestOpen);
     }
@@ -104,7 +136,7 @@ public class MainActivity extends Activity {
 
     private void requestCapture() {
         if (sessionId == null) {
-            status.setText("No active session link. Open the sharing link sent by the Admin first.");
+            status.setText("No Admin session connected. Open the Admin link in this app or paste it above.");
             return;
         }
         if (permissionRequestOpen) return;
@@ -117,7 +149,7 @@ public class MainActivity extends Activity {
             }
             permissionRequestOpen = true;
             toggleButton.setEnabled(false);
-            status.setText("Android permission window opened. Select the screen/app and tap Start now.");
+            status.setText("Android permission window opened. Review and tap Start now to share.");
             startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_CAPTURE);
         } catch (Exception e) {
             permissionRequestOpen = false;
@@ -130,28 +162,23 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQUEST_CAPTURE) return;
         permissionRequestOpen = false;
-
         if (resultCode != RESULT_OK || data == null) {
             status.setText("Permission not approved. Sharing is OFF.");
             syncButton();
             return;
         }
-
         try {
             Intent service = new Intent(this, ScreenShareService.class);
             service.putExtra("resultCode", resultCode);
             service.putExtra("projectionData", data);
             service.putExtra("sessionId", sessionId);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(service);
-            } else {
-                startService(service);
-            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service);
+            else startService(service);
             status.setText("Starting screen sharing. Wait for the persistent notification.");
             toggleButton.setText("STOP SCREEN SHARING");
             toggleButton.setEnabled(true);
         } catch (Exception e) {
-            status.setText("Could not start sharing. Please open the link and try again.");
+            status.setText("Could not start sharing. Please try again.");
             syncButton();
         }
     }
