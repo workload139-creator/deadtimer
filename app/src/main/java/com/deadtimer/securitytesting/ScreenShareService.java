@@ -79,7 +79,7 @@ public class ScreenShareService extends Service {
         try {
             sessionId = intent.getStringExtra("sessionId");
             participantId = intent.getStringExtra("participantId");
-            if (sessionId == null || !sessionId.matches("[a-fA-F0-9]{36}") ||
+            if (sessionId == null || !sessionId.matches("[a-fA-F0-9]{32}") ||
                 participantId == null || !participantId.matches("[a-fA-F0-9-]{36}")) {
                 stopSelf();
                 return START_NOT_STICKY;
