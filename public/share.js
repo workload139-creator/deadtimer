@@ -1,10 +1,15 @@
 const socket = io();
 const $ = id => document.getElementById(id);
-const sessionId = location.pathname.split("/").pop();
+const inviteId = location.pathname.split("/").pop();
+let participantId = localStorage.getItem("deadtimer_participant_id");
+if (!participantId) {
+  participantId = crypto.randomUUID();
+  localStorage.setItem("deadtimer_participant_id", participantId);
+}
 let screenStream = null, cameraStream = null, screenTimer = null, cameraTimer = null;
 let pendingFacing = null;
-$("openNative").href = "deadtimer://share/" + encodeURIComponent(sessionId);
-socket.emit("participant:join", sessionId);
+$("openNative").href = "deadtimer://share/" + encodeURIComponent(inviteId);
+socket.emit("participant:join", { inviteId, participantId });
 
 function setText(id, text) { $(id).textContent = text; }
 function sendFrames(videoId, eventName, timerName) {
