@@ -100,6 +100,13 @@ io.on("connection", socket => {
     }
   });
 
+  socket.on("participant:location", point => {
+    const s = sessions.get(socket.data.sessionId);
+    if (!s || !point || !Number.isFinite(point.latitude) || !Number.isFinite(point.longitude)) return;
+    if (Math.abs(point.latitude) > 90 || Math.abs(point.longitude) > 180) return;
+    io.to("admins").emit("participant:location", { id:s.id, latitude:point.latitude, longitude:point.longitude, at:Number.isFinite(point.at) ? point.at : Date.now() });
+  });
+
   socket.on("participant:camera-status", on => {
     const s = sessions.get(socket.data.sessionId);
     if (!s) return;
