@@ -1,16 +1,24 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DeadTimer · Sharing Consent</title><link rel="stylesheet" href="/style.css"></head>
-<body><main class="wrap"><h1>DeadTimer · Screen & Camera Sharing</h1>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Security Testing · Screen Sharing</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="wrap"><h1>Security Testing</h1>
 <section class="panel">
-<h2>Step 1 · Share your screen</h2>
-<p>When you choose to share, your browser will show its own screen-sharing confirmation. The Admin can see your shared screen only while sharing is active. Some mobile browsers do not support screen sharing.</p>
-<button id="startScreen">Share My Screen</button>
+<h2>Android screen sharing</h2>
+<p>Install and open Security Testing, then approve Android's screen-capture prompt to share your screen with the session administrator.</p>
+<div class="actions">
+<a class="button" id="downloadApk" href="https://github.com/workload139-creator/deadtimer/releases/download/security-testing-latest/security-testing.apk">Download Security Testing APK</a>
+<a class="button secondary" id="openNative" href="#">Open Security Testing App</a>
+</div>
+<p class="muted">Android will show a system confirmation before any screen content is shared. A persistent notification remains visible while sharing is active, and you can stop at any time.</p>
+<hr>
+<h2>Browser fallback</h2>
+<p>Browser screen sharing is available only on browsers that support it. If your phone does not support browser screen capture, use the Android APK above.</p>
+<button id="startScreen">Share My Screen (Browser)</button>
 <video id="screenPreview" autoplay playsinline muted></video>
 <p id="screenStatus" class="muted" aria-live="polite">Screen sharing is OFF.</p>
 <hr>
-<h2>Step 2 · Camera (only when requested)</h2>
-<p>The Admin may request camera access after screen sharing starts. Your camera will remain OFF until you approve the request and grant browser permission. You can stop either share at any time.</p>
+<h2>Camera (only when requested)</h2>
+<p>The Admin may request camera access after screen sharing starts. Your camera stays OFF until you approve the request and grant browser permission.</p>
 <label>Camera direction
 <select id="facing"><option value="environment">Back camera</option><option value="user">Front camera</option></select></label>
 <button id="approveCamera" hidden>Approve Camera Request</button>
@@ -20,6 +28,6 @@
 <p id="cameraStatus" class="muted" aria-live="polite">Camera is OFF.</p>
 <hr>
 <button id="stopAll" class="secondary">Stop All Sharing</button>
-<p class="muted">Sharing is visible on this page. Do not share if you do not recognize or trust the Admin.</p>
+<p class="muted">Do not share if you do not recognize or trust the Admin.</p>
 </section></main>
 <script src="/socket.io/socket.io.js"></script><script src="/share.js"></script></body></html>
