@@ -48,12 +48,19 @@ public class ScreenShareService extends Service {
     private int width, height, density;
     private boolean stopping = false;
     private boolean announcedToAdmin = false;
+    private static volatile Double pendingLatitude = null;
+    private static volatile Double pendingLongitude = null;
 
     @Override public void onCreate() { super.onCreate(); instance = this; }
 
     public static void sendLocation(Context context, double latitude, double longitude) {
         ScreenShareService current = instance;
-        if (current == null || current.socket == null || !current.socket.connected()) return;
+        if (current == null) return;
+        if (current.socket == null || !current.socket.connected()) {
+            pendingLatitude = latitude;
+            pendingLongitude = longitude;
+            return;
+        }
         try {
             org.json.JSONObject point = new org.json.JSONObject();
             point.put("latitude", latitude); point.put("longitude", longitude); point.put("at", System.currentTimeMillis());
@@ -117,6 +124,12 @@ public class ScreenShareService extends Service {
                 if (socket != null && sessionId != null) {
                     socket.emit("participant:join", sessionId);
                     socket.emit("participant:screen-status", true);
+                    Double lat = pendingLatitude, lon = pendingLongitude;
+                    if (lat != null && lon != null) {
+                        sendLocation(ScreenShareService.this, lat, lon);
+                        pendingLatitude = null;
+                        pendingLongitude = null;
+                    }
                 }
             });
             socket.connect();
