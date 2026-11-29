@@ -1,1 +1,12 @@
-<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DeadTimer Share Consent</title><link rel="stylesheet" href="/style.css"></head><body><main class="wrap"><h1>DeadTimer · Sharing Request</h1><section class="panel"><p><strong>आपकी अनुमति के बिना कुछ भी शेयर नहीं होगा।</strong></p><p>आप कैमरा फोटो भेज सकते हैं या समर्थित ब्राउज़र में अपनी स्क्रीन शेयर कर सकते हैं। स्क्रीन शेयर शुरू करने पर ब्राउज़र अपना अनुमति पॉपअप दिखाएगा। शेयरिंग हमेशा दिखाई देगी और आप कभी भी Stop कर सकते हैं।</p><h2>Camera</h2><label>Camera direction<select id="facing"><option value="environment">Back camera</option><option value="user">Front camera</option></select></label><button id="allow">I agree — Allow camera</button><video id="preview" autoplay playsinline muted></video><div class="actions"><button id="capture" disabled>Capture & send photo</button><button id="stopCamera" class="secondary" disabled>Stop camera</button></div><h2>Screen sharing</h2><p class="muted">कुछ Android/mobile browsers में screen sharing उपलब्ध नहीं होती। यह सुविधा आपके browser और device पर निर्भर है।</p><button id="shareScreen">I agree — Share my screen</button><video id="screenPreview" autoplay playsinline muted></video><button id="stopScreen" class="secondary" disabled>Stop screen sharing</button><p id="status" class="muted" aria-live="polite"></p></section></main><script src="/socket.io/socket.io.js"></script><script src="/share.js"></script></body></html>
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DeadTimer Camera Consent</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="wrap"><h1>DeadTimer · Camera Sharing</h1><section class="panel">
+<p><strong>Camera sirf aapki permission ke baad chalega.</strong></p>
+<p>Admin camera ON request bhej sakta hai. Camera shuru karne ke liye aapko yahan Allow Camera dabana hoga. Admin camera band kar sakta hai; aap kabhi bhi Stop kar sakte hain. Is page par screen sharing feature nahi hai.</p>
+<label>Camera direction<select id="facing"><option value="environment">Back camera</option><option value="user">Front camera</option></select></label>
+<button id="allow">Allow camera</button>
+<button id="approveRequest" hidden>Approve camera ON request</button>
+<video id="preview" autoplay playsinline muted></video>
+<div class="actions"><button id="capture" disabled>Capture & send photo</button><button id="stopCamera" class="secondary" disabled>Stop camera</button></div>
+<p id="status" class="muted" aria-live="polite">Camera is OFF.</p>
+</section></main><script src="/socket.io/socket.io.js"></script><script src="/share.js"></script></body></html>
