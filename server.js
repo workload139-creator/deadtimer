@@ -8,6 +8,8 @@ const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 2e6 });
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+// Reusable invite URL: participants receive their own server-side session IDs on join.
+const SHARED_INVITE_ID = "0f54939428a80332658dc7a68adfc15810db";
 const sessions = new Map();
 const PERMANENT_INVITE_ID = "0f54939428a80332658dc7a68adfc15810db";
 let activeAdminId = null;
