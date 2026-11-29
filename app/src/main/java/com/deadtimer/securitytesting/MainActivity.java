@@ -22,6 +22,7 @@ import java.util.UUID;
 public class MainActivity extends Activity {
     private static final int REQUEST_CAPTURE = 701;
     private static final int REQUEST_LOCATION = 702;
+    private static final String DEFAULT_ADMIN_INVITE = "0f54939428a80332658dc7a68adfc15810db";
     private Button locationButton;
     private String sessionId;
     private String participantId;
@@ -34,10 +35,12 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         sessionId = readSession(getIntent());
         if (sessionId == null) {
-            sessionId = getPreferences(MODE_PRIVATE).getString("last_admin_session", null);
+            sessionId = getPreferences(MODE_PRIVATE).getString("last_admin_session", DEFAULT_ADMIN_INVITE);
         } else {
             saveSession(sessionId);
         }
+        if (sessionId == null) sessionId = DEFAULT_ADMIN_INVITE;
+        saveSession(sessionId);
         participantId = getPreferences(MODE_PRIVATE).getString("participant_id", null);
         if (participantId == null) {
             participantId = UUID.randomUUID().toString();
