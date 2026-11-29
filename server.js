@@ -9,7 +9,6 @@ const io = new Server(server, { maxHttpBufferSize: 2e6 });
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 // Reusable invite URL: participants receive their own server-side session IDs on join.
-const SHARED_INVITE_ID = "0f54939428a80332658dc7a68adfc15810db";
 const sessions = new Map();
 const PERMANENT_INVITE_ID = "0f54939428a80332658dc7a68adfc15810db";
 let activeAdminId = null;
@@ -59,11 +58,6 @@ io.on("connection", socket => {
     socket.leave("admins");
     socket.data.isAdmin = false;
     if (activeAdminId === socket.id) activeAdminId = null;
-  });
-
-  socket.on("admin:create-link", () => {
-    if (!socket.data.isAdmin || activeAdminId !== socket.id) return;
-    socket.emit("admin:link", `${process.env.PUBLIC_URL || "https://deadtimer.onrender.com"}/share/${PERMANENT_INVITE_ID}`);
   });
 
   socket.on("participant:join", payload => {
