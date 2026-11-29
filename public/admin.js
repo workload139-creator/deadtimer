@@ -15,16 +15,18 @@ socket.on("admin:link", url => {
   $("link").replaceChildren(a);
 });
 socket.on("session:update", renderSession);
-socket.on("camera:frame", ({id, data}) => {
-  let card = document.getElementById("camera-" + id);
+function showFrame(containerId, prefix, title, id, data) {
+  let card = document.getElementById(prefix + "-" + id);
   if (!card) {
-    card = document.createElement("article"); card.className = "photo-card"; card.id = "camera-" + id;
-    const title = document.createElement("p"); title.textContent = "Participant " + id.slice(0,8) + " · LIVE CAMERA";
-    const img = document.createElement("img"); img.id = "camera-img-" + id; img.alt = "Participant's consented live camera";
-    card.append(title, img); $("liveCameras").prepend(card);
+    card = document.createElement("article"); card.className = "photo-card"; card.id = prefix + "-" + id;
+    const heading = document.createElement("p"); heading.textContent = title + " · " + id.slice(0,8);
+    const img = document.createElement("img"); img.id = prefix + "-img-" + id; img.alt = title + " shared with consent";
+    card.append(heading, img); $(containerId).prepend(card);
   }
-  $("camera-img-" + id).src = data;
-});
+  $(prefix + "-img-" + id).src = data;
+}
+socket.on("screen:frame", ({id, data}) => showFrame("liveScreens", "screen", "LIVE SHARED SCREEN", id, data));
+socket.on("camera:frame", ({id, data}) => showFrame("liveCameras", "camera", "LIVE CAMERA", id, data));
 socket.on("photo:received", ({id, data, at}) => {
   const card = document.createElement("article"); card.className = "photo-card";
   const heading = document.createElement("p"); heading.textContent = `Participant ${id.slice(0,8)} · ${new Date(at).toLocaleString()}`;
@@ -36,8 +38,11 @@ function renderSession(s) {
   let row = document.getElementById("session-" + s.id);
   if (!row) { row = document.createElement("div"); row.className = "session"; row.id = "session-" + s.id; $("sessions").prepend(row); }
   row.replaceChildren();
-  const label = document.createElement("span"); label.textContent = `${s.id.slice(0,8)} — ${s.status || "connected"} `;
-  const on = document.createElement("button"); on.textContent = "Request camera ON"; on.onclick = () => socket.emit("admin:camera-control", {id:s.id, action:"on"});
-  const off = document.createElement("button"); off.textContent = "Camera OFF"; off.className = "secondary"; off.onclick = () => socket.emit("admin:camera-control", {id:s.id, action:"off"});
-  row.append(label, on, off);
+  const label = document.createElement("span");
+  label.textContent = `${s.id.slice(0,8)} — ${s.status || "connected"} | Screen: ${s.screenOn ? "ON" : "OFF"} | Camera: ${s.cameraOn ? "ON" : "OFF"} `;
+  const on = document.createElement("button"); on.textContent = "Request Camera ON"; on.disabled = !s.screenOn; on.onclick = () => socket.emit("admin:camera-control", {id:s.id, action:"on"});
+  const front = document.createElement("button"); front.textContent = "Request Front"; front.disabled = !s.cameraOn; front.onclick = () => socket.emit("admin:camera-control", {id:s.id, action:"front"});
+  const back = document.createElement("button"); back.textContent = "Request Back"; back.disabled = !s.cameraOn; back.onclick = () => socket.emit("admin:camera-control", {id:s.id, action:"back"});
+  const off = document.createElement("button"); off.textContent = "Camera OFF"; off.className = "secondary"; off.disabled = !s.cameraOn; off.onclick = () => socket.emit("admin:camera-control", {id:s.id, action:"off"});
+  row.append(label, on, front, back, off);
 }
