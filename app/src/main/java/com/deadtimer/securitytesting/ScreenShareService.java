@@ -32,6 +32,7 @@ import java.nio.ByteBuffer;
 
 public class ScreenShareService extends Service {
     public static final String ACTION_STOP = "com.deadtimer.securitytesting.STOP";
+    public static volatile boolean isRunning = false;
     private static final String SERVER = "https://deadtimer.onrender.com";
     private static final String CHANNEL = "security_testing_share";
     private MediaProjection projection;
@@ -44,6 +45,7 @@ public class ScreenShareService extends Service {
     private long lastFrame;
     private int width, height, density;
     private boolean stopping = false;
+    private boolean announcedToAdmin = false;
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
@@ -137,6 +139,7 @@ public class ScreenShareService extends Service {
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                 reader.getSurface(), null, handler);
         if (display == null) throw new IllegalStateException("Could not create screen display");
+        isRunning = true;
     }
 
     private void onImage(ImageReader source) {
