@@ -202,6 +202,7 @@ public class ScreenShareService extends Service {
     private void stopSharing() {
         if (stopping) return;
         stopping = true;
+        isRunning = false;
 
         Socket activeSocket = socket;
         socket = null;
