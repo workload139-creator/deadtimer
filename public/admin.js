@@ -19,7 +19,7 @@ socket.on("disconnect", () => {
   $("msg").textContent = "Admin connection lost. Reconnecting…";
 });
 $("password").addEventListener("keydown", e => { if (e.key === "Enter") $("login").click(); });
-$("create").onclick = () => { if (!isAdminReady || !socket.connected) { $("msg").textContent = "Admin is reconnecting. Please wait and try again."; return; } socket.emit("admin:create-link"); };
+$("copyLink").onclick = async () => { const url = $("permanentLink").href; try { await navigator.clipboard.writeText(url); $("linkStatus").textContent = "Permanent sharing link copied."; } catch { $("linkStatus").textContent = "Copy unavailable. Select and copy the link above."; } };
 $("logout").onclick = () => { socket.emit("admin:logout"); adminPassword = ""; isAdminReady = false; $("dashboard").hidden = true; $("loginPanel").hidden = false; $("msg").textContent = "Logged out."; };
 socket.on("admin:ready", items => {
   isAdminReady = true;
@@ -28,10 +28,6 @@ socket.on("admin:ready", items => {
   items.forEach(item => { renderSession(item); if (item.location) renderLocation({id:item.id, ...item.location}); });
 });
 socket.on("admin:error", msg => { isAdminReady = false; $("msg").textContent = msg; });
-socket.on("admin:link", url => {
-  const a = document.createElement("a"); a.href = new URL(url, location.origin).href; a.textContent = a.href; a.target = "_blank";
-  $("link").replaceChildren(a);
-});
 socket.on("session:update", renderSession);
 function showFrame(containerId, prefix, title, id, data) {
   let card = document.getElementById(prefix + "-" + id);
