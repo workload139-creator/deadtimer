@@ -192,7 +192,7 @@ public class MainActivity extends Activity {
 
     private void requestCapture() {
         if (sessionId == null) {
-            status.setText("No Admin session connected. Open the Admin link in this app or paste it above.");
+            status.setText("No saved invitation is available. Open the permanent invitation link once to connect this app.");
             return;
         }
         if (permissionRequestOpen) return;
