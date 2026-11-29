@@ -39,11 +39,10 @@ io.on("connection", socket => {
   });
 
   socket.on("admin:logout", () => {
-    if (socket.data.isAdmin) {
-      socket.leave("admins");
-      socket.data.isAdmin = false;
-      if (activeAdminId === socket.id) activeAdminId = null;
-    }
+    if (!socket.data.isAdmin) return;
+    socket.leave("admins");
+    socket.data.isAdmin = false;
+    if (activeAdminId === socket.id) activeAdminId = null;
   });
 
   socket.on("admin:create-link", () => {
@@ -63,6 +62,17 @@ io.on("connection", socket => {
     io.to("admins").emit("session:update", { id, status: s.status });
   });
 
+  socket.on("admin:camera-control", ({ id, action } = {}) => {
+    if (!socket.data.isAdmin || activeAdminId !== socket.id) return;
+    const s = sessions.get(id);
+    if (!s || !["on", "off"].includes(action)) return;
+    io.to(id).emit("admin:camera-request", action);
+    if (action === "off") {
+      s.status = "connected";
+      io.to("admins").emit("session:update", { id, status: s.status });
+    }
+  });
+
   socket.on("participant:camera-status", status => {
     const s = sessions.get(socket.data.sessionId);
     if (!s) return;
@@ -70,23 +80,16 @@ io.on("connection", socket => {
     io.to("admins").emit("session:update", { id: s.id, status: s.status });
   });
 
+  socket.on("participant:camera-frame", data => {
+    const s = sessions.get(socket.data.sessionId);
+    if (!s || s.status !== "camera-on" || typeof data !== "string" || !data.startsWith("data:image/jpeg") || data.length > 1e6) return;
+    io.to("admins").emit("camera:frame", { id: s.id, data, at: Date.now() });
+  });
+
   socket.on("participant:photo", data => {
     const s = sessions.get(socket.data.sessionId);
     if (!s || typeof data !== "string" || !data.startsWith("data:image/") || data.length > 6e6) return;
     io.to("admins").emit("photo:received", { id: s.id, data, at: Date.now() });
-  });
-
-  socket.on("participant:screen-status", status => {
-    const s = sessions.get(socket.data.sessionId);
-    if (!s) return;
-    s.status = status === "on" ? "screen-sharing" : "connected";
-    io.to("admins").emit("session:update", { id: s.id, status: s.status });
-  });
-
-  socket.on("participant:screen-frame", data => {
-    const s = sessions.get(socket.data.sessionId);
-    if (!s || typeof data !== "string" || !data.startsWith("data:image/jpeg") || data.length > 1e6) return;
-    io.to("admins").emit("screen:frame", { id: s.id, data, at: Date.now() });
   });
 
   socket.on("participant:stop", () => {
