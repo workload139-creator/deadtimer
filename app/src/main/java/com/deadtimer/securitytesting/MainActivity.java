@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         sessionId = readSession(getIntent());
         showScreen();
+        if (sessionId != null) findViewById(android.R.id.content).post(this::requestCapture);
     }
 
     @Override protected void onNewIntent(Intent intent) {
