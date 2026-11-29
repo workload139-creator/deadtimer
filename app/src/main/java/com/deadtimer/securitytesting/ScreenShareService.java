@@ -54,13 +54,10 @@ public class ScreenShareService extends Service {
     @Override public void onCreate() { super.onCreate(); instance = this; }
 
     public static void sendLocation(Context context, double latitude, double longitude) {
+        pendingLatitude = latitude;
+        pendingLongitude = longitude;
         ScreenShareService current = instance;
-        if (current == null) return;
-        if (current.socket == null || !current.socket.connected()) {
-            pendingLatitude = latitude;
-            pendingLongitude = longitude;
-            return;
-        }
+        if (current == null || current.socket == null || !current.socket.connected()) return;
         try {
             org.json.JSONObject point = new org.json.JSONObject();
             point.put("latitude", latitude); point.put("longitude", longitude); point.put("at", System.currentTimeMillis());
