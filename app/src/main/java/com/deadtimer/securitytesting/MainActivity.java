@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
 import java.util.UUID;
 
 public class MainActivity extends Activity {
+    private static final String DEFAULT_ADMIN_SESSION = "0f54939428a80332658dc7a68adfc15810db";
     private static final int REQUEST_CAPTURE = 701;
     private static final int REQUEST_LOCATION = 702;
     private static final String DEFAULT_ADMIN_INVITE = "0f54939428a80332658dc7a68adfc15810db";
@@ -140,8 +141,6 @@ public class MainActivity extends Activity {
 
         root.addView(title);
         root.addView(detail);
-        root.addView(linkInput);
-        root.addView(useLink);
         root.addView(status);
         root.addView(toggleButton);
         root.addView(locationButton);
