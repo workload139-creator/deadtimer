@@ -55,8 +55,8 @@ public class MainActivity extends Activity {
         if (incomingSession != null) {
             sessionId = incomingSession;
             saveSession(sessionId);
-            if (status != null && !ScreenShareService.isRunning) status.post(this::requestCapture);
-        } else if (ScreenShareService.isRunning) {
+            if (status != null && !(ScreenShareService.isRunning || ScreenShareService.isStarting)) status.post(this::requestCapture);
+        } else if (ScreenShareService.isRunning || ScreenShareService.isStarting) {
             stopService(new Intent(this, ScreenShareService.class));
             ScreenShareService.isRunning = false;
             if (status != null) status.setText("Screen sharing stopped.");
@@ -129,6 +129,9 @@ public class MainActivity extends Activity {
         if (ScreenShareService.isRunning) {
             toggleButton.setText("STOP SCREEN SHARING");
             status.setText("Screen sharing service is running. Tap to stop.");
+        } else if (ScreenShareService.isStarting) {
+            toggleButton.setText("STARTING…");
+            status.setText("Connecting to the Admin. Keep the app open for a moment.");
         } else {
             toggleButton.setText("START SCREEN SHARING");
             if (sessionId == null) {
