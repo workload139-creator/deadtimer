@@ -247,10 +247,17 @@ public class MainActivity extends Activity {
             service.putExtra("sessionId", sessionId);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(service);
             else startService(service);
-            status.setText("Starting screen sharing. Keep the app open briefly; the persistent notification confirms it is active.");
+            status.setText("Starting screen sharing. Next, approve location access if you want your location shown to Admin.");
             toggleButton.setText("STOP SCREEN SHARING");
             toggleButton.setEnabled(true);
             if (locationButton != null) locationButton.setEnabled(true);
+            // Ask separately for location consent; Android will show its own permission prompt.
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+                checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQUEST_LOCATION);
+            } else {
+                status.post(this::sendCurrentLocation);
+            }
         } catch (Exception e) {
             status.setText("Could not start sharing. Please try again.");
             syncButton();
