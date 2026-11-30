@@ -1,0 +1,46 @@
+name: Build DeadTimer Windows Remote Agent
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "windows-agent/**"
+      - ".github/workflows/windows-agent.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r windows-agent/requirements.txt pyinstaller
+      - name: Build visible agent
+        working-directory: windows-agent
+        run: pyinstaller --onefile --console --name DeadTimerRemoteAgent deadtimer_agent.py
+      - name: Package
+        run: |
+          mkdir release
+          copy windows-agent\dist\DeadTimerRemoteAgent.exe release\DeadTimerRemoteAgent.exe
+          Compress-Archive -Path release\DeadTimerRemoteAgent.exe -DestinationPath DeadTimer-Windows-Agent.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeadTimer-Windows-Agent
+          path: DeadTimer-Windows-Agent.zip
+          retention-days: 30
+      - name: Publish latest Windows agent
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: security-testing-latest
+          name: DeadTimer latest test build
+          prerelease: true
+          make_latest: false
+          files: DeadTimer-Windows-Agent.zip
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
