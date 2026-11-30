@@ -2,14 +2,14 @@
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b16"><title>DeadTimer · Aviator Pattern Lab</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:14px;background:#080b16;color:#edf3ff;font:15px system-ui;background-image:radial-gradient(ellipse at top,#2c174b,transparent 55%)}main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:8px 0 18px}.brand{color:#ff9c55;font-size:11px;letter-spacing:2px;font-weight:800}.title{font-size:26px;font-weight:900}.muted,.small{color:#aab6cc;font-size:12px}.small{line-height:1.55}.card{background:#121a2b;border:1px solid #34405c;border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 12px 30px #0004}h2{font-size:16px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{background:#091323;border:1px solid #2c3b58;border-radius:12px;padding:12px;min-width:0}.stat strong{display:block;font-size:22px;margin-top:4px;overflow-wrap:anywhere}.muted{font-size:11px}.row{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}button,input{font:inherit;border-radius:10px;border:1px solid #455675;padding:11px;background:#17253b;color:#fff}button{font-weight:750;cursor:pointer;flex:1}.primary{background:#743f99;border-color:#b17bd7}.danger{background:#482537;border-color:#a8546e}.inputrow{display:flex;gap:8px}.inputrow input{flex:1;min-width:0}.notice{padding:11px;background:#0b1728;border:1px solid #3c506d;border-radius:11px;color:#cbd8ec;font-size:12px;line-height:1.55}.tag{display:inline-block;padding:5px 8px;border-radius:7px;background:#33234b;color:#e0bdff;font-size:11px;font-weight:800}.bar{height:9px;border-radius:9px;background:#28364c;overflow:hidden;margin:6px 0 11px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#a56ce0,#ff9b62)}.chips{display:flex;flex-wrap:wrap;gap:7px}.chip{padding:7px 9px;border:1px solid #354763;background:#0a1424;border-radius:9px;font-size:12px}.high{color:#ffbd79}.low{color:#80e8cf}a{color:#d5a9ff}.history{display:grid;gap:7px}.history div{display:flex;justify-content:space-between;gap:10px;padding:9px;background:#0a1424;border:1px solid #293b56;border-radius:9px;font-size:12px}.footer{margin:16px 0 28px;text-align:center}.two{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:460px){body{padding:9px}.title{font-size:22px}.card{padding:12px}.grid{gap:7px}.stat{padding:9px}.stat strong{font-size:19px}}
-</style></head><body><main>
+</style><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body><main>
 <header class="top"><div><div class="brand">DEADTIMER · SEPARATE TOOL</div><div class="title">AVIATOR PATTERN LAB</div><div class="muted">Crash multiplier history · independent page</div></div><span class="tag">v1.0</span></header>
 <section class="card"><h2>Live Aviator Game</h2>
 <div class="inputrow"><input id="gameUrl" type="url" placeholder="DhaniWin game URL yahan paste karein" aria-label="Aviator game URL"><button class="primary" id="loadGame">LOAD LIVE</button></div>
 <div id="frameWrap" style="display:none;margin-top:10px"><iframe id="gameFrame" title="Aviator live game" allow="fullscreen; autoplay" referrerpolicy="no-referrer" style="width:100%;height:520px;border:1px solid #455675;border-radius:12px;background:#000"></iframe><div class="small" style="margin-top:7px">Agar game blank rahe ya refuse kare, provider ne iframe embedding block ki ho sakti hai. <a id="openGame" href="#" target="_blank" rel="noopener">Game new tab mein kholen</a>.</div></div>
 <div class="notice" style="margin-top:10px">Game link is device par hi input rahega; server/GitHub par save nahi hota. Is URL mein session token ho sakta hai—ise kisi ke saath share mat karein. Cross-domain iframe ka multiplier browser security ki wajah se automatically read nahi kar sakte; rounds neeche manually enter karein ya compatible screen OCR source use karein.</div>
 </section>
-<section class="card"><h2>Multiplier result add karein</h2><div class="inputrow"><input id="multiplier" type="number" inputmode="decimal" min="1" max="100000" step="0.01" placeholder="Example: 2.45" aria-label="Crash multiplier"><button class="primary" id="add">ADD RESULT</button></div><div class="row"><button id="undo">UNDO LAST</button><button class="danger" id="clear">CLEAR HISTORY</button></div><p class="small">Game mein round crash hone ke baad jo actual multiplier dikhe, wahi enter karein (jaise 1.24x). Ye page independent hai; WinGo ka data ya code use nahi karta.</p></section>
+<section class="card"><h2>Auto History · Screen OCR</h2><div class="row"><button class="primary" id="startOcr">START SCREEN OCR</button><button class="danger" id="stopOcr" disabled>STOP OCR</button></div><div class="notice" id="ocrStatus" style="margin-top:10px">Screen OCR बंद है। Start दबाकर game वाली screen/tab share करें। पहचाना गया multiplier history में जुड़ेगा।</div><video id="ocrVideo" autoplay muted playsinline style="display:none;width:100%;margin-top:10px;border-radius:10px"></video><p class="small">OCR browser में चलता है; screenshot/video server पर upload नहीं होता। Screen share की अनुमति आप खुद देंगे। OCR गलत पढ़ सकता है। Mobile browser में screen sharing उपलब्ध न हो तो Android OCR companion चाहिए होगा।</p></section><section class="card"><h2>Multiplier result add karein</h2><div class="inputrow"><input id="multiplier" type="number" inputmode="decimal" min="1" max="100000" step="0.01" placeholder="Example: 2.45" aria-label="Crash multiplier"><button class="primary" id="add">ADD RESULT</button></div><div class="row"><button id="undo">UNDO LAST</button><button class="danger" id="clear">CLEAR HISTORY</button></div><p class="small">Game mein round crash hone ke baad jo actual multiplier dikhe, wahi enter karein (jaise 1.24x). Ye page independent hai; WinGo ka data ya code use nahi karta.</p></section>
 <section class="card"><h2>History overview</h2><div class="grid"><div class="stat"><span class="muted">TOTAL ROUNDS</span><strong id="total">0</strong></div><div class="stat"><span class="muted">AVERAGE MULTIPLIER</span><strong id="avg">—</strong></div><div class="stat"><span class="muted">MEDIAN</span><strong id="median">—</strong></div><div class="stat"><span class="muted">HIGHEST CRASH</span><strong id="max">—</strong></div></div></section>
 <section class="card"><h2>Next round · Adaptive LOW / HIGH estimate</h2>
 <div class="grid"><div class="stat"><span class="muted">MODEL LEAN</span><strong id="modelLean">Need data</strong><span class="small" id="modelSupport">Add at least 12 actual rounds</span></div><div class="stat"><span class="muted">ESTIMATED LOW / HIGH</span><strong id="modelPct">—</strong><span class="small">LOW below 2.00x · HIGH 2.00x or above</span></div></div>
@@ -115,5 +115,49 @@ function renderPatterns(vals){
  }).join('');
  $('patterns').innerHTML=html;
 }
+
+/* User-initiated local screen OCR; no screen frames are uploaded. */
+let ocrStream=null,ocrWorker=null,ocrBusy=false,ocrLastValue=null,ocrLastAt=0,ocrTimer=null;
+const ocrStatus=$('ocrStatus'),ocrVideo=$('ocrVideo');
+function setOcrStatus(s){ocrStatus.textContent=s}
+async function stopOcr(){
+ if(ocrTimer){clearInterval(ocrTimer);ocrTimer=null}
+ if(ocrStream){ocrStream.getTracks().forEach(t=>t.stop());ocrStream=null}
+ if(ocrWorker){try{await ocrWorker.terminate()}catch(e){}ocrWorker=null}
+ ocrVideo.srcObject=null;ocrVideo.style.display='none';$('startOcr').disabled=false;$('stopOcr').disabled=true;setOcrStatus('Screen OCR बंद है।');
+}
+$('stopOcr').addEventListener('click',stopOcr);
+$('startOcr').addEventListener('click',async()=>{
+ if(!navigator.mediaDevices?.getDisplayMedia){setOcrStatus('इस browser में screen sharing उपलब्ध नहीं है। Compatible desktop browser या Android OCR companion चाहिए।');return}
+ if(!window.Tesseract){setOcrStatus('OCR library load नहीं हुई। Internet जाँचकर page reload करें।');return}
+ try{
+  ocrStream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:2},audio:false});
+  ocrVideo.srcObject=ocrStream;ocrVideo.style.display='block';await ocrVideo.play();
+  $('startOcr').disabled=true;$('stopOcr').disabled=false;
+  ocrStream.getVideoTracks()[0].addEventListener('ended',stopOcr);
+  setOcrStatus('Screen connected. OCR engine तैयार हो रहा है…');
+  ocrWorker=await Tesseract.createWorker('eng');
+  await ocrWorker.setParameters({tessedit_char_whitelist:'0123456789.xX×'});
+  setOcrStatus('OCR चालू है — settled multiplier ढूँढ रहा है।');
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ocrTimer=setInterval(async()=>{
+   if(ocrBusy||!ocrWorker||!ocrVideo.videoWidth)return;ocrBusy=true;
+   try{
+    const w=ocrVideo.videoWidth,h=ocrVideo.videoHeight,scale=Math.min(1,1000/w);
+    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);ctx.drawImage(ocrVideo,0,0,canvas.width,canvas.height);
+    const result=await ocrWorker.recognize(canvas),raw=String(result.data?.text||'').replace(/,/g,'.');
+    const found=[...raw.matchAll(/(\d{1,5}(?:\.\d{1,2})?)\s*[xX×]/g)];
+    if(found.length){
+     const value=Number(found[found.length-1][1]),now=Date.now();
+     if(Number.isFinite(value)&&value>=1&&value<=100000&&result.data.confidence>=55&&(value!==ocrLastValue||now-ocrLastAt>20000)){
+      records.unshift({value:Number(value.toFixed(2)),at:now,source:'screen-ocr'});records=records.slice(0,1000);save();ocrLastValue=value;ocrLastAt=now;
+      setOcrStatus('Auto-added: '+fmt(value)+' · OCR confidence '+Math.round(result.data.confidence)+'%.');
+     }else if(value===ocrLastValue)setOcrStatus('पुराना '+fmt(value)+' दिख रहा है; duplicate नहीं जोड़ा।');
+    }
+   }catch(e){setOcrStatus('OCR error: '+(e.message||'unknown'))}finally{ocrBusy=false}
+  },2800);
+ }catch(e){await stopOcr();setOcrStatus('Screen OCR शुरू नहीं हुआ: '+(e.message||'permission denied'))}
+});
+
 render();
 </script></body></html>
