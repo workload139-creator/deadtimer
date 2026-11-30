@@ -11,6 +11,12 @@
 </section>
 <section class="card"><h2>Multiplier result add karein</h2><div class="inputrow"><input id="multiplier" type="number" inputmode="decimal" min="1" max="100000" step="0.01" placeholder="Example: 2.45" aria-label="Crash multiplier"><button class="primary" id="add">ADD RESULT</button></div><div class="row"><button id="undo">UNDO LAST</button><button class="danger" id="clear">CLEAR HISTORY</button></div><p class="small">Game mein round crash hone ke baad jo actual multiplier dikhe, wahi enter karein (jaise 1.24x). Ye page independent hai; WinGo ka data ya code use nahi karta.</p></section>
 <section class="card"><h2>History overview</h2><div class="grid"><div class="stat"><span class="muted">TOTAL ROUNDS</span><strong id="total">0</strong></div><div class="stat"><span class="muted">AVERAGE MULTIPLIER</span><strong id="avg">—</strong></div><div class="stat"><span class="muted">MEDIAN</span><strong id="median">—</strong></div><div class="stat"><span class="muted">HIGHEST CRASH</span><strong id="max">—</strong></div></div></section>
+<section class="card"><h2>Next round · Adaptive LOW / HIGH estimate</h2>
+<div class="grid"><div class="stat"><span class="muted">MODEL LEAN</span><strong id="modelLean">Need data</strong><span class="small" id="modelSupport">Add at least 12 actual rounds</span></div><div class="stat"><span class="muted">ESTIMATED LOW / HIGH</span><strong id="modelPct">—</strong><span class="small">LOW below 2.00x · HIGH 2.00x or above</span></div></div>
+<div class="small" style="margin-top:12px">LOW estimate <span id="lowPct">—</span><div class="bar"><i id="lowBar" style="width:50%"></i></div>HIGH estimate <span id="highPct">—</span><div class="bar"><i id="highBar" style="width:50%"></i></div></div>
+<p class="small" id="modelWhy">Model will use your recent actual rounds.</p>
+<div class="notice">Same style as WinGo's statistical ensemble: recency-weighted frequency + 1/2/3-round transition patterns. This is only a historical lean, not a reliable forecast. Aviator outcomes can be random; never treat this as a betting signal.</div>
+</section>
 <section class="card"><h2>Multiplier distribution</h2><div id="distribution" class="small">Results add karne par ranges show hongi.</div><div class="notice">Ranges sirf tumhare entered past rounds ka count/percentage hain. Ye next crash ka chance ya guarantee nahi hain.</div></section>
 <section class="card"><h2>Recent-window analysis</h2><div class="grid"><div class="stat"><span class="muted">LAST 10</span><strong id="w10">—</strong><span class="small" id="w10sub">0 records</span></div><div class="stat"><span class="muted">LAST 25</span><strong id="w25">—</strong><span class="small" id="w25sub">0 records</span></div><div class="stat"><span class="muted">LAST 50</span><strong id="w50">—</strong><span class="small" id="w50sub">0 records</span></div><div class="stat"><span class="muted">CURRENT LOW RUN</span><strong id="lowrun">—</strong><span class="small">Consecutive results below 2.00x</span></div></div><p class="small" id="windowNote">Recent windows will update when you add rounds.</p></section>
 <section class="card"><h2>Next-round reference · Historical baseline</h2>
@@ -39,6 +45,43 @@ $('loadGame').addEventListener('click',()=>{
  if(u.protocol!=='https:'||!/(^|\.)dhaniwin\.org$/.test(u.hostname)){alert('Security ke liye sirf https://dhaniwin.org game URL allowed hai.');return}
  $('gameFrame').src=u.href;$('openGame').href=u.href;$('frameWrap').style.display='block';
 });
+function aviatorEstimate(vals){
+ const seq=vals.slice().reverse().map(v=>v<2?'L':'H');
+ if(seq.length<12)return null;
+ const counts={L:0,H:0};let total=0;
+ for(let i=0;i<seq.length;i++){const w=Math.pow(0.94,seq.length-1-i);counts[seq[i]]+=w;total+=w}
+ let pL=counts.L/total,used=['recency weighted baseline'];
+ const current=seq;
+ const blends=[{len:1,weight:0.25},{len:2,weight:0.22},{len:3,weight:0.18}];
+ let baseWeight=0.35;
+ for(const cfg of blends){
+  if(current.length<=cfg.len)continue;
+  const key=current.slice(-cfg.len).join('');let l=0,h=0,support=0;
+  for(let i=cfg.len;i<seq.length-1;i++){
+   if(seq.slice(i-cfg.len,i).join('')===key){
+    const w=Math.pow(0.96,seq.length-2-i);
+    if(seq[i]==='L')l+=w;else h+=w;support++;
+   }
+  }
+  if(support>=3){
+   const p=l/(l+h||1);
+   pL=(pL*baseWeight+p*cfg.weight)/(baseWeight+cfg.weight);
+   baseWeight+=cfg.weight;used.push(cfg.len+'-round pattern ('+support+' matches)');
+  }
+ }
+ return {pL,pH:1-pL,used};
+}
+function renderAviatorEstimate(vals){
+ const est=aviatorEstimate(vals);
+ if(!est){$('modelLean').textContent='Need data';$('modelSupport').textContent=vals.length+' / 12 rounds';$('modelPct').textContent='—';$('lowPct').textContent='—';$('highPct').textContent='—';$('lowBar').style.width='50%';$('highBar').style.width='50%';$('modelWhy').textContent='At least 12 manually entered actual rounds are needed to show a basic statistical estimate.';return}
+ const lp=Math.round(est.pL*100),hp=100-lp;
+ $('modelLean').textContent=Math.max(lp,hp)<56?'NO CLEAR LEAN':(lp>hp?'LOW':'HIGH');
+ $('modelSupport').textContent=vals.length+' actual rounds · descriptive model';
+ $('modelPct').textContent=lp+'% / '+hp+'%';
+ $('lowPct').textContent=lp+'%';$('highPct').textContent=hp+'%';
+ $('lowBar').style.width=lp+'%';$('highBar').style.width=hp+'%';
+ $('modelWhy').textContent='Inputs used: '+est.used.join(', ')+'. LOW means below 2.00x; HIGH means 2.00x or above. Probabilities describe fitted historical patterns only.';
+}
 function median(a){if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
 function render(){
  const vals=records.map(x=>x.value),n=vals.length;
@@ -53,7 +96,7 @@ function render(){
  $('baseHigh').textContent=base.length?(hi/base.length*100).toFixed(1)+'%':'—';
  $('baseExplain').textContent=base.length+' recent rounds: '+lo+' below 2.00x and '+hi+' at/above 2.00x. Descriptive historical frequency only.';
  const seq=vals.slice(0,6).reverse();$('sequence').textContent=seq.length?seq.map(fmt).join(' → '):'—';$('sequenceSub').textContent=n+' entered unique rounds · latest first';
- renderPatterns(vals);
+ renderPatterns(vals);\n renderAviatorEstimate(vals);
  $('history').innerHTML=records.slice(0,30).map(x=>'<div><b class="'+(x.value<2?'high':'low')+'">'+fmt(x.value)+'</b><span>'+new Date(x.at).toLocaleString('en-IN')+'</span></div>').join('')||'<div>No results entered.</div>';
 }
 function renderPatterns(vals){
