@@ -58,7 +58,8 @@ public class RemoteAccessService extends Service {
     float scale=Math.min(1f,900f/Math.max(w,h));w=Math.max(2,((int)(w*scale))&~1);h=Math.max(2,((int)(h*scale))&~1);
     worker=new HandlerThread("DeadTimerRemoteCapture");worker.start();handler=new Handler(worker.getLooper());
     reader=ImageReader.newInstance(w,h,PixelFormat.RGBA_8888,2);
-    final int frameWidth=w, frameHeight=h;\n    reader.setOnImageAvailableListener(r->captureFrame(r,frameWidth,frameHeight),handler);
+    final int frameWidth=w, frameHeight=h;
+    reader.setOnImageAvailableListener(r->captureFrame(r,frameWidth,frameHeight),handler);
     display=projection.createVirtualDisplay("DeadTimer Remote Access",w,h,dm.densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader.getSurface(),null,handler);
   }
   private void captureFrame(ImageReader r,int w,int h){
