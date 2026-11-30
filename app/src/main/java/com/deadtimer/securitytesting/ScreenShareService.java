@@ -33,7 +33,8 @@ import java.nio.ByteBuffer;
 
 public class ScreenShareService extends Service {
     public static final String ACTION_STOP = "com.deadtimer.securitytesting.STOP";
-    public static volatile boolean isRunning = false;\n    public static volatile boolean isStarting = false;
+    public static volatile boolean isRunning = false;
+    public static volatile boolean isStarting = false;
     private static final String SERVER = "https://deadtimer.onrender.com";
     private static final String CHANNEL = "security_testing_share";
     private static volatile ScreenShareService instance;
@@ -71,7 +72,8 @@ public class ScreenShareService extends Service {
             stopSharing();
             return START_NOT_STICKY;
         }
-        if (isRunning || isStarting) return START_NOT_STICKY;\n        if (intent == null || !intent.hasExtra("projectionData")) {
+        if (isRunning || isStarting) return START_NOT_STICKY;
+        if (intent == null || !intent.hasExtra("projectionData")) {
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -85,7 +87,8 @@ public class ScreenShareService extends Service {
                 return START_NOT_STICKY;
             }
 
-            isStarting = true;\n            createChannel();
+            isStarting = true;
+            createChannel();
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(44, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
             } else {
@@ -171,7 +174,8 @@ public class ScreenShareService extends Service {
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                 reader.getSurface(), null, handler);
         if (display == null) throw new IllegalStateException("Could not create screen display");
-        isRunning = true;\n        isStarting = false;
+        isRunning = true;
+        isStarting = false;
     }
 
     private void onImage(ImageReader source) {
@@ -234,7 +238,8 @@ public class ScreenShareService extends Service {
     private void stopSharing() {
         if (stopping) return;
         stopping = true;
-        isRunning = false;\n        isStarting = false;
+        isRunning = false;
+        isStarting = false;
 
         Socket activeSocket = socket;
         socket = null;
