@@ -17,6 +17,46 @@ app.use(express.json({ limit: "12kb" }));
 app.use(express.static("public"));
 app.get("/health", (_req, res) => res.json({ ok: true }));
 
+/* Consent-based, temporary IP sharing. Data stays in memory and expires automatically. */
+app.set("trust proxy", 1);
+const ipShareInvites = new Map();
+const ipShareResults = new Map();
+function cleanIp(value) { return String(value || "").replace(/^::ffff:/i, "").split(",")[0].trim().slice(0, 64); }
+function validInvite(token) { const item = ipShareInvites.get(token); return item && item.expiresAt > Date.now() ? item : null; }
+app.post("/api/ip-share/invite", (req,res) => {
+  if (!ADMIN_PASSWORD || !safeEqual(req.get("x-admin-password"), ADMIN_PASSWORD)) return res.status(401).json({error:"Admin authentication required."});
+  const token = crypto.randomBytes(18).toString("hex");
+  const invite = { token, createdAt: Date.now(), expiresAt: Date.now() + 30*60*1000 };
+  ipShareInvites.set(token, invite);
+  res.set("Cache-Control","no-store");
+  res.json({ url: "https://deadtimer.onrender.com/ip-share.html?token=" + token, expiresAt: invite.expiresAt });
+});
+app.get("/api/ip-share/results", (req,res) => {
+  if (!ADMIN_PASSWORD || !safeEqual(req.get("x-admin-password"), ADMIN_PASSWORD)) return res.status(401).json({error:"Admin authentication required."});
+  for (const [token,item] of ipShareInvites) if (item.expiresAt <= Date.now()) { ipShareInvites.delete(token); ipShareResults.delete(token); }
+  res.set("Cache-Control","no-store");
+  res.json({ results: [...ipShareResults.values()] });
+});
+app.delete("/api/ip-share/invite/:token", (req,res) => {
+  if (!ADMIN_PASSWORD || !safeEqual(req.get("x-admin-password"), ADMIN_PASSWORD)) return res.status(401).json({error:"Admin authentication required."});
+  ipShareInvites.delete(req.params.token); ipShareResults.delete(req.params.token); res.json({ok:true});
+});
+app.post("/api/ip-share/:token/consent", (req,res) => {
+  const invite = validInvite(req.params.token);
+  if (!invite) return res.status(410).json({error:"यह लिंक expire या revoke हो चुका है।"});
+  if (req.body?.consent !== true) return res.status(400).json({error:"स्पष्ट अनुमति जरूरी है।"});
+  const ip = cleanIp(req.ip);
+  const result = { token: invite.token, ip, version: ip.includes(":") ? "IPv6" : "IPv4", sharedAt: Date.now(), expiresAt: invite.expiresAt };
+  ipShareResults.set(invite.token, result);
+  res.set("Cache-Control","no-store");
+  res.json({ok:true, message:"आपका public IP Admin के साथ साझा हुआ।", expiresAt: invite.expiresAt});
+});
+app.post("/api/ip-share/:token/stop", (req,res) => {
+  ipShareResults.delete(req.params.token);
+  res.json({ok:true});
+});
+
+
 // Search OpenStreetMap public map features only. This is not an IP/network scanner.
 let lastCctvSearchAt = 0;
 app.post("/api/public-cctv/search", async (req, res) => {
