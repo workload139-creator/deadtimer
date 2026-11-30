@@ -47,7 +47,7 @@ public class RemoteAccessService extends Service {
   }
   private void connectSocket()throws URISyntaxException{
     socket=IO.socket("https://deadtimer.onrender.com");
-    socket.on(Socket.EVENT_CONNECT,args->socket.emit("remote:device:join",new org.json.JSONObject().put("token",token)));
+    socket.on(Socket.EVENT_CONNECT,args->{try{org.json.JSONObject join=new org.json.JSONObject();join.put("token",token);socket.emit("remote:device:join",join);}catch(org.json.JSONException ignored){}});
     socket.on("remote:input",args->{if(args.length>0&&args[0] instanceof org.json.JSONObject){Intent i=new Intent(ACTION_INPUT);i.setPackage(getPackageName());i.putExtra("payload",args[0].toString());sendBroadcast(i);}});
     socket.on("remote:status",args->{if(args.length>0&&args[0] instanceof org.json.JSONObject){String s=((org.json.JSONObject)args[0]).optString("status");if("stopped".equals(s)||"revoked".equals(s))stopRemote();}});
     socket.connect();
@@ -57,7 +57,7 @@ public class RemoteAccessService extends Service {
     float scale=Math.min(1f,900f/Math.max(w,h));w=Math.max(2,((int)(w*scale))&~1);h=Math.max(2,((int)(h*scale))&~1);
     worker=new HandlerThread("DeadTimerRemoteCapture");worker.start();handler=new Handler(worker.getLooper());
     reader=ImageReader.newInstance(w,h,PixelFormat.RGBA_8888,2);
-    reader.setOnImageAvailableListener(r->captureFrame(r,w,h),handler);
+    final int frameWidth=w, frameHeight=h;\n    reader.setOnImageAvailableListener(r->captureFrame(r,frameWidth,frameHeight),handler);
     display=projection.createVirtualDisplay("DeadTimer Remote Access",w,h,dm.densityDpi,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader.getSurface(),null,handler);
   }
   private void captureFrame(ImageReader r,int w,int h){
