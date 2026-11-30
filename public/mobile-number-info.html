@@ -16,11 +16,12 @@
 <script>
 const $=id=>document.getElementById(id);
 function analyze(){
- const raw=$('phone').value.trim(), compact=raw.replace(/[\\s().-]/g,'');
+ const raw=$('phone').value.trim(), compact=raw.replace(/[\s().-]/,'');
  if(!raw){$('result').textContent='पहले मोबाइल नंबर डालें।';return;}
- if(!/^\\+?[0-9]{7,15}$/.test(compact)){$('result').textContent='नंबर का format सही नहीं लग रहा। केवल digits और शुरुआत में + country code इस्तेमाल करें।';return;}
+ if(!/^\+?[0-9]{7,15}$/.test(compact)){$('result').textContent='नंबर का format सही नहीं लग रहा। केवल digits और शुरुआत में + country code इस्तेमाल करें।';return;}
  let country='Country code identify नहीं हुआ';
  if(compact.startsWith('+91')) country='India (+91)';
+ else if(/^[6-9][0-9]{9}$/.test(compact)) country='India (+91) — 10-digit mobile format';
  else if(compact.startsWith('91') && compact.length===12) country='India (+91) — बिना + के लिखा गया';
  else if(compact.startsWith('+1')) country='North American Numbering Plan (+1)';
  else if(compact.startsWith('+44')) country='United Kingdom (+44)';
@@ -28,9 +29,9 @@ function analyze(){
  else if(compact.startsWith('+61')) country='Australia (+61)';
  else if(compact.startsWith('+49')) country='Germany (+49)';
  else if(compact.startsWith('+33')) country='France (+33)';
- const digits=compact.replace(/^\\+/,'');
+ const digits=compact.replace(/^\+/,'');
  const india=country.startsWith('India');
- const validIndia=india && /^(\\+91)?[6-9][0-9]{9}$/.test(compact);
+ const validIndia=india && /^(\+91)?[6-9][0-9]{9}$/.test(compact);
  $('result').innerHTML='<strong>Format result</strong><br>Country calling code: '+country+'<br>Digits entered: '+digits.length+'<br>Basic format: '+(validIndia?'India mobile format looks valid':(india?'India number length/prefix needs checking':'Number format looks syntactically possible'))+'<br><br><strong>Live location / IP / MAC:</strong> नंबर से उपलब्ध नहीं।<br><strong>Operator / SIM circle:</strong> Prefix से भरोसेमंद पहचान संभव नहीं।<br><small>यह ownership या active-SIM verification नहीं है।</small>';
 }
 $('analyze').addEventListener('click',analyze);
