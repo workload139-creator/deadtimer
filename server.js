@@ -13,8 +13,47 @@ const sessions = new Map();
 const PERMANENT_INVITE_ID = "0f54939428a80332658dc7a68adfc15810db";
 let activeAdminId = null;
 
+app.use(express.json({ limit: "12kb" }));
 app.use(express.static("public"));
 app.get("/health", (_req, res) => res.json({ ok: true }));
+
+// Search OpenStreetMap public map features only. This is not an IP/network scanner.
+let lastCctvSearchAt = 0;
+app.post("/api/public-cctv/search", async (req, res) => {
+  const password = req.get("x-admin-password");
+  if (!ADMIN_PASSWORD || !safeEqual(password, ADMIN_PASSWORD)) return res.status(401).json({ error: "Admin authentication required." });
+  const place = typeof req.body?.place === "string" ? req.body.place.trim().slice(0, 100) : "";
+  const radius = Math.min(3000, Math.max(500, Number(req.body?.radius) || 1500));
+  if (place.length < 3) return res.status(400).json({ error: "Enter a city or area name (at least 3 characters)." });
+  if (Date.now() - lastCctvSearchAt < 8000) return res.status(429).json({ error: "Please wait a few seconds before searching again." });
+  lastCctvSearchAt = Date.now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 18000);
+  try {
+    const geoUrl = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(place);
+    const geoResponse = await fetch(geoUrl, { headers: { "User-Agent": "DeadTimerPublicCCTVDirectory/1.0 (public map lookup)" }, signal: controller.signal });
+    if (!geoResponse.ok) throw new Error("Public map geocoder is temporarily unavailable.");
+    const places = await geoResponse.json();
+    if (!places.length) return res.status(404).json({ error: "That place was not found. Try a more specific city or area." });
+    const lat = Number(places[0].lat), lon = Number(places[0].lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error("The map service returned an invalid location.");
+    const query = '[out:json][timeout:15];(node["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');way["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');relation["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');node["surveillance:type"="camera"](around:' + radius + ',' + lat + ',' + lon + ');way["surveillance:type"="camera"](around:' + radius + ',' + lat + ',' + lon + '););out center tags;';
+    const mapResponse = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "User-Agent": "DeadTimerPublicCCTVDirectory/1.0" }, body: "data=" + encodeURIComponent(query), signal: controller.signal });
+    if (!mapResponse.ok) throw new Error("Open public map search is busy. Please try again later.");
+    const data = await mapResponse.json();
+    const elements = Array.isArray(data.elements) ? data.elements : [];
+    const cameras = elements.map(item => {
+      const tags = item.tags || {};
+      const center = item.center || item;
+      const name = tags.name || tags.operator || tags["camera:mount"] || "Unnamed mapped surveillance point";
+      return { id: String(item.type) + "/" + item.id, name, type: tags["surveillance:type"] || tags.man_made || "surveillance", operator: tags.operator || null, lat: Number(center.lat), lon: Number(center.lon), source: "https://www.openstreetmap.org/" + item.type + "/" + item.id, status: "unknown" };
+    }).filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lon));
+    res.json({ place: places[0].display_name || place, radius, total: cameras.length, active: 0, offline: 0, unknown: cameras.length, statusNote: "Public map data does not report live camera connectivity. Active/offline status cannot be verified from this directory.", source: "OpenStreetMap / Overpass public map data", cameras });
+  } catch (error) {
+    const message = error.name === "AbortError" ? "Public map search timed out. Try again later." : (error.message || "Public map search failed.");
+    res.status(502).json({ error: message });
+  } finally { clearTimeout(timeout); }
+});
 app.get("/admin", (_req, res) => res.sendFile(__dirname + "/public/admin.html"));
 app.get("/share/:id", (_req, res) => res.sendFile(__dirname + "/public/share.html"));
 
