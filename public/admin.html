@@ -2,32 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DeadTimer Admin</title><link rel="stylesheet" href="/style.css"><link rel="icon" type="image/svg+xml" href="/deadtimer-logo.svg"></head>
 <body><main class="wrap"><header class="brand"><img src="/deadtimer-logo.svg" alt="DeadTimer logo"><h1>DeadTimer · Admin</h1></header>
 <section class="panel" id="loginPanel"><label>Admin password <input id="password" type="password" autocomplete="current-password" placeholder="Enter admin password"></label><button id="login">Login</button><p id="msg" class="muted" aria-live="polite"></p></section>
-<section id="dashboard" hidden><div class="panel"><h2>Permanent participant sharing link</h2><p><a id="permanentLink" href="https://deadtimer.onrender.com/share/0f54939428a80332658dc7a68adfc15810db" target="_blank" rel="noopener">https://deadtimer.onrender.com/share/0f54939428a80332658dc7a68adfc15810db</a></p><button id="copyLink">Copy sharing link</button><button id="logout" class="secondary">Logout</button><p id="linkStatus" class="muted" aria-live="polite"></p></div>
+<section id="dashboard" hidden><div class="panel"><h2>Permanent participant sharing link</h2><p><a id="permanentLink" href="https://deadtimer.onrender.com/share/0f54939428a80332658dc7a68adfc15810db" target="_blank" rel="noopener">https://deadtimer.onrender.com/share/0f54939428a80332658dc7a68adfc15810db</a></p><button id="copyLink">Copy sharing link</button><a class="btn cctv-nav-link" href="/cctv.html">Open CCTV Scanner ↗</a><button id="logout" class="secondary">Logout</button><p id="linkStatus" class="muted" aria-live="polite"></p></div>
 <h2>Participants · Sharing controls</h2><div id="sessions"></div>
 <h2>Live participant screens</h2><div id="liveScreens" class="photos"></div>
 <h2>Participant locations (only after participant approval)</h2><div id="locations"></div>
 <h2>Live participant cameras</h2><div id="liveCameras" class="photos"></div>
 <h2>Photos sent by participant</h2><div id="photos" class="photos"></div>
 
-
-<h2>PUBLIC CCTV MAP SCANNER</h2>
-<section class="panel" id="publicCctvPanel">
-  <p class="muted">Search OpenStreetMap for publicly mapped surveillance / camera points around a place. This does not probe IP addresses, connect to cameras, or open video. Public map coverage may be incomplete.</p>
-  <label>Location / area (editable) <input id="cctvSearchPlace" maxlength="100" placeholder="Use current location or type a city / area"></label>
-  <button id="cctvUseLocation" class="secondary" type="button">Use my current location</button>
-  <p id="cctvLocationNote" class="muted" aria-live="polite">Location is optional. Browser will ask permission before sharing GPS coordinates. You can edit the area field anytime.</p>
-  <label>Search radius <select id="cctvRadius"><option value="500">500 metres</option><option value="1500" selected>1.5 kilometres</option><option value="3000">3 kilometres</option></select></label>
-  <button id="cctvSearch">Search public map</button>
-  <p id="cctvScanNote" class="muted" aria-live="polite">Enter an area and search. Admin login is required.</p>
-  <div class="photos" id="cctvStats">
-    <article class="photo-card"><h3 id="cctvTotal">—</h3><p>Mapped points found</p></article>
-    <article class="photo-card"><h3 id="cctvActive">0</h3><p>Live status confirmed</p></article>
-    <article class="photo-card"><h3 id="cctvOffline">0</h3><p>Offline confirmed</p></article>
-    <article class="photo-card"><h3 id="cctvUnknown">—</h3><p>Status unknown</p></article>
-  </div>
-  <p id="cctvStatusNote" class="muted">A mapped camera point is not proof that a camera is currently installed or online. Status remains unknown unless an authorized source reports it.</p>
-  <div id="cctvEntries"></div>
-</section>
 
 <h2>DEADTIMER AI INTELLIGENCE</h2>
 <section class="panel" id="intelligencePanel">
@@ -49,4 +30,4 @@
   <button id="intelAdd">Add result to this page</button>
   <div id="intelResults" class="photos"></div>
 </section>
-</section></main><script src="/socket.io/socket.io.js"></script><script src="/admin.js?v=20261130-3"></script></body></html>
+</section></main><script src="/socket.io/socket.io.js"></script><script src="/admin.js?v=20261130-4"></script></body></html>
