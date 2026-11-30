@@ -9,6 +9,7 @@ import android.media.*;
 import android.media.projection.*;
 import android.os.*;
 import android.util.Base64;
+import android.util.DisplayMetrics;
 import android.view.*;
 import io.socket.client.IO;
 import io.socket.client.Socket;
