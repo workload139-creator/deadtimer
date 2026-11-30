@@ -22,9 +22,24 @@ body[data-theme="light"] button{background:#e5edf7;color:#172337;border-color:#b
 body[data-theme="light"] .muted,body[data-theme="light"] .small{color:#53657c}
 body[data-theme="light"] .notice{background:#edf3fb;color:#34465e;border-color:#cbd8e8}
 body[data-theme="light"] .brand,body[data-theme="light"] a{color:#087f8c}
+body[data-theme="amoled"]{background:#000;color:#f4f4f5;background-image:radial-gradient(ellipse at top,#202027,transparent 60%)}
+body[data-theme="amoled"] .card{background:#09090b;border-color:#34343b}
+body[data-theme="amoled"] .pick,body[data-theme="amoled"] .stat,body[data-theme="amoled"] .chip{background:#030304;border-color:#303038}
+body[data-theme="amoled"] button{background:#24242b;border-color:#555560}
+body[data-theme="amoled"] .brand,body[data-theme="amoled"] a{color:#f5f5f5}
+body[data-theme="ocean"]{background:#061624;color:#e8f8ff;background-image:radial-gradient(ellipse at top,#07506b,transparent 60%)}
+body[data-theme="ocean"] .card{background:#0b2638;border-color:#17617b}
+body[data-theme="ocean"] .pick,body[data-theme="ocean"] .stat,body[data-theme="ocean"] .chip{background:#071c2b;border-color:#1c5971}
+body[data-theme="ocean"] button{background:#10415a;border-color:#2584a4}
+body[data-theme="ocean"] .brand,body[data-theme="ocean"] a{color:#67ddff}
+body[data-theme="gold"]{background:#1b1407;color:#fff5d8;background-image:radial-gradient(ellipse at top,#594014,transparent 60%)}
+body[data-theme="gold"] .card{background:#2a200e;border-color:#80602a}
+body[data-theme="gold"] .pick,body[data-theme="gold"] .stat,body[data-theme="gold"] .chip{background:#1c1509;border-color:#715526}
+body[data-theme="gold"] button{background:#4a3514;border-color:#a47c32}
+body[data-theme="gold"] .brand,body[data-theme="gold"] a{color:#ffd77b}
 </style></head><body><main>
 <header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">WinGo 30S Trend Panel</div><div class="muted">Actual result history · Next-round trend estimate</div></div><div class="muted">v2.1</div></header>
-<div class="themebar" aria-label="Choose theme"><button onclick="setTheme('neon')">NEON</button><button onclick="setTheme('purple')">PURPLE</button><button onclick="setTheme('green')">CYBER GREEN</button><button onclick="setTheme('light')">LIGHT</button></div>
+<div class="themebar" aria-label="Choose theme"><button onclick="setTheme('neon')">NEON</button><button onclick="setTheme('purple')">PURPLE</button><button onclick="setTheme('green')">CYBER GREEN</button><button onclick="setTheme('light')">LIGHT</button><button onclick="setTheme('amoled')">AMOLED</button><button onclick="setTheme('ocean')">OCEAN</button><button onclick="setTheme('gold')">GOLD</button></div>
 <section class="card"><h2>DHANIWIN · LIVE TIMER SYNC</h2><div class="chips" id="timerTabs"><button onclick="selectTimer('30S')">30 SEC</button><button onclick="selectTimer('1M')">1 MIN</button><button onclick="selectTimer('3M')">3 MIN</button><button onclick="selectTimer('5M')">5 MIN</button></div><div class="pick" style="margin-top:12px;text-align:center"><span class="muted" id="liveTimerName">30 SECOND TIMER</span><strong id="liveCountdown" style="font-size:48px;font-variant-numeric:tabular-nums">--:--</strong><span class="tag weak" id="liveState">WAITING FOR LIVE SCREEN</span><p class="small" id="livePeriod">DhaniWin screen par selected WinGo timer visible rakhein.</p></div><p class="small">Timer device ki local clock se automatically chalta hai; live video ya screen sharing ki zaroorat nahi. Round boundary countdown hai, DhaniWin server se confirmed timer nahi.</p></section><section class="card"><h2>Latest result add karein</h2><div class="grid"><button class="r" onclick="addColor('RED')">RED</button><button class="g" onclick="addColor('GREEN')">GREEN</button><button class="v" onclick="addColor('VIOLET')">VIOLET</button></div><div class="grid two" style="margin-top:9px"><button class="b" onclick="addSize('BIG')">BIG</button><button class="s" onclick="addSize('SMALL')">SMALL</button></div><div class="row"><button onclick="undo()">UNDO LAST</button><button onclick="clearHistory()">CLEAR ALL</button></div><p class="small">DhaniWin par jo actual colour aur size dikhe, unhe yahan enter karein. Latest values upar alag dikhengi.</p></section>
 <section class="card"><h2>AUTO RESULT SOURCE · SERVER SYNC</h2>
 <div class="stats"><div class="pick"><span class="muted">SOURCE STATUS</span><strong id="sourceStatus">CHECKING…</strong><span class="small" id="sourceTime">30S history feed checking.</span></div><div class="pick"><span class="muted">LATEST SOURCE PERIOD</span><strong id="sourcePeriod">—</strong><span class="small" id="sourceLatest">No source result received.</span></div></div>
@@ -40,7 +55,7 @@ body[data-theme="light"] .brand,body[data-theme="light"] a{color:#087f8c}
 <section class="card"><a href="https://dhaniwin.org/WinGo/WinGo_30S" target="_blank" rel="noopener">DhaniWin WinGo 30S open karein ↗</a></section>
 </main><script>
 function setTheme(name){
- const allowed=['neon','purple','green','light'];
+ const allowed=['neon','purple','green','light','amoled','ocean','gold'];
  const theme=allowed.includes(name)?name:'neon';
  document.body.dataset.theme=theme;
  localStorage.setItem('deadtimer_wingo_theme_v1',theme);
@@ -154,29 +169,32 @@ function trend(arr,keys){
   const ranked=keys.slice().sort((a,b)=>probs[b]-probs[a]);
   const lead=ranked[0],gap=probs[lead]-probs[ranked[1]];
   // Walk-forward backtest: every test prediction sees past data only.
-  let tested=0,correct=0;
+  let tested=0,correct=0,baselineCorrect=0;
   const warmup=Math.min(20,Math.max(5,Math.floor(chronological.length/3)));
   for(let i=warmup;i<chronological.length;i++){
-    const p=modelDistribution(chronological.slice(Math.max(0,i-300),i),keys);
+    const past=chronological.slice(Math.max(0,i-300),i);
+    const p=modelDistribution(past,keys);
     const guess=keys.slice().sort((a,b)=>p[b]-p[a])[0];
-    tested++;if(guess===chronological[i].v)correct++;
+    const counts=tally(past,keys);
+    const majority=keys.slice().sort((a,b)=>counts[b]-counts[a])[0];
+    tested++;
+    if(guess===chronological[i].v)correct++;
+    if(majority===chronological[i].v)baselineCorrect++;
   }
   const accuracy=tested?Math.round(correct/tested*100):null;
+  const baselineAccuracy=tested?Math.round(baselineCorrect/tested*100):null;
   const sample=chronological.length;
-  const baseline=100/keys.length;
+  const chanceBaseline=100/keys.length;
   const enough=sample>=50&&tested>=20;
-  const validated=enough&&accuracy!==null&&accuracy>=baseline+5;
-  // Start showing a clearly-labelled tentative trend after five clean records.
-  // Never label a trend as safe or guaranteed; weak evidence remains visible.
-  const pick=sample<5?"WAIT":lead;
+  const validated=enough&&accuracy!==null&&baselineAccuracy!==null&&accuracy>=baselineAccuracy+5&&gap>=0.04;
+  const pick=sample<5?"WAIT":validated?lead:"NO CLEAR EDGE";
   let confidence;
   if(sample<5) confidence="NEED 5 CLEAN RECORDS";
   else if(!enough) confidence="EARLY TREND · LOW DATA";
-  else if(gap<0.04) confidence="NO CLEAR EDGE";
   else if(validated) confidence="BACKTEST EDGE · UNVERIFIED";
   else confidence="NO PROVEN EDGE";
   const pct=keys.map(k=>k+" "+(probs[k]*100).toFixed(1)+"%").join(" / ");
-  const detail="Clean unique records: "+sample+" · "+pct+". Walk-forward: "+(accuracy===null?"not enough tests":accuracy+"% ("+correct+"/"+tested+")")+" · baseline "+baseline.toFixed(1)+"%. "+(validated?"Past test beat baseline; future result is still uncertain.":"Trend is only a statistical estimate; no reliable advantage is proven.");
+  const detail="Clean unique records: "+sample+" · Model mix: "+pct+". Walk-forward model: "+(accuracy===null?"not enough tests":accuracy+"% ("+correct+"/"+tested+")")+" · past-majority baseline: "+(baselineAccuracy===null?"—":baselineAccuracy+"%")+" · random baseline: "+chanceBaseline.toFixed(1)+"%. "+(validated?"Model beat the past-majority baseline in this backtest; future result remains uncertain.":"No dependable advantage over the simple baseline is established. Treat probabilities as descriptive, not a betting signal.");
   return{pick,tag:confidence,detail,weak:true};
 }
 function setTrend(prefix,x){document.getElementById(prefix==='size'?'nextSize':'nextColor').textContent=x.pick;let tag=document.getElementById(prefix+'Tag');tag.textContent=x.tag;tag.className='tag'+(x.weak?' weak':'');document.getElementById(prefix+'Detail').textContent=x.detail}
