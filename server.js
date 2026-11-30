@@ -190,7 +190,7 @@ app.post("/api/public-cctv/search", async (req, res) => {
       const cameraType = tags["surveillance:type"] || tags.surveillance || (tags.highway === "speed_camera" ? "speed camera" : "") || tags.man_made || tags["camera:type"] || "surveillance point";
       return { id, name, type: cameraType, operator: tags.operator || null, lat: Number(center.lat), lon: Number(center.lon), source: "https://www.openstreetmap.org/" + item.type + "/" + item.id, status: "unknown" };
     }).filter(item => item && Number.isFinite(item.lat) && Number.isFinite(item.lon));
-    res.json({ place: resolvedPlace, radius, total: cameras.length, active: 0, offline: 0, unknown: cameras.length, statusNote: "Public map data does not report live camera connectivity. Active/offline status cannot be verified from this directory.", source: "OpenStreetMap / Overpass (" + providerUsed + "; " + providerCount + " providers responded)", providersChecked: overpassEndpoints.length, providersResponded: providerCount, checkedAt: new Date().toISOString(), cameras });
+    res.json({ place: resolvedPlace, center: { lat, lon }, radius, total: cameras.length, active: 0, offline: 0, unknown: cameras.length, statusNote: "Public map data does not report live camera connectivity. Active/offline status cannot be verified from this directory.", source: "OpenStreetMap / Overpass (" + providerUsed + "; " + providerCount + " providers responded)", providersChecked: overpassEndpoints.length, providersResponded: providerCount, checkedAt: new Date().toISOString(), cameras });
   } catch (error) {
     const message = error.name === "AbortError" ? "Public map search timed out. Try again later." : (error.message || "Public map search failed.");
     res.status(502).json({ error: message });
