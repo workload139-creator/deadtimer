@@ -88,7 +88,8 @@ class ScreenReaderService : Service() {
             if (bitmap == null) { busy = false; return@setOnImageAvailableListener }
             recognizer.process(InputImage.fromBitmap(bitmap, 0))
                 .addOnSuccessListener { result ->
-                    parseResult(result.text)?.let { sendResult(it) }\n                    parseLiveTimer(result.text)?.let { sendLiveTimer(it) }
+                    parseResult(result.text)?.let { sendResult(it) }
+                    parseLiveTimer(result.text)?.let { sendLiveTimer(it) }
                 }
                 .addOnCompleteListener { bitmap.recycle(); busy = false }
         }, handler)
