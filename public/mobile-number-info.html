@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d1b"><title>DeadTimer · Mobile Number Info</title><link rel="stylesheet" href="/style.css"><link rel="icon" type="image/svg+xml" href="/deadtimer-logo.svg"></head>
+<body class="cctv-body password-body"><main class="cctv-shell">
+<header class="cctv-top"><div class="cctv-brand"><img src="/deadtimer-logo.svg" alt="DeadTimer"><div><div class="cctv-kicker">DeadTimer · Admin tools</div><h1>MOBILE NUMBER INFO</h1></div></div><a class="btn" href="/admin">← Back to Admin</a></header>
+<section class="cctv-panel"><span class="pass-pill">NUMBER FORMAT CHECK · PRIVACY FIRST</span><h2>Mobile Number Analyzer</h2><p class="cctv-note">नंबर का country calling code और basic format जाँचें। यह टूल किसी व्यक्ति की GPS location, घर का पता, SIM tower या live tracking नहीं दिखाता। नंबर केवल आपके ब्राउज़र में process होता है।</p>
+<label>Mobile number <input id="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="24" placeholder="+91 98765 43210"></label>
+<div class="actions"><button id="analyze">Analyze number</button><button id="clear" class="secondary">Clear</button></div>
+<div id="result" class="pass-advice" aria-live="polite">अपना नंबर डालकर Analyze दबाएँ।</div>
+</section>
+<section class="cctv-panel"><h2>क्या पता चल सकता है?</h2><ul class="pass-tips"><li>International calling code, जैसे +91 = India</li><li>Basic number length और input format</li><li>किसी नंबर पर call/message करने से पहले सावधानी की जानकारी</li></ul><p class="cctv-note">भारत में mobile number portability के कारण केवल नंबर prefix से current operator या telecom circle भरोसेमंद तरीके से पता नहीं चलता।</p></section>
+<section class="cctv-panel"><h2>अपनी Live Location साझा करें</h2><p class="cctv-note">यदि व्यक्ति खुद अपनी location साझा करना चाहता है, तो वह WhatsApp या Google Maps में Location Sharing चालू कर सकता है। Location केवल उसकी स्पष्ट अनुमति से साझा होनी चाहिए।</p><a class="btn" href="https://support.google.com/maps/answer/7326816" target="_blank" rel="noopener">Google Maps Location Sharing Help ↗</a></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function analyze(){
+ const raw=$('phone').value.trim();
+ const compact=raw.replace(/[\\s().-]/g,'');
+ if(!raw){$('result').textContent='पहले मोबाइल नंबर डालें।';return;}
+ if(!/^\\+?[0-9]{7,15}$/.test(compact)){$('result').textContent='नंबर का format सही नहीं लग रहा। केवल digits और शुरुआत में + country code इस्तेमाल करें।';return;}
+ let country='Country code identify नहीं हुआ';
+ if(compact.startsWith('+91')) country='India (+91)';
+ else if(compact.startsWith('91') && compact.length===12) country='India (+91) — बिना + के लिखा गया';
+ else if(compact.startsWith('+1')) country='North American Numbering Plan (+1)';
+ else if(compact.startsWith('+44')) country='United Kingdom (+44)';
+ else if(compact.startsWith('+971')) country='United Arab Emirates (+971)';
+ else if(compact.startsWith('+61')) country='Australia (+61)';
+ else if(compact.startsWith('+49')) country='Germany (+49)';
+ else if(compact.startsWith('+33')) country='France (+33)';
+ const digits=compact.replace(/^\\+/,'');
+ const india=country.startsWith('India');
+ const validIndia=india && /^(\\+91)?[6-9][0-9]{9}$/.test(compact);
+ $('result').innerHTML='<strong>Format result</strong><br>Country calling code: '+country+'<br>Digits entered: '+digits.length+'<br>Basic format: '+(validIndia?'India mobile format looks valid':(india?'India number length/prefix needs checking':'Number format looks syntactically possible'))+'<br><br><strong>Location:</strong> Not available from a phone number.<br><strong>Operator / SIM circle:</strong> Not reliably identifiable from prefix alone.<br><small>यह basic format check है, number ownership या active status verification नहीं।</small>';
+}
+$('analyze').addEventListener('click',analyze);
+$('clear').addEventListener('click',()=>{$('phone').value='';$('result').textContent='अपना नंबर डालकर Analyze दबाएँ।';});
+$('phone').addEventListener('keydown',e=>{if(e.key==='Enter')analyze();});
+</script></body></html>
