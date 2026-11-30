@@ -189,9 +189,10 @@ class ScreenReaderService : Service() {
             do {
                 val targetHeight = (source.height * (targetWidth.toFloat() / source.width)).toInt().coerceAtLeast(1)
                 scaled?.recycle()
-                scaled = Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true)
+                val resized = Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true)
+                scaled = resized
                 bytes.reset()
-                scaled.compress(Bitmap.CompressFormat.JPEG, quality, bytes)
+                resized.compress(Bitmap.CompressFormat.JPEG, quality, bytes)
                 encodedBytes = bytes.toByteArray()
                 if (encodedBytes.size <= 450_000) break
                 targetWidth = 360
