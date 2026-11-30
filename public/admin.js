@@ -141,7 +141,32 @@ intel("intelAdd").addEventListener("click", () => {
 });
 
 
-// Public map CCTV lookup. Only queries OpenStreetMap mapped features; never scans devices or streams.
+// Optional current-location helper. Browser permission is explicit; users can replace the area manually.
+(() => {
+  const place = document.getElementById("cctvSearchPlace");
+  const use = document.getElementById("cctvUseLocation");
+  const note = document.getElementById("cctvLocationNote");
+  if (!place || !use || !note) return;
+  let gpsPoint = null;
+  place.addEventListener("input", () => { gpsPoint = null; note.textContent = "Manual area selected. GPS coordinates cleared."; });
+  use.addEventListener("click", () => {
+    if (!navigator.geolocation) { note.textContent = "This browser does not support location. Enter a city or area manually."; return; }
+    use.disabled = true; note.textContent = "Waiting for browser location permission…";
+    navigator.geolocation.getCurrentPosition(position => {
+      gpsPoint = { lat: position.coords.latitude, lon: position.coords.longitude };
+      place.value = "GPS " + gpsPoint.lat.toFixed(5) + ", " + gpsPoint.lon.toFixed(5);
+      note.textContent = "Current location ready. You can overwrite the area field to use a different place.";
+      use.disabled = false;
+    }, error => {
+      const messages = { 1: "Location permission denied. Allow location in your browser or enter an area manually.", 2: "Current location is unavailable. Try again or enter an area manually.", 3: "Location request timed out. Try again." };
+      note.textContent = messages[error.code] || "Could not get location.";
+      use.disabled = false;
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  });
+  window.deadTimerGetCctvCoordinates = () => gpsPoint;
+})();
+
+// Public map CCTV lookup. Only queries public mapped features; never scans devices or streams.
 (() => {
   const el = id => document.getElementById(id);
   const button = el("cctvSearch");
@@ -149,13 +174,14 @@ intel("intelAdd").addEventListener("click", () => {
   button.addEventListener("click", async () => {
     const place = el("cctvSearchPlace").value.trim();
     const radius = Number(el("cctvRadius").value);
-    if (place.length < 3) { el("cctvScanNote").textContent = "Enter a city or area name first."; return; }
+    const gps = window.deadTimerGetCctvCoordinates ? window.deadTimerGetCctvCoordinates() : null;
+    if (!gps && place.length < 3) { el("cctvScanNote").textContent = "Use current location or enter a city/area first."; return; }
     if (!adminPassword || !isAdminReady) { el("cctvScanNote").textContent = "Please log in as Admin first."; return; }
     button.disabled = true; button.textContent = "Searching public map…";
     el("cctvScanNote").textContent = "Looking up publicly mapped camera points. This may take a few seconds.";
     el("cctvEntries").replaceChildren();
     try {
-      const response = await fetch("/api/public-cctv/search", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Password": adminPassword }, body: JSON.stringify({ place, radius }) });
+      const response = await fetch("/api/public-cctv/search", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Password": adminPassword }, body: JSON.stringify({ place: gps ? "" : place, radius, ...(gps || {}) }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Search failed.");
       el("cctvTotal").textContent = data.total;
@@ -165,7 +191,7 @@ intel("intelAdd").addEventListener("click", () => {
       el("cctvScanNote").textContent = "Found " + data.total + " publicly mapped point(s) around " + data.place + " within " + data.radius + " metres. Source: " + data.source + ".";
       el("cctvStatusNote").textContent = data.statusNote;
       const root = el("cctvEntries");
-      if (!data.cameras.length) { root.textContent = "No CCTV/surveillance points were mapped in this area. This does not mean no cameras exist there."; return; }
+      if (!data.cameras.length) { root.textContent = "No CCTV/surveillance points were mapped here. This does not mean no cameras exist."; return; }
       data.cameras.forEach(item => {
         const card = document.createElement("article"); card.className = "session";
         const title = document.createElement("strong"); title.textContent = item.name;
