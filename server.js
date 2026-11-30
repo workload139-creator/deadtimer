@@ -87,7 +87,7 @@ app.post("/api/remote/:token/approve", (req,res) => {
   if(!item) return res.status(410).json({error:"Pairing link expired or revoked."});
   if(req.body?.consent!==true) return res.status(400).json({error:"Device owner approval is required."});
   const name=typeof req.body?.deviceName==="string"?req.body.deviceName.trim().slice(0,60):"Device";
-  item.status="approved"; item.approvedAt=Date.now(); item.deviceName=name||"Device";
+  item.status="approved"; item.approvedAt=Date.now(); item.expiresAt=Date.now()+2*60*60*1000; item.deviceName=name||"Device";
   res.set("Cache-Control","no-store");
   res.json({ok:true,platform:item.platform,status:item.status,notice:"Pairing approved. A compatible native agent is still required for remote screen/input features."});
 });
