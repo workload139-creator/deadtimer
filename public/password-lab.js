@@ -39,5 +39,41 @@ const advice={
 };
 Object.keys(advice).forEach(name=>{const b=document.createElement("button");b.className="pass-platform";b.textContent=name;b.onclick=()=>{$("platformAdvice").textContent=advice[name];document.querySelectorAll(".pass-platform").forEach(x=>x.classList.toggle("selected",x===b));};$("platforms").append(b);});
 
-const demoGuesses=["password","password123","123456","123456789","qwerty","qwerty123","admin","admin123","letmein","welcome","iloveyou","india123","abc123","111111","000000","guest","test123","pass@123","india@123","freefire123"];
-$("runGuessAudit").onclick=()=>{const p=$("candidate").value;if(!p){$("guessResult").textContent="Pehle upar apna test password enter karein. Yeh check sirf isi browser mein hota hai.";return;}const lower=p.toLowerCase();let match=demoGuesses.find(x=>x===lower);let reason=match?"Exact match: this password is in the built-in common-password demo list.":"";if(!match&&/(123|1234|12345|qwerty|password|admin|welcome)/i.test(p)){match="predictable pattern";reason="This password contains a common word or predictable sequence."; }if(!match&&/(.)\\1{2,}/.test(p)){match="repeated characters";reason="Repeated characters make the password more predictable."; }if(match){$("guessResult").textContent="⚠️ Weak / guessable pattern detected — "+reason+" Change it to a unique passphrase of 16+ characters."; }else{$("guessResult").textContent="No match in this small demo list. This is NOT proof that the password is unguessable; use a unique 16+ character password and enable MFA."; }};
+// Offline-only dictionary audit. This list is deliberately small and runs only
+// against the password typed by the authenticated admin in this browser.
+const demoGuesses=[
+"123456","123456789","12345678","12345","1234567","password","password1","password123","1234567890",
+"qwerty","qwerty123","qwertyuiop","abc123","111111","000000","123123","654321"," iloveyou".trim(),
+"admin","admin123","administrator","root","letmein","welcome","monkey","dragon","master","login",
+"passw0rd","p@ssword","p@ssw0rd","pass@123","india123","india@123","bharat123","iloveyou1",
+"football","cricket","sunshine","princess","freedom","whatever","trustno1","hello123","test123",
+"guest","changeme","secret","default","welcome123","computer","qazwsx","1q2w3e4r","zaq12wsx",
+"asdfgh","asdf1234","zxcvbnm","qwe123","abc@123","Password@123","Admin@123","India@123",
+"Freefire123","freefire@123","D3adTimer","D3adtimer123","Summer2026","January2026","iloveindia"
+];
+$("runGuessAudit").onclick=()=>{
+ const p=$("candidate").value;
+ if(!p){$("guessResult").textContent="Pehle upar apna khud ka test password enter karein. Check isi browser mein chalega.";return;}
+ const lower=p.toLowerCase();
+ const hit=demoGuesses.findIndex(x=>x.toLowerCase()===lower);
+ const flags=[];
+ if(/^(.)\\1+$/.test(p))flags.push("same character repeated");
+ if(/1234|12345|123456|0000|1111|abcd|qwerty|asdf/i.test(p))flags.push("common sequence / keyboard pattern");
+ if(/(19|20)\\d{2}/.test(p))flags.push("year-like number");
+ if(/(password|admin|welcome|india|freefire|cricket|football)/i.test(p))flags.push("common word");
+ if(/^[a-z]+[0-9]{1,4}$/i.test(p))flags.push("word followed by a short number");
+ const out=document.createElement("div");
+ if(hit>=0){
+   out.innerHTML="";
+   const h=document.createElement("strong");h.textContent="⚠️ Match found in the offline demo dictionary";
+   const detail=document.createElement("p");detail.textContent="A simple dictionary check would find this on attempt "+(hit+1)+" of "+demoGuesses.length+". Change this password immediately if it is used anywhere.";
+   out.append(h,detail);
+ }else{
+   const h=document.createElement("strong");h.textContent=flags.length?"⚠️ Predictable pattern detected":"No exact match in the demo dictionary";
+   const detail=document.createElement("p");detail.textContent=flags.length?"Patterns noticed: "+flags.join(", ")+". Real attackers use much larger dictionaries and variations.":"The "+demoGuesses.length+" sample guesses did not match. This is not proof that the password is secure.";
+   out.append(h,detail);
+ }
+ const foot=document.createElement("p");foot.textContent="Offline test only · "+demoGuesses.length+" sample guesses checked · no network requests · password is not uploaded.";
+ out.append(foot);
+ $("guessResult").replaceChildren(out);
+};
