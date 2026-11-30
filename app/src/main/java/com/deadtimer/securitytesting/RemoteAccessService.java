@@ -21,6 +21,7 @@ public class RemoteAccessService extends Service {
   private MediaProjection projection; private VirtualDisplay display; private ImageReader reader; private HandlerThread worker; private Handler handler; private Socket socket;
   private String token; private boolean stopping=false; private long lastFrame=0;
   @Override public int onStartCommand(Intent intent,int flags,int id){
+    if(intent!=null && "STOP".equals(intent.getAction())){stopRemote();return START_NOT_STICKY;}
     if(intent==null)return START_NOT_STICKY;
     token=intent.getStringExtra("token");
     if(token==null||!token.matches("[a-f0-9]{48}")||!intent.hasExtra("projectionData")){stopSelf();return START_NOT_STICKY;}
