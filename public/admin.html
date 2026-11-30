@@ -13,7 +13,9 @@
 <h2>PUBLIC CCTV MAP SCANNER</h2>
 <section class="panel" id="publicCctvPanel">
   <p class="muted">Search OpenStreetMap for publicly mapped surveillance / camera points around a place. This does not probe IP addresses, connect to cameras, or open video. Public map coverage may be incomplete.</p>
-  <label>City / area <input id="cctvSearchPlace" maxlength="100" placeholder="e.g. Datia, Madhya Pradesh"></label>
+  <label>Location / area (editable) <input id="cctvSearchPlace" maxlength="100" placeholder="Use current location or type a city / area"></label>
+  <button id="cctvUseLocation" class="secondary" type="button">Use my current location</button>
+  <p id="cctvLocationNote" class="muted" aria-live="polite">Location is optional. Browser will ask permission before sharing GPS coordinates. You can edit the area field anytime.</p>
   <label>Search radius <select id="cctvRadius"><option value="500">500 metres</option><option value="1500" selected>1.5 kilometres</option><option value="3000">3 kilometres</option></select></label>
   <button id="cctvSearch">Search public map</button>
   <p id="cctvScanNote" class="muted" aria-live="polite">Enter an area and search. Admin login is required.</p>
@@ -47,4 +49,4 @@
   <button id="intelAdd">Add result to this page</button>
   <div id="intelResults" class="photos"></div>
 </section>
-</section></main><script src="/socket.io/socket.io.js"></script><script src="/admin.js?v=20261130-2"></script></body></html>
+</section></main><script src="/socket.io/socket.io.js"></script><script src="/admin.js?v=20261130-3"></script></body></html>
