@@ -318,15 +318,20 @@ function advancedSizeDistribution(sizeHistory,numberRecords){
  return{p,pick:ranked[0],gap:p[ranked[0]]-p[ranked[1]],sizeP,pattern,numberP,numberCount:nums.length,weights};
 }
 function advancedSizeForecast(){
- const h=cleanHistory(data.sizes,['BIG','SMALL']);
- if(!h.length)return{forecast:{pick:'WAIT',tag:'NO DATA',detail:'Actual BIG/SMALL history collect hone ka wait.',weak:true},model:null,tested:0,correct:0};
- const model=advancedSizeDistribution(h,numberHistory);
+ const manual=cleanHistory(data.sizes,['BIG','SMALL']);
+ // If the manual size track is empty, derive a clearly-labelled fallback from saved digits (0-4 SMALL, 5-9 BIG).
+ const fromNumbers=chronologicalNumberRecords(numberHistory).map(x=>({v:numberSize(x.number),t:Number(x.capturedAt)||Number(x.t)||0,period:x.period,source:'number-derived'}));
+ const usingNumberFallback=manual.length===0&&fromNumbers.length>0;
+ const h=manual.length?manual:fromNumbers;
+ if(!h.length)return{forecast:{pick:'WAIT',tag:'NO DATA',detail:'No manual size entries or saved number history available yet.',weak:true},model:null,tested:0,correct:0};
+ // Avoid counting the same digits twice when they are already the fallback size history.
+ const model=advancedSizeDistribution(h,usingNumberFallback?[]:numberHistory);
  let tested=0,correct=0,majorityCorrect=0;
  const warmup=Math.min(25,Math.max(8,Math.floor(h.length/3)));
  for(let i=warmup;i<h.length;i++){
   const past=h.slice(Math.max(0,i-300),i);
   const cutoff=Number(h[i].t)||0;
-  const pastNumbers=numberHistory.filter(x=>!cutoff||!Number(x.capturedAt)||Number(x.capturedAt)<cutoff);
+  const pastNumbers=usingNumberFallback?[]:numberHistory.filter(x=>!cutoff||!Number(x.capturedAt)||Number(x.capturedAt)<cutoff);
   const m=advancedSizeDistribution(past,pastNumbers);
   const guess=m.pick,counts=tally(past,['BIG','SMALL']);
   const majority=counts.BIG>=counts.SMALL?'BIG':'SMALL';
@@ -335,7 +340,7 @@ function advancedSizeForecast(){
  const accuracy=tested?correct/tested*100:0,baseline=tested?majorityCorrect/tested*100:0;
  const n=h.length,tag=n<30?'LOW DATA · FUSED MODEL':tested<30?'EARLY BACKTEST · LOW SAMPLE':'LOW CONFIDENCE · CHECK BACKTEST';
  const confidenceGap=model.gap*100;
- const detail='Combined model share: BIG '+(model.p.BIG*100).toFixed(1)+'% / SMALL '+(model.p.SMALL*100).toFixed(1)+'%. Experts: actual-sequence '+(model.sizeP.BIG*100).toFixed(0)+'% BIG; number-derived '+(model.numberP.BIG*100).toFixed(0)+'% BIG; matching pattern support '+model.pattern.support+' (order '+model.pattern.order+'). '+(model.numberCount>=8?'Number model included.':'Number sample too small; number expert down-weighted.')+' Walk-forward: '+(tested?accuracy.toFixed(1)+'% ('+correct+'/'+tested+') vs past-majority '+baseline.toFixed(1)+'%':'not enough tests')+'. Top-vs-second gap '+confidenceGap.toFixed(1)+' points. No proven future edge.';
+ const detail='Combined model share: BIG '+(model.p.BIG*100).toFixed(0)+'% / SMALL '+(model.p.SMALL*100).toFixed(0)+'%. '+(usingNumberFallback?'Source: saved number history converted to BIG/SMALL; manual size history is empty.':'Source: manual BIG/SMALL history plus number expert.')+' Experts: actual-sequence '+(model.sizeP.BIG*100).toFixed(0)+'% BIG; number-derived '+(model.numberP.BIG*100).toFixed(0)+'% BIG; matching pattern support '+model.pattern.support+' (order '+model.pattern.order+'). '+(model.numberCount>=8?'Number model included.':'Number sample too small; number expert down-weighted.')+' Walk-forward: '+(tested?accuracy.toFixed(1)+'% ('+correct+'/'+tested+') vs past-majority '+baseline.toFixed(1)+'%':'not enough tests')+'. Top-vs-second gap '+confidenceGap.toFixed(1)+' points. No proven future edge.';
  const forecast={pick:'PICK: '+model.pick,tag,detail,weak:true};
  return{forecast,model,tested,correct,accuracy,baseline};
 }
@@ -505,8 +510,16 @@ const NUMBER_SCORE_KEY='deadtimer_wingo_number_score_v1';
 let numberPrediction;
 try{numberPrediction=JSON.parse(localStorage.getItem(NUMBER_SCORE_KEY)||'{"results":[],"pending":null}')}catch(e){numberPrediction={results:[],pending:null}}
 numberPrediction.results=Array.isArray(numberPrediction.results)?numberPrediction.results:[];
+function chronologicalNumberRecords(records){
+ return records.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9).slice().sort((a,b)=>{
+  const ta=Number(a.capturedAt)||Number(a.t)||0,tb=Number(b.capturedAt)||Number(b.t)||0;
+  if(ta!==tb)return ta-tb;
+  return String(a.period||'').localeCompare(String(b.period||''),'en',{numeric:true});
+ });
+}
 function numberDistribution(records){
- const valid=records.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9);
+ // SQLite returns newest-first; trend weighting and transitions must run oldest-to-newest.
+ const valid=chronologicalNumberRecords(records);
  const counts=Array(10).fill(1.25);
  valid.forEach((x,i)=>{counts[Number(x.number)]+=Math.pow(0.975,valid.length-1-i);});
  let probs=counts.map(x=>x/counts.reduce((a,b)=>a+b,0));
@@ -558,7 +571,7 @@ function renderNumberAudit(valid){
 }
 function renderNumberGuess(){
  const el=document.getElementById('nextNumber');if(!el)return;
- const valid=numberHistory.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9);
+ const valid=chronologicalNumberRecords(numberHistory);
  const probs=numberDistribution(valid);
  const ranked=probs.map((n,i)=>({n,i})).sort((a,b)=>b.n-a.n);
  const pick=ranked[0],tag=document.getElementById('numberTag');
