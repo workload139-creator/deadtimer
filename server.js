@@ -17,6 +17,41 @@ app.use(express.json({ limit: "900kb" }));
 app.use(express.static("public"));
 app.get("/health", (_req, res) => res.json({ ok: true }));
 
+/* Consent-based Aviator OCR companion bridge. Only parsed multipliers are stored in memory. */
+const aviatorReaders = new Map();
+const aviatorChannels = new Map();
+function validAviatorKey(value) { return typeof value === "string" && /^[a-f0-9]{32}$/.test(value); }
+app.post("/api/aviator/reader/create", (req,res) => {
+  const key = typeof req.body?.key === "string" ? req.body.key.toLowerCase() : "";
+  if (!validAviatorKey(key)) return res.status(400).json({error:"A valid 32-character pairing key is required."});
+  if (!aviatorReaders.has(key)) aviatorReaders.set(key,{createdAt:Date.now(),lastSeenAt:null});
+  res.set("Cache-Control","no-store"); res.json({ok:true});
+});
+app.post("/api/aviator/reader/result", (req,res) => {
+  const key=req.get("x-aviator-key");
+  if (!validAviatorKey(key) || !aviatorReaders.has(key)) return res.status(401).json({error:"Unknown pairing key. Generate a new key in the Aviator panel."});
+  const value=Number(req.body?.value), capturedAt=Number(req.body?.capturedAt);
+  if (!Number.isFinite(value) || value<1 || value>100000) return res.status(400).json({error:"Multiplier must be between 1.00x and 100000x."});
+  const channel=aviatorChannels.get(key)||{results:[],updatedAt:Date.now()};
+  const rounded=Number(value.toFixed(2));
+  const last=channel.results[0];
+  if (last && last.value===rounded && Date.now()-last.receivedAt<20000) return res.json({ok:true,duplicate:true});
+  const item={id:crypto.randomBytes(8).toString("hex"),value:rounded,capturedAt:Number.isFinite(capturedAt)?capturedAt:Date.now(),receivedAt:Date.now(),source:"android-ocr"};
+  channel.results.unshift(item); channel.results=channel.results.slice(0,300); channel.updatedAt=Date.now();
+  aviatorChannels.set(key,channel);
+  aviatorReaders.get(key).lastSeenAt=Date.now();
+  res.set("Cache-Control","no-store");res.json({ok:true,accepted:true,result:item});
+});
+app.get("/api/aviator/reader/results",(req,res)=>{
+  const key=String(req.query.key||"");
+  if(!validAviatorKey(key)||!aviatorReaders.has(key)) return res.status(401).json({error:"Invalid pairing key."});
+  const channel=aviatorChannels.get(key)||{results:[],updatedAt:null};
+  const reader=aviatorReaders.get(key);
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,results:channel.results,updatedAt:channel.updatedAt,lastSeenAt:reader.lastSeenAt});
+});
+
+
 /* WinGo screen-reader bridge. A user-generated pairing key scopes temporary OCR results.
    The Android companion sends only parsed round values, never screenshots or full screen video. */
 const wingoChannels = new Map();
