@@ -77,7 +77,7 @@ const wingoChannels = new Map();
 const wingoReaderStatus = new Map();
 function touchWingo(key, field) { const x=wingoReaderStatus.get(key)||{}; x.lastSeen=Date.now(); x[field]=x.lastSeen; wingoReaderStatus.set(key,x); }
 function validWingoKey(value) { return typeof value === "string" && /^[a-f0-9]{32}$/.test(value); }
-app.post("/api/wingo/result", (req,res) => {
+app.post("/api/wingo/result", async (req,res) => {
   const key = req.get("x-wingo-key");
   if (!validWingoKey(key)) return res.status(401).json({ error:"Invalid pairing key." });
   const { period, number, color, size, capturedAt } = req.body || {};
@@ -90,6 +90,11 @@ app.post("/api/wingo/result", (req,res) => {
   const channel = wingoChannels.get(key) || { results:[], updatedAt:now };
   const round = { period: typeof period === "string" ? period.slice(0,40) : "", number, color, size,
     capturedAt: Number.isFinite(capturedAt) ? capturedAt : now };
+  try {
+    if(round.period) await dbRun("INSERT OR IGNORE INTO wingo_history(pair_key,timer,period,number,color,size,source,captured_at) VALUES(?,?,?,?,?,?,?,?)",
+      [key,"30S",round.period,number,color,size,"android-ocr",round.capturedAt]);
+  } catch(error) { console.error("WinGo reader SQLite save failed:",error); }
+
   if (!channel.results.some(x => (round.period && x.period === round.period) || (!round.period && x.number===round.number && x.capturedAt===round.capturedAt))) {
     channel.results.unshift(round);
     channel.results = channel.results.slice(0,100);
