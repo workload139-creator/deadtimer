@@ -9,7 +9,7 @@
 <div class="stats"><div class="pick"><span class="muted">PAIRING KEY</span><strong id="pairKey" style="font-size:13px;word-break:break-all">Connecting…</strong><span class="small">Is key ko Android reader app mein enter karein.</span></div><div class="pick"><span class="muted">READER STATUS</span><strong id="readerStatus">WAITING</strong><span class="small" id="readerTime">Android companion connect hone ka wait.</span></div></div>
 <div class="row"><button onclick="copyPairKey()">COPY PAIRING KEY</button><button onclick="syncNow()">SYNC NOW</button></div>
 <p class="small">Pairing ke baad Android app ko screen-capture permission deni hogi. Panel sirf valid parsed results import karega. Screen images server par upload nahi hoti.</p></section>
-<section class="card"><h2>ABHI TAK KYA AA CHUKA HAI · Latest actual entry</h2><div class="stats"><div class="pick"><span class="muted">LATEST COLOUR</span><strong id="currentColor">—</strong><span class="small" id="currentColorTime">Abhi koi colour enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST SIZE</span><strong id="currentSize">—</strong><span class="small" id="currentSizeTime">Abhi koi size enter nahi hua.</span></div></div><p class="small">Yeh latest imported ya manually entered actual values hain. Live countdown alag se Android OCR reader se aata hai.</p></section><section class="card"><h2>AGLE ROUND MEIN KYA AA SAKTA HAI · Trend estimate</h2><div class="stats"><div class="pick"><span class="muted">AGLA SIZE · ESTIMATE</span><strong id="nextSize">WAIT</strong><span class="tag weak" id="sizeTag">DATA NEEDED</span><p class="small" id="sizeDetail">Kam se kam 5 size records add karein.</p></div><div class="pick"><span class="muted">AGLA COLOUR · ESTIMATE</span><strong id="nextColor">WAIT</strong><span class="tag weak" id="colorTag">DATA NEEDED</span><p class="small" id="colorDetail">Kam se kam 5 colour records add karein.</p></div></div><p class="small" style="margin-top:12px">Recent 30 entries ko recency-weight dekar historical percentage nikala jata hai. Kam data par confidence LOW rahega; yeh next result ki reliable prediction nahi hai.</p><div class="notice">Yeh weighted historical frequency estimate hai, Deep Learning prediction nahi. Random/server-controlled results mein past history se reliable next outcome nikalna mumkin nahi; betting decision ke liye ise signal na samjhein.</div></section>
+<section class="card"><h2>ABHI TAK KYA AA CHUKA HAI · Latest actual entry</h2><div class="stats"><div class="pick"><span class="muted">LATEST COLOUR</span><strong id="currentColor">—</strong><span class="small" id="currentColorTime">Abhi koi colour enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST SIZE</span><strong id="currentSize">—</strong><span class="small" id="currentSizeTime">Abhi koi size enter nahi hua.</span></div></div><p class="small">Yeh latest imported ya manually entered actual values hain. Live countdown alag se Android OCR reader se aata hai.</p></section><section class="card"><h2>AGLE ROUND MEIN KYA AA SAKTA HAI · Trend estimate</h2><div class="stats"><div class="pick"><span class="muted">AGLA SIZE · ESTIMATE</span><strong id="nextSize">WAIT</strong><span class="tag weak" id="sizeTag">DATA NEEDED</span><p class="small" id="sizeDetail">Kam se kam 5 size records add karein.</p></div><div class="pick"><span class="muted">AGLA COLOUR · ESTIMATE</span><strong id="nextColor">WAIT</strong><span class="tag weak" id="colorTag">DATA NEEDED</span><p class="small" id="colorDetail">Kam se kam 5 colour records add karein.</p></div></div><p class="small" style="margin-top:12px">Adaptive model recent history aur 1–3 round transition patterns ko test karta hai. Har backtest prediction sirf usse pehle ke records use karti hai.</p><div class="notice">Yeh adaptive statistical learning + walk-forward backtest hai, neural-network Deep Learning nahi. Random/server-controlled outcomes mein past data future result guarantee nahi karta. Backtest accuracy bhi future accuracy ka proof nahi hai; betting ke liye signal na samjhein.</div></section>
 <section class="card"><h2>History statistics</h2><div class="stats"><div class="stat"><span class="muted">Most frequent colour</span><strong id="leadC">—</strong><span class="muted" id="countC">0 records</span></div><div class="stat"><span class="muted">Most frequent size</span><strong id="leadS">—</strong><span class="muted" id="countS">0 records</span></div></div><p class="muted">Colour distribution</p><div id="colorBars"></div><p class="muted">Size distribution</p><div id="sizeBars"></div></section>
 <section class="card"><h2>AA CHUKE RESULTS · Recent history (time order)</h2><div class="chips" id="history"><span class="small">Abhi records nahi hain.</span></div><p class="small">Data isi device ke browser local storage mein rahega. Browser data clear karne par history mit sakti hai.</p></section>
 <section class="card"><a href="https://dhaniwin.org/WinGo/WinGo_30S" target="_blank" rel="noopener">DhaniWin WinGo 30S open karein ↗</a></section>
@@ -37,7 +37,63 @@ function undo(){let c=data.colors[0],s=data.sizes[0];if(c&&(!s||c.t>=s.t))data.c
 function clearHistory(){if(confirm('Saved history clear kar dein?')){data={colors:[],sizes:[]};persist()}}
 function tally(arr,keys){return Object.fromEntries(keys.map(k=>[k,arr.filter(x=>x.v===k).length]))}
 function bars(id,obj,total){document.getElementById(id).innerHTML=Object.entries(obj).map(([k,n])=>'<div class="muted">'+k+' · '+n+' ('+(total?Math.round(n/total*100):0)+'%)</div><div class="bar"><i style="width:'+(total?n/total*100:0)+'%"></i></div>').join('')}
-function trend(arr,keys){if(!arr.length)return{pick:'WAIT',tag:'NO DATA',detail:'Abhi actual records nahi hain.',weak:true};const recent=arr.slice(0,30),weights=recent.map((_,i)=>Math.pow(0.88,i)),total=weights.reduce((a,b)=>a+b,0),scores=Object.fromEntries(keys.map(k=>[k,0]));recent.forEach((x,i)=>{if(scores[x.v]!==undefined)scores[x.v]+=weights[i]});const prior=1,probs=Object.fromEntries(keys.map(k=>[k,(scores[k]+prior)/(total+prior*keys.length)])),ranked=keys.slice().sort((a,b)=>probs[b]-probs[a]),lead=ranked[0],gap=probs[lead]-probs[ranked[1]],n=arr.length,pick=n<3?'WAIT':lead,confidence=n<5?'VERY LOW':n<15?'LOW':n<40?'LIMITED':'HISTORICAL ONLY',pct=keys.map(k=>k+' '+Math.round(probs[k]*100)+'%').join(' / ');return{pick,tag:confidence,detail:'Weighted history estimate · '+pct+' · '+n+' total records. '+(gap<0.06?'Close probabilities; no clear edge.':'Highest historical share only; not a reliable next-round signal.'),weak:true}}
+function modelDistribution(history,keys){
+  const n=history.length;
+  const scores=Object.fromEntries(keys.map(k=>[k,0]));
+  if(!n)return Object.fromEntries(keys.map(k=>[k,1/keys.length]));
+  // Recency-weighted base rate with smoothing.
+  history.forEach((x,i)=>{if(scores[x.v]!==undefined)scores[x.v]+=Math.pow(0.965,i)});
+  const baseTotal=keys.reduce((a,k)=>a+scores[k],0);
+  const base=Object.fromEntries(keys.map(k=>[k,(scores[k]+1.5)/(baseTotal+1.5*keys.length)]));
+  // Back-off Markov model: use the most recent 1-3 observed outcomes only
+  // when that exact context has enough historical examples.
+  const seq=history.map(x=>x.v);
+  const markov=Object.fromEntries(keys.map(k=>[k,0]));
+  let markovWeight=0;
+  for(let order=Math.min(3,seq.length-1);order>=1;order--){
+    const context=seq.slice(-order).join("|");
+    const counts=Object.fromEntries(keys.map(k=>[k,0]));
+    let matches=0;
+    for(let i=order;i<seq.length;i++){
+      if(seq.slice(i-order,i).join("|")===context && counts[seq[i]]!==undefined){counts[seq[i]]++;matches++;}
+    }
+    if(matches>=3){
+      const weight=order===3?1.0:order===2?0.75:0.5;
+      keys.forEach(k=>markov[k]+=weight*(counts[k]+1)/(matches+keys.length));
+      markovWeight+=weight;
+      break;
+    }
+  }
+  const mix=markovWeight?0.35:0;
+  const out={};
+  keys.forEach(k=>out[k]=(1-mix)*base[k]+mix*(markov[k]/markovWeight));
+  const total=keys.reduce((a,k)=>a+out[k],0);
+  keys.forEach(k=>out[k]/=total);
+  return out;
+}
+function trend(arr,keys){
+  if(!arr.length)return{pick:"WAIT",tag:"NO DATA",detail:"Actual results collect hone ka wait. Model abhi train nahi hua.",weak:true};
+  const chronological=arr.slice().reverse().filter(x=>keys.includes(x.v));
+  const probs=modelDistribution(chronological.slice(-300),keys);
+  const ranked=keys.slice().sort((a,b)=>probs[b]-probs[a]);
+  const lead=ranked[0],gap=probs[lead]-probs[ranked[1]];
+  // Walk-forward backtest: every test prediction sees past data only.
+  let tested=0,correct=0;
+  const warmup=Math.min(20,Math.max(5,Math.floor(chronological.length/3)));
+  for(let i=warmup;i<chronological.length;i++){
+    const p=modelDistribution(chronological.slice(Math.max(0,i-300),i),keys);
+    const guess=keys.slice().sort((a,b)=>p[b]-p[a])[0];
+    tested++;if(guess===chronological[i].v)correct++;
+  }
+  const accuracy=tested?Math.round(correct/tested*100):null;
+  const sample=chronological.length;
+  const enough=sample>=50&&tested>=20;
+  const pick=sample<10?"WAIT":lead;
+  const confidence=!enough?"INSUFFICIENT DATA":(gap<0.04?"NO CLEAR EDGE":(accuracy!==null&&accuracy>=(100/keys.length+8)?"BACKTEST EDGE — UNVERIFIED":"NO PROVEN EDGE"));
+  const pct=keys.map(k=>k+" "+(probs[k]*100).toFixed(1)+"%").join(" / ");
+  const detail="Adaptive recency + Markov context · "+pct+". Walk-forward: "+(accuracy===null?"not enough tests":accuracy+"% ("+correct+"/"+tested+")")+". "+sample+" actual records. "+(enough?"Historical score only; live performance may differ.":"Need more clean actual rounds before judging model.");
+  return{pick,tag:confidence,detail,weak:true};
+}
 function setTrend(prefix,x){document.getElementById(prefix==='size'?'nextSize':'nextColor').textContent=x.pick;let tag=document.getElementById(prefix+'Tag');tag.textContent=x.tag;tag.className='tag'+(x.weak?' weak':'');document.getElementById(prefix+'Detail').textContent=x.detail}
 function fmtTime(t){return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
 function render(){let lc=data.colors[0],ls=data.sizes[0];document.getElementById('currentColor').textContent=lc?lc.v:'—';document.getElementById('currentSize').textContent=ls?ls.v:'—';document.getElementById('currentColorTime').textContent=lc?'Entered: '+fmtTime(lc.t):'Abhi koi colour enter nahi hua.';document.getElementById('currentSizeTime').textContent=ls?'Entered: '+fmtTime(ls.t):'Abhi koi size enter nahi hua.';let c=tally(data.colors,['RED','GREEN','VIOLET']),s=tally(data.sizes,['BIG','SMALL']);let cm=Math.max(...Object.values(c)),cw=Object.keys(c).filter(k=>c[k]===cm&&cm>0),sm=Math.max(s.BIG,s.SMALL),sw=['BIG','SMALL'].filter(k=>s[k]===sm&&sm>0);let cl=!data.colors.length?'—':cw.length>1?'TIE':cw[0],sl=!data.sizes.length?'—':sw.length>1?'TIE':sw[0];document.getElementById('leadC').textContent=cl;document.getElementById('leadS').textContent=sl;document.getElementById('countC').textContent=cl==='—'?'0 records':cl==='TIE'?'Equal: '+cm+' each':cm+' times';document.getElementById('countS').textContent=sl==='—'?'0 records':sl==='TIE'?'Equal: '+sm+' each':sm+' times';bars('colorBars',c,data.colors.length);bars('sizeBars',s,data.sizes.length);setTrend('size',trend(data.sizes,['BIG','SMALL']));setTrend('color',trend(data.colors,['RED','GREEN','VIOLET']));let out=[...data.colors.map(x=>({kind:'COLOUR',...x})),...data.sizes.map(x=>({kind:'SIZE',...x}))].sort((a,b)=>b.t-a.t).slice(0,50);document.getElementById('history').innerHTML=out.map(x=>'<span class="chip">'+x.kind+' '+x.v+' · '+fmtTime(x.t)+'</span>').join('')||'<span class="small">Abhi records nahi hain.</span>'}
