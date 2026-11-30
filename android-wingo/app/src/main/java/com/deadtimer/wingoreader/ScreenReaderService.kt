@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.util.DisplayMetrics
+import android.util.Base64
 import android.util.Log
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
@@ -26,6 +27,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -38,6 +40,7 @@ class ScreenReaderService : Service() {
     private var busy = false
     private var lastPeriod = ""
     private var lastScanAt = 0L
+    private var lastFrameSentAt = 0L
     private lateinit var handler: Handler
     private lateinit var thread: HandlerThread
     private val worker = Executors.newSingleThreadExecutor()
@@ -89,6 +92,7 @@ class ScreenReaderService : Service() {
             val bitmap = imageToBitmap(image)
             image.close()
             if (bitmap == null) { busy = false; return@setOnImageAvailableListener }
+            sendLiveFrame(bitmap)
             recognizer.process(InputImage.fromBitmap(bitmap, 0))
                 .addOnSuccessListener { result ->
                     parseResult(result.text)?.let { sendResult(it) }
@@ -164,6 +168,46 @@ class ScreenReaderService : Service() {
                 conn.disconnect()
             } catch (e: Exception) {
                 Log.e("WinGoReader", "Live timer network error: ${e.message}")
+            }
+        }
+    }
+
+    // Send a low-resolution, short-lived preview so the panel still shows the actual screen
+    // even when timer OCR cannot recognize the countdown. The owner explicitly starts capture.
+    private fun sendLiveFrame(source: Bitmap) {
+        val now = System.currentTimeMillis()
+        if (now - lastFrameSentAt < 1500) return
+        lastFrameSentAt = now
+        worker.execute {
+            var scaled: Bitmap? = null
+            try {
+                val targetWidth = 640
+                val targetHeight = (source.height * (targetWidth.toFloat() / source.width)).toInt().coerceAtLeast(1)
+                scaled = Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true)
+                val bytes = ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.JPEG, 42, bytes)
+                val encoded = Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+                val payload = JSONObject().put("frame", "data:image/jpeg;base64," + encoded).toString()
+                val conn = (URL("https://deadtimer.onrender.com/api/wingo/frame").openConnection() as HttpURLConnection)
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 5000; conn.readTimeout = 5000
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("x-wingo-key", key)
+                conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                val code = conn.responseCode
+                if (code in 200..299) {
+                    conn.inputStream.close()
+                    Log.d("WinGoReader", "Live screen frame accepted")
+                } else {
+                    val error = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    Log.e("WinGoReader", "Live screen frame failed HTTP $code: $error")
+                }
+                conn.disconnect()
+            } catch (e: Exception) {
+                Log.e("WinGoReader", "Live screen frame error: ${e.message}")
+            } finally {
+                scaled?.recycle()
             }
         }
     }
