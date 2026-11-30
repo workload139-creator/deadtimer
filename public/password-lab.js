@@ -51,29 +51,49 @@ const demoGuesses=[
 "asdfgh","asdf1234","zxcvbnm","qwe123","abc@123","Password@123","Admin@123","India@123",
 "Freefire123","freefire@123","D3adTimer","D3adtimer123","Summer2026","January2026","iloveindia"
 ];
-$("runGuessAudit").onclick=()=>{
+let stopGuessing=false;
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+$("stopGuessAudit").onclick=()=>{stopGuessing=true;$("stopGuessAudit").disabled=true;$("guessProgressText").textContent="Simulation stopped by you.";};
+$("runGuessAudit").onclick=async()=>{
  const p=$("candidate").value;
  if(!p){$("guessResult").textContent="Pehle upar apna khud ka test password enter karein. Check isi browser mein chalega.";return;}
+ stopGuessing=false;
+ $("runGuessAudit").disabled=true;$("stopGuessAudit").disabled=false;
+ $("guessResult").textContent="Starting local dictionary simulation…";
+ $("guessProgressFill").style.width="0%";
  const lower=p.toLowerCase();
- const hit=demoGuesses.findIndex(x=>x.toLowerCase()===lower);
  const flags=[];
  if(/^(.)\\1+$/.test(p))flags.push("same character repeated");
  if(/1234|12345|123456|0000|1111|abcd|qwerty|asdf/i.test(p))flags.push("common sequence / keyboard pattern");
- if(/(19|20)\d{2}/.test(p))flags.push("year-like number");
+ if(/(19|20)\\d{2}/.test(p))flags.push("year-like number");
  if(/(password|admin|welcome|india|freefire|cricket|football)/i.test(p))flags.push("common word");
  if(/^[a-z]+[0-9]{1,4}$/i.test(p))flags.push("word followed by a short number");
+ let hit=-1,checked=0;
+ for(let i=0;i<demoGuesses.length;i++){
+   if(stopGuessing)break;
+   checked=i+1;
+   $("guessProgressFill").style.width=(checked/demoGuesses.length*100)+"%";
+   $("guessProgressText").textContent="Trying demo guess "+checked+" / "+demoGuesses.length+" · "+demoGuesses[i];
+   await sleep(24);
+   if(demoGuesses[i].toLowerCase()===lower){hit=i;break;}
+ }
  const out=document.createElement("div");
- if(hit>=0){
-   out.innerHTML="";
+ if(stopGuessing){
+   const h=document.createElement("strong");h.textContent="Simulation stopped";
+   const detail=document.createElement("p");detail.textContent=checked+" sample guesses checked. No network requests were made.";
+   out.append(h,detail);
+ }else if(hit>=0){
    const h=document.createElement("strong");h.textContent="⚠️ Match found in the offline demo dictionary";
-   const detail=document.createElement("p");detail.textContent="A simple dictionary check would find this on attempt "+(hit+1)+" of "+demoGuesses.length+". Change this password immediately if it is used anywhere.";
+   const detail=document.createElement("p");detail.textContent="The demo matched your test password on guess "+(hit+1)+" after "+checked+" attempts. Do not reuse this password; change it anywhere you use it.";
    out.append(h,detail);
  }else{
    const h=document.createElement("strong");h.textContent=flags.length?"⚠️ Predictable pattern detected":"No exact match in the demo dictionary";
-   const detail=document.createElement("p");detail.textContent=flags.length?"Patterns noticed: "+flags.join(", ")+". Real attackers use much larger dictionaries and variations.":"The "+demoGuesses.length+" sample guesses did not match. This is not proof that the password is secure.";
+   const detail=document.createElement("p");detail.textContent=flags.length?"Patterns noticed: "+flags.join(", ")+". This indicates guessability risk even without an exact dictionary match.":"All "+checked+" sample guesses were checked without a match. This small demo cannot prove a password is safe.";
    out.append(h,detail);
  }
- const foot=document.createElement("p");foot.textContent="Offline test only · "+demoGuesses.length+" sample guesses checked · no network requests · password is not uploaded.";
+ const foot=document.createElement("p");foot.textContent="Offline simulation only · "+checked+" sample guesses checked · no login attempts · no network requests · password is not uploaded.";
  out.append(foot);
  $("guessResult").replaceChildren(out);
+ $("guessProgressText").textContent=(stopGuessing?"Stopped":"Finished")+" · "+checked+" / "+demoGuesses.length+" guesses checked";
+ $("runGuessAudit").disabled=false;$("stopGuessAudit").disabled=true;
 };
