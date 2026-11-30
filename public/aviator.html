@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080b16"><title>DeadTimer · Aviator Pattern Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:14px;background:#080b16;color:#edf3ff;font:15px system-ui;background-image:radial-gradient(ellipse at top,#2c174b,transparent 55%)}main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:8px 0 18px}.brand{color:#ff9c55;font-size:11px;letter-spacing:2px;font-weight:800}.title{font-size:26px;font-weight:900}.muted,.small{color:#aab6cc;font-size:12px}.small{line-height:1.55}.card{background:#121a2b;border:1px solid #34405c;border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 12px 30px #0004}h2{font-size:16px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{background:#091323;border:1px solid #2c3b58;border-radius:12px;padding:12px;min-width:0}.stat strong{display:block;font-size:22px;margin-top:4px;overflow-wrap:anywhere}.muted{font-size:11px}.row{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}button,input{font:inherit;border-radius:10px;border:1px solid #455675;padding:11px;background:#17253b;color:#fff}button{font-weight:750;cursor:pointer;flex:1}.primary{background:#743f99;border-color:#b17bd7}.danger{background:#482537;border-color:#a8546e}.inputrow{display:flex;gap:8px}.inputrow input{flex:1;min-width:0}.notice{padding:11px;background:#0b1728;border:1px solid #3c506d;border-radius:11px;color:#cbd8ec;font-size:12px;line-height:1.55}.tag{display:inline-block;padding:5px 8px;border-radius:7px;background:#33234b;color:#e0bdff;font-size:11px;font-weight:800}.bar{height:9px;border-radius:9px;background:#28364c;overflow:hidden;margin:6px 0 11px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#a56ce0,#ff9b62)}.chips{display:flex;flex-wrap:wrap;gap:7px}.chip{padding:7px 9px;border:1px solid #354763;background:#0a1424;border-radius:9px;font-size:12px}.high{color:#ffbd79}.low{color:#80e8cf}a{color:#d5a9ff}.history{display:grid;gap:7px}.history div{display:flex;justify-content:space-between;gap:10px;padding:9px;background:#0a1424;border:1px solid #293b56;border-radius:9px;font-size:12px}.footer{margin:16px 0 28px;text-align:center}.two{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:460px){body{padding:9px}.title{font-size:22px}.card{padding:12px}.grid{gap:7px}.stat{padding:9px}.stat strong{font-size:19px}}
+</style></head><body><main>
+<header class="top"><div><div class="brand">DEADTIMER · SEPARATE TOOL</div><div class="title">AVIATOR PATTERN LAB</div><div class="muted">Crash multiplier history · independent page</div></div><span class="tag">v1.0</span></header>
+<section class="card"><h2>Multiplier result add karein</h2><div class="inputrow"><input id="multiplier" type="number" inputmode="decimal" min="1" max="100000" step="0.01" placeholder="Example: 2.45" aria-label="Crash multiplier"><button class="primary" id="add">ADD RESULT</button></div><div class="row"><button id="undo">UNDO LAST</button><button class="danger" id="clear">CLEAR HISTORY</button></div><p class="small">Game mein round crash hone ke baad jo actual multiplier dikhe, wahi enter karein (jaise 1.24x). Ye page independent hai; WinGo ka data ya code use nahi karta.</p></section>
+<section class="card"><h2>History overview</h2><div class="grid"><div class="stat"><span class="muted">TOTAL ROUNDS</span><strong id="total">0</strong></div><div class="stat"><span class="muted">AVERAGE MULTIPLIER</span><strong id="avg">—</strong></div><div class="stat"><span class="muted">MEDIAN</span><strong id="median">—</strong></div><div class="stat"><span class="muted">HIGHEST CRASH</span><strong id="max">—</strong></div></div></section>
+<section class="card"><h2>Multiplier distribution</h2><div id="distribution" class="small">Results add karne par ranges show hongi.</div><div class="notice">Ranges sirf tumhare entered past rounds ka count/percentage hain. Ye next crash ka chance ya guarantee nahi hain.</div></section>
+<section class="card"><h2>Recent-window analysis</h2><div class="grid"><div class="stat"><span class="muted">LAST 10</span><strong id="w10">—</strong><span class="small" id="w10sub">0 records</span></div><div class="stat"><span class="muted">LAST 25</span><strong id="w25">—</strong><span class="small" id="w25sub">0 records</span></div><div class="stat"><span class="muted">LAST 50</span><strong id="w50">—</strong><span class="small" id="w50sub">0 records</span></div><div class="stat"><span class="muted">CURRENT LOW RUN</span><strong id="lowrun">—</strong><span class="small">Consecutive results below 2.00x</span></div></div><p class="small" id="windowNote">Recent windows will update when you add rounds.</p></section>
+<section class="card"><h2>Pattern lab · Past sequence match</h2><div class="stat"><span class="muted">LATEST SEQUENCE</span><strong id="sequence">—</strong><span class="small" id="sequenceSub">Need more rounds</span></div><div id="patterns" style="display:grid;gap:9px;margin-top:10px"><div class="notice">At least 5 results add karein.</div></div><p class="small">Pattern match ka matlab: pehle bhi aisa sequence aaya tha aur uske baad ka multiplier kya tha. Historical examples chhote sample ya randomness ki wajah se misleading ho sakte hain.</p></section>
+<section class="card"><h2>Recent actual rounds</h2><div id="history" class="history"><div>No results entered.</div></div><p class="small">History is saved only in this browser's local storage. Browser data clear karne par records mit sakte hain.</p></section>
+<section class="card"><h2>Important limitation</h2><div class="notice">Aviator crash outcomes ko past multipliers se reliably know karna possible nahi hai. Ye tool sirf history organize karta hai, repeated sequences ko describe karta hai aur statistics dikhata hai. Ye live game ko read nahi karta, next crash predict nahi karta aur betting signal nahi deta.</div></section>
+<div class="footer small"><a href="/wingo-panel.html">← Back to WinGo Panel</a> · Separate Aviator page</div>
+</main>
+<script>
+const STORE='deadtimer_aviator_history_v1';
+let records=[];try{const saved=JSON.parse(localStorage.getItem(STORE)||'[]');if(Array.isArray(saved))records=saved.filter(x=>Number.isFinite(x.value)&&x.value>=1).slice(0,1000)}catch(e){}
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toFixed(2)+'x';
+function save(){localStorage.setItem(STORE,JSON.stringify(records));render()}
+function add(){const value=Number($('multiplier').value);if(!Number.isFinite(value)||value<1||value>100000){alert('1.00x se 100000x ke beech valid multiplier enter karein.');return}records.unshift({value:Number(value.toFixed(2)),at:Date.now()});records=records.slice(0,1000);$('multiplier').value='';save()}
+$('add').addEventListener('click',add);$('multiplier').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+$('undo').addEventListener('click',()=>{records.shift();save()});
+$('clear').addEventListener('click',()=>{if(confirm('Aviator ki saari local history clear kar dein?')){records=[];save()}});
+function median(a){if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
+function render(){
+ const vals=records.map(x=>x.value),n=vals.length;
+ $('total').textContent=n;$('avg').textContent=n?fmt(vals.reduce((a,b)=>a+b,0)/n):'—';$('median').textContent=n?fmt(median(vals)):'—';$('max').textContent=n?fmt(Math.max(...vals)):'—';
+ const ranges=[{name:'1.00x–1.99x',test:v=>v<2},{name:'2.00x–4.99x',test:v=>v>=2&&v<5},{name:'5.00x–9.99x',test:v=>v>=5&&v<10},{name:'10.00x+',test:v=>v>=10}];
+ $('distribution').innerHTML=ranges.map(r=>{const count=vals.filter(r.test).length,pct=n?count/n*100:0;return '<div>'+r.name+' · '+count+' ('+pct.toFixed(1)+'%)</div><div class="bar"><i style="width:'+pct+'%"></i></div>'}).join('');
+ [10,25,50].forEach(k=>{const a=vals.slice(0,k),id='w'+k;$ (id).textContent=a.length?(a.filter(v=>v<2).length+' low · '+a.filter(v=>v>=2).length+' high'):'—';$('w'+k+'sub').textContent=a.length+' / '+k+' latest rounds · avg '+(a.length?fmt(a.reduce((x,y)=>x+y,0)/a.length):'—')});
+ let run=0;for(const v of vals){if(v<2)run++;else break}$('lowrun').textContent=run?run+' rounds':'0';
+ $('windowNote').textContent=n?'Latest 10/25/50 are descriptive snapshots. A low run does not mean a high multiplier is due next.':'Recent windows will update when you add rounds.';
+ const seq=vals.slice(0,6).reverse();$('sequence').textContent=seq.length?seq.map(fmt).join(' → '):'—';$('sequenceSub').textContent=n+' entered unique rounds · latest first';
+ renderPatterns(vals);
+ $('history').innerHTML=records.slice(0,30).map(x=>'<div><b class="'+(x.value<2?'high':'low')+'">'+fmt(x.value)+'</b><span>'+new Date(x.at).toLocaleString('en-IN')+'</span></div>').join('')||'<div>No results entered.</div>';
+}
+function renderPatterns(vals){
+ if(vals.length<5){$('patterns').innerHTML='<div class="notice">At least 5 results add karein. More history gives more examples, not guaranteed predictability.</div>';return}
+ const seq=vals.slice().reverse(),latest=seq.slice(-3),defs=[
+  {name:'Last 1 result',len:1,desc:'Same previous multiplier bucket (low <2x / high ≥2x)',key:v=>v<2?'LOW':'HIGH'},
+  {name:'Last 2 results',len:2,desc:'Same LOW/HIGH bucket sequence',key:v=>v<2?'L':'H'},
+  {name:'Last 3 results',len:3,desc:'Exact recent LOW/HIGH bucket sequence',key:v=>v<2?'L':'H'}
+ ];
+ const html=defs.map(d=>{
+  const context=seq.slice(-d.len).map(d.key).join(''),outcomes=[];
+  for(let i=d.len;i<seq.length;i++){const prior=seq.slice(i-d.len,i).map(d.key).join('');if(prior===context)outcomes.push(seq[i]);}
+  const low=outcomes.filter(v=>v<2).length,high=outcomes.length-low,avg=outcomes.length?outcomes.reduce((a,b)=>a+b,0)/outcomes.length:null;
+  const most=low===high?'Tie':low>high?'LOW (<2x)':'HIGH (≥2x)';
+  return '<div class="stat"><b>'+d.name+'</b><div class="small">'+d.desc+'</div><strong style="font-size:17px">'+(outcomes.length?most:'No matches')+'</strong><div class="small">Past matches: '+outcomes.length+' · next LOW/HIGH counts: '+low+'/'+high+' · following multiplier average: '+(avg===null?'—':fmt(avg))+'</div></div>';
+ }).join('');
+ $('patterns').innerHTML=html;
+}
+render();
+</script></body></html>
