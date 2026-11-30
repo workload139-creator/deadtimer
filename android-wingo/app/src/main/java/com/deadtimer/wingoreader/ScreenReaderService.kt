@@ -36,6 +36,7 @@ class ScreenReaderService : Service() {
     private var display: VirtualDisplay? = null
     private var busy = false
     private var lastPeriod = ""
+    private var lastScanAt = 0L
     private lateinit var handler: Handler
     private lateinit var thread: HandlerThread
     private val worker = Executors.newSingleThreadExecutor()
@@ -64,6 +65,9 @@ class ScreenReaderService : Service() {
         if (data == null) { stopSelf(); return START_NOT_STICKY }
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         projection = manager.getMediaProjection(resultCode, data)
+        projection?.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() { stopSelf() }
+        }, handler)
         val metrics = DisplayMetrics()
         @Suppress("DEPRECATION")
         (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
@@ -74,6 +78,8 @@ class ScreenReaderService : Service() {
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader?.surface, null, handler)
         reader?.setOnImageAvailableListener({ source ->
             val image = source.acquireLatestImage() ?: return@setOnImageAvailableListener
+            if (busy || System.currentTimeMillis() - lastScanAt < 1800) { image.close(); return@setOnImageAvailableListener }
+            lastScanAt = System.currentTimeMillis()
             if (busy) { image.close(); return@setOnImageAvailableListener }
             busy = true
             val bitmap = imageToBitmap(image)
