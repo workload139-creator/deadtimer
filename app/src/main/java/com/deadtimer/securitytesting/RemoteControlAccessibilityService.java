@@ -10,10 +10,12 @@ import org.json.JSONObject;
 
 public class RemoteControlAccessibilityService extends AccessibilityService {
   private BroadcastReceiver receiver;
+  private float lastX=0.5f,lastY=0.5f;
   @Override protected void onServiceConnected(){
     super.onServiceConnected();
     receiver=new BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){handle(i.getStringExtra("payload"));}};
-    registerReceiver(receiver,new IntentFilter(RemoteAccessService.ACTION_INPUT),Context.RECEIVER_NOT_EXPORTED);
+    IntentFilter filter=new IntentFilter(RemoteAccessService.ACTION_INPUT);
+    if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,filter,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(receiver,filter);
   }
   private void handle(String raw){
     try{
