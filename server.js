@@ -57,6 +57,49 @@ app.post("/api/ip-share/:token/stop", (req,res) => {
 });
 
 
+/* DeadTimer Remote Access: short-lived pairing with explicit device-side approval.
+   This phase provisions secure consent/pairing. Native Android/Windows agents are required
+   before screen capture or input control can be enabled. */
+const remoteInvites = new Map();
+function remoteInvite(token) {
+  const item = remoteInvites.get(token);
+  if (!item || item.expiresAt <= Date.now()) { remoteInvites.delete(token); return null; }
+  return item;
+}
+app.post("/api/remote/invite", (req,res) => {
+  if (!ADMIN_PASSWORD || !safeEqual(req.get("x-admin-password"), ADMIN_PASSWORD)) return res.status(401).json({error:"Admin authentication required."});
+  const platform = ["android","windows"].includes(req.body?.platform) ? req.body.platform : null;
+  if (!platform) return res.status(400).json({error:"Choose Android or Windows."});
+  const token = crypto.randomBytes(24).toString("hex");
+  const item = { token, platform, createdAt: Date.now(), expiresAt: Date.now()+10*60*1000, status:"waiting", approvedAt:null, deviceName:null };
+  remoteInvites.set(token,item);
+  res.set("Cache-Control","no-store");
+  res.json({ ok:true, platform, expiresAt:item.expiresAt, url:"https://deadtimer.onrender.com/remote-device.html?token="+token });
+});
+app.get("/api/remote/invites", (req,res) => {
+  if (!ADMIN_PASSWORD || !safeEqual(req.get("x-admin-password"), ADMIN_PASSWORD)) return res.status(401).json({error:"Admin authentication required."});
+  for (const [token,item] of remoteInvites) if(item.expiresAt<=Date.now()) remoteInvites.delete(token);
+  res.set("Cache-Control","no-store");
+  res.json({ invites:[...remoteInvites.values()].map(({token,platform,createdAt,expiresAt,status,approvedAt,deviceName})=>({token,platform,createdAt,expiresAt,status,approvedAt,deviceName})) });
+});
+app.post("/api/remote/:token/approve", (req,res) => {
+  const item=remoteInvite(req.params.token);
+  if(!item) return res.status(410).json({error:"Pairing link expired or revoked."});
+  if(req.body?.consent!==true) return res.status(400).json({error:"Device owner approval is required."});
+  const name=typeof req.body?.deviceName==="string"?req.body.deviceName.trim().slice(0,60):"Device";
+  item.status="approved"; item.approvedAt=Date.now(); item.deviceName=name||"Device";
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,platform:item.platform,status:item.status,notice:"Pairing approved. A compatible native agent is still required for remote screen/input features."});
+});
+app.post("/api/remote/:token/revoke", (req,res) => {
+  const item=remoteInvite(req.params.token);
+  if(!item) return res.status(410).json({error:"Pairing already expired or revoked."});
+  item.status="revoked"; remoteInvites.delete(req.params.token);
+  res.json({ok:true});
+});
+app.get("/remote-access.html", (_req,res)=>res.sendFile(__dirname+"/public/remote-access.html"));
+app.get("/remote-device.html", (_req,res)=>res.sendFile(__dirname+"/public/remote-device.html"));
+
 // Search OpenStreetMap public map features only. This is not an IP/network scanner.
 let lastCctvSearchAt = 0;
 app.post("/api/public-cctv/search", async (req, res) => {
