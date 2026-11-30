@@ -55,7 +55,7 @@ class MainActivity : Activity() {
             text = "STOP READER"
             setOnClickListener { stopService(Intent(this@MainActivity, ScreenReaderService::class.java)) }
         })
-        layout.addView(label("Privacy: capture sirf aapki permission ke baad chalta hai. App screenshot server par upload nahi karta; sirf parsed round values bhejta hai. Reader notification se chalta hai.\n\nNote: OCR sirf clearly readable result rows ko accept karega. Galat/adhura text ko ignore karega.", 13f))
+        layout.addView(label("Privacy: aapki screen-capture permission ke baad low-resolution live preview aur parsed values pairing key se temporary server memory mein bheje jaate hain. Preview 8 seconds mein expire hota hai; private notifications hide karke share karein. Reader notification se chalta hai.\n\nNote: OCR sirf clearly readable result rows ko accept karega. Galat/adhura text ko ignore karega.", 13f))
         setContentView(layout)
     }
 
