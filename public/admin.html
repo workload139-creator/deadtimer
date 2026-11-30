@@ -10,23 +10,20 @@
 <h2>Photos sent by participant</h2><div id="photos" class="photos"></div>
 
 
-<h2>PUBLIC CCTV DIRECTORY</h2>
+<h2>PUBLIC CCTV MAP SCANNER</h2>
 <section class="panel" id="publicCctvPanel">
-  <p class="muted">Tracks only public, officially published camera-directory entries or public traffic-camera listings. This does not scan random IP addresses, access private CCTV, or open live feeds.</p>
+  <p class="muted">Search OpenStreetMap for publicly mapped surveillance / camera points around a place. This does not probe IP addresses, connect to cameras, or open video. Public map coverage may be incomplete.</p>
+  <label>City / area <input id="cctvSearchPlace" maxlength="100" placeholder="e.g. Datia, Madhya Pradesh"></label>
+  <label>Search radius <select id="cctvRadius"><option value="500">500 metres</option><option value="1500" selected>1.5 kilometres</option><option value="3000">3 kilometres</option></select></label>
+  <button id="cctvSearch">Search public map</button>
+  <p id="cctvScanNote" class="muted" aria-live="polite">Enter an area and search. Admin login is required.</p>
   <div class="photos" id="cctvStats">
-    <article class="photo-card"><h3 id="cctvTotal">0</h3><p>Total listed</p></article>
-    <article class="photo-card"><h3 id="cctvActive">0</h3><p>Reported active</p></article>
-    <article class="photo-card"><h3 id="cctvOffline">0</h3><p>Reported offline</p></article>
-    <article class="photo-card"><h3 id="cctvUnknown">0</h3><p>Status unknown</p></article>
+    <article class="photo-card"><h3 id="cctvTotal">—</h3><p>Mapped points found</p></article>
+    <article class="photo-card"><h3 id="cctvActive">0</h3><p>Live status confirmed</p></article>
+    <article class="photo-card"><h3 id="cctvOffline">0</h3><p>Offline confirmed</p></article>
+    <article class="photo-card"><h3 id="cctvUnknown">—</h3><p>Status unknown</p></article>
   </div>
-  <h3>Add a public listing</h3>
-  <label>Camera / public listing name <input id="cctvName" maxlength="120" placeholder="e.g. City traffic camera listing"></label>
-  <label>City / area <input id="cctvArea" maxlength="120" placeholder="City or public area"></label>
-  <label>Public source page URL <input id="cctvSource" type="url" placeholder="Official directory or public authority page"></label>
-  <label>Published status <select id="cctvStatus"><option value="unknown">Unknown / not verified</option><option value="active">Reported active by source</option><option value="offline">Reported offline by source</option></select></label>
-  <button id="cctvAdd">Add public listing</button>
-  <button id="cctvClear" class="secondary">Clear this browser's list</button>
-  <p id="cctvNote" class="muted" aria-live="polite">No public listings added yet. Counts reflect only entries you add from public sources; they are not a worldwide camera count.</p>
+  <p id="cctvStatusNote" class="muted">A mapped camera point is not proof that a camera is currently installed or online. Status remains unknown unless an authorized source reports it.</p>
   <div id="cctvEntries"></div>
 </section>
 
@@ -50,4 +47,4 @@
   <button id="intelAdd">Add result to this page</button>
   <div id="intelResults" class="photos"></div>
 </section>
-</section></main><script src="/socket.io/socket.io.js"></script><script src="/admin.js?v=20261130-1"></script></body></html>
+</section></main><script src="/socket.io/socket.io.js"></script><script src="/admin.js?v=20261130-2"></script></body></html>
