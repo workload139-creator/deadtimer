@@ -47,9 +47,39 @@ app.post("/api/public-cctv/search", async (req, res) => {
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error("The map service returned an invalid location.");
     }
     const query = '[out:json][timeout:15];(node["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');way["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');relation["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');node["surveillance:type"="camera"](around:' + radius + ',' + lat + ',' + lon + ');way["surveillance:type"="camera"](around:' + radius + ',' + lat + ',' + lon + '););out center tags;';
-    const mapResponse = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "User-Agent": "DeadTimerPublicCCTVDirectory/1.0" }, body: "data=" + encodeURIComponent(query), signal: controller.signal });
-    if (!mapResponse.ok) throw new Error("Open public map search is busy. Please try again later.");
-    const data = await mapResponse.json();
+    // Retry public Overpass mirrors when one is unavailable or rate-limited.
+    const overpassEndpoints = [
+      "https://overpass.kumi.systems/api/interpreter",
+      "https://overpass-api.de/api/interpreter",
+      "https://overpass.private.coffee/api/interpreter"
+    ];
+    let data = null;
+    let lastProviderError = null;
+    for (const endpoint of overpassEndpoints) {
+      try {
+        const mapResponse = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+            "User-Agent": "DeadTimerPublicCCTVDirectory/1.0"
+          },
+          body: "data=" + encodeURIComponent(query),
+          signal: AbortSignal.timeout(7000)
+        });
+        if (!mapResponse.ok) {
+          lastProviderError = new Error("Map provider returned HTTP " + mapResponse.status);
+          continue;
+        }
+        data = await mapResponse.json();
+        break;
+      } catch (providerError) {
+        lastProviderError = providerError;
+      }
+    }
+    if (!data) {
+      console.error("All public Overpass mirrors failed:", lastProviderError?.message || "unknown error");
+      throw new Error("Public map servers are temporarily unreachable. Please wait 20–30 seconds and try again, or enter a nearby area.");
+    }
     const elements = Array.isArray(data.elements) ? data.elements : [];
     const cameras = elements.map(item => {
       const tags = item.tags || {};
