@@ -1,6 +1,9 @@
 const express = require("express");
 const http = require("http");
 const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
+const sqlite3 = require("sqlite3").verbose();
 const { Server } = require("socket.io");
 
 const app = express();
@@ -15,6 +18,22 @@ let activeAdminId = null;
 
 app.use(express.json({ limit: "900kb" }));
 app.use(express.static("public"));
+
+// DeadTimer's own SQLite database. Render Free storage is ephemeral; mount a disk for durability.
+const databasePath = process.env.DEADTIMER_DB_PATH || path.join(__dirname, "data", "deadtimer.sqlite");
+fs.mkdirSync(path.dirname(databasePath), { recursive: true });
+const wingoDb = new sqlite3.Database(databasePath);
+wingoDb.serialize(() => {
+  wingoDb.run(`CREATE TABLE IF NOT EXISTS wingo_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, pair_key TEXT NOT NULL, timer TEXT NOT NULL DEFAULT '30S',
+    period TEXT NOT NULL, number INTEGER NOT NULL CHECK(number BETWEEN 0 AND 9),
+    color TEXT NOT NULL, size TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'unknown',
+    captured_at INTEGER NOT NULL, UNIQUE(pair_key,timer,period))`);
+  wingoDb.run("CREATE INDEX IF NOT EXISTS idx_wingo_history_key_time ON wingo_history(pair_key,timer,captured_at DESC)");
+});
+function dbRun(sql,params=[]) { return new Promise((resolve,reject)=>wingoDb.run(sql,params,function(err){if(err)reject(err);else resolve(this)})); }
+function dbAll(sql,params=[]) { return new Promise((resolve,reject)=>wingoDb.all(sql,params,(err,rows)=>err?reject(err):resolve(rows))); }
+
 app.get("/health", (_req, res) => res.json({ ok: true }));
 
 /* Consent-based Aviator OCR companion bridge. Only parsed multipliers are stored in memory. */
@@ -80,6 +99,37 @@ app.post("/api/wingo/result", (req,res) => {
   res.set("Cache-Control","no-store");
   res.json({ ok:true, accepted:true, results:channel.results.length });
 });
+
+// WinGo history API backed by the site's SQLite database.
+app.post("/api/wingo/history", async (req,res) => {
+  const key=req.get("x-wingo-key");
+  if(!validWingoKey(key)) return res.status(401).json({error:"Invalid pairing key."});
+  const timer=VALID_WINGO_TIMERS.has(req.body?.timer)?req.body.timer:"30S";
+  const results=Array.isArray(req.body?.results)?req.body.results.slice(0,1000):[];
+  try {
+    let saved=0;
+    for(const x of results) {
+      const period=typeof x?.period==="string"?x.period.slice(0,40):"";
+      const number=Number(x?.number), color=String(x?.color||"").toUpperCase(), size=String(x?.size||"").toUpperCase();
+      if(!period||!Number.isInteger(number)||number<0||number>9||!["RED","GREEN","VIOLET"].includes(color)||!["BIG","SMALL"].includes(size)) continue;
+      const capturedAt=Number.isFinite(Number(x.capturedAt))?Number(x.capturedAt):Date.now();
+      const source=typeof x.source==="string"?x.source.slice(0,80):"unknown";
+      const result=await dbRun("INSERT OR IGNORE INTO wingo_history(pair_key,timer,period,number,color,size,source,captured_at) VALUES(?,?,?,?,?,?,?,?)",[key,timer,period,number,color,size,source,capturedAt]);
+      saved+=result.changes;
+    }
+    res.set("Cache-Control","no-store");res.json({ok:true,saved});
+  } catch(error) { console.error("WinGo SQLite save failed:",error);res.status(500).json({error:"Database save failed."}); }
+});
+app.get("/api/wingo/history", async (req,res) => {
+  const key=String(req.query.key||"");
+  if(!validWingoKey(key)) return res.status(400).json({error:"Invalid pairing key."});
+  const timer=VALID_WINGO_TIMERS.has(String(req.query.timer||"").toUpperCase())?String(req.query.timer).toUpperCase():"30S";
+  try {
+    const results=await dbAll("SELECT period,number,color,size,source,captured_at AS capturedAt FROM wingo_history WHERE pair_key=? AND timer=? ORDER BY captured_at DESC,id DESC LIMIT 1000",[key,timer]);
+    res.set("Cache-Control","no-store");res.json({ok:true,count:results.length,results});
+  } catch(error) { console.error("WinGo SQLite read failed:",error);res.status(500).json({error:"Database read failed."}); }
+});
+
 // Public upstream WinGo history adapter. This is a candidate provider feed, not proof it is DhaniWin's own backend.
 const wingoSourceCache = new Map();
 const WINGO_SOURCE_CODES = { "30S":"WinGo_30S", "1M":"WinGo_1M", "3M":"WinGo_3M", "5M":"WinGo_5M" };
