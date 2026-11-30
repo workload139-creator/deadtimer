@@ -38,7 +38,8 @@ class ScreenReaderService : Service() {
     private var reader: ImageReader? = null
     private var display: VirtualDisplay? = null
     private var busy = false
-    private var lastPeriod = ""
+    @Volatile private var lastPeriod = ""
+    @Volatile private var pendingPeriod = ""
     private var lastScanAt = 0L
     private var lastFrameSentAt = 0L
     private lateinit var handler: Handler
@@ -182,11 +183,25 @@ class ScreenReaderService : Service() {
         val bytes = ByteArrayOutputStream()
         var scaled: Bitmap? = null
         val encoded = try {
-            val targetWidth = 640
-            val targetHeight = (source.height * (targetWidth.toFloat() / source.width)).toInt().coerceAtLeast(1)
-            scaled = Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true)
-            scaled.compress(Bitmap.CompressFormat.JPEG, 42, bytes)
-            Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+            var targetWidth = 480
+            var quality = 32
+            var encodedBytes: ByteArray
+            do {
+                val targetHeight = (source.height * (targetWidth.toFloat() / source.width)).toInt().coerceAtLeast(1)
+                scaled?.recycle()
+                scaled = Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true)
+                bytes.reset()
+                scaled.compress(Bitmap.CompressFormat.JPEG, quality, bytes)
+                encodedBytes = bytes.toByteArray()
+                if (encodedBytes.size <= 450_000) break
+                targetWidth = 360
+                quality = 26
+            } while (targetWidth >= 360)
+            if (encodedBytes.size > 450_000) {
+                Log.w("WinGoReader", "Preview frame too large; skipped")
+                return
+            }
+            Base64.encodeToString(encodedBytes, Base64.NO_WRAP)
         } catch (e: Exception) {
             Log.e("WinGoReader", "Live screen encode error: ${e.message}")
             return
@@ -226,10 +241,10 @@ class ScreenReaderService : Service() {
             if (!m.find()) continue
             val period = m.group(1) ?: continue
             val number = m.group(2)?.toIntOrNull() ?: continue
-            if (period == lastPeriod) continue
+            if (period == lastPeriod || period == pendingPeriod) continue
             val color = when (number) { 0, 5 -> "VIOLET"; 1, 3, 7, 9 -> "GREEN"; else -> "RED" }
             val size = if (number >= 5) "BIG" else "SMALL"
-            lastPeriod = period
+            pendingPeriod = period
             return JSONObject().put("period", period).put("number", number)
                 .put("color", color).put("size", size).put("capturedAt", System.currentTimeMillis())
         }
@@ -246,8 +261,21 @@ class ScreenReaderService : Service() {
                 conn.setRequestProperty("Content-Type", "application/json")
                 conn.setRequestProperty("x-wingo-key", key)
                 conn.outputStream.use { it.write(result.toString().toByteArray(Charsets.UTF_8)) }
-                conn.inputStream.close(); conn.disconnect()
-            } catch (_: Exception) { /* Retry when a later screen frame contains the next round. */ }
+                val code = conn.responseCode
+                if (code in 200..299) {
+                    conn.inputStream.close()
+                    lastPeriod = result.optString("period")
+                    Log.d("WinGoReader", "Result accepted by server")
+                } else {
+                    val error = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    Log.e("WinGoReader", "Result upload failed HTTP $code: $error")
+                }
+                conn.disconnect()
+            } catch (e: Exception) {
+                Log.e("WinGoReader", "Result upload network error: " + e.message)
+            } finally {
+                if (pendingPeriod == result.optString("period")) pendingPeriod = ""
+            }
         }
     }
 
