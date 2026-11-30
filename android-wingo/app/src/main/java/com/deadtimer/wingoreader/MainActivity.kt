@@ -28,7 +28,7 @@ class MainActivity : Activity() {
             setPadding(0, 12, 0, 12)
         }
         layout.addView(label("DEADTIMER · WINGO AUTO READER", 21f))
-        layout.addView(label("1) Panel se Pairing Key copy karein.\n2) Key yahan paste karein.\n3) Start dabakar screen-share permission allow karein.\n4) DhaniWin par result history khuli rakhein.", 15f))
+        layout.addView(label("1) Panel se Pairing Key copy karein.\n2) Key yahan paste karein.\n3) Start dabakar screen-share permission allow karein.\n4) DhaniWin WinGo 30S screen khuli rakhein aur countdown clearly visible rakhein.", 15f))
         keyInput = EditText(this).apply {
             hint = "32-character pairing key"
             setSingleLine(true)
@@ -68,6 +68,7 @@ class MainActivity : Activity() {
                 putExtra("resultCode", resultCode)
                 putExtra("projectionData", data)
                 putExtra("pairKey", key)
+                putExtra("timerInterval", "30S")
             }
             startForegroundService(service)
         }
