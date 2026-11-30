@@ -80,7 +80,17 @@ body[data-theme="crimson"] .brand,body[data-theme="crimson"] a{color:#ff829b}
 <p class="small">Number-derived BIG/SMALL ka rule: 0–4 = SMALL, 5–9 = BIG. Number model aur existing BIG/SMALL model ka score alag rakha gaya hai. Score sirf naye tracked rounds ka hai; purane rounds par forecast available na ho to unhe correct/incorrect nahi gina jayega.</p></section>
 <section class="card" id="predictionScore"><h2>PREDICTION SCORE · Sahi ya galat</h2><div class="stats"><div class="stat"><span class="muted">SIZE · BIG/SMALL</span><strong id="scoreSize">0 / 0</strong><span class="small" id="scoreSizeSub">0 sahi · 0 galat</span></div><div class="stat"><span class="muted">COLOUR</span><strong id="scoreColor">0 / 0</strong><span class="small" id="scoreColorSub">0 sahi · 0 galat</span></div></div><div class="pick" style="margin-top:10px"><span class="muted">COMBINED SCORE</span><strong id="scoreAll">0 sahi · 0 galat</strong><span class="small" id="scoreAllSub">Prediction tracking abhi shuru nahi hua.</span></div><p class="small" style="margin-top:10px">Yeh score purane saved forecasts ka record hai; ise reset ya edit nahi kiya gaya. Ab har round ka top-ranked estimate record hoga, chahe confidence low ho. Isliye score sabhi estimates ka hit-rate dikhayega; ise guaranteed accuracy na samjhein.</p></section><section class="card" id="missLab"><h2>MISS PATTERN LAB · Galti kab hui?</h2><div class="stats"><div class="stat"><span class="muted">TOTAL MISSES</span><strong id="missTotal">0</strong><span class="small">Saved wrong predictions</span></div><div class="stat"><span class="muted">MOST COMMON MISS CONTEXT</span><strong id="missTop">—</strong><span class="small" id="missTopSub">Need scored predictions</span></div></div><div class="pick" style="margin-top:10px"><b>MISS CONDITIONS</b><div id="missPatterns" class="small" style="margin-top:8px">Prediction result aane par yahan analysis dikhega.</div></div><div class="pick" style="margin-top:10px"><b>RECENT WRONG PREDICTIONS</b><div id="missRecent" class="chips" style="margin-top:8px">No misses recorded.</div></div><p class="small" style="margin-top:10px">Yeh panel har saved prediction ke waqt ka context (recent sequence, streak, confidence gap) record karega. Repeated miss context ko identify karega; yeh guarantee nahi ki agla round us pattern se predict ho jayega.</p></section><section class="card" id="historyStats"><h2>HISTORY STATISTICS · Alag-alag records</h2><div class="pick"><span class="tag">COLOUR HISTORY</span><div class="stats" style="margin-top:10px"><div class="stat"><span class="muted">Most frequent colour</span><strong id="leadC">—</strong><span class="muted" id="countC">0 records</span></div><div class="stat"><span class="muted">Total colour records</span><strong id="totalColors">0</strong><span class="muted">RED + GREEN + VIOLET</span></div></div><p class="muted">Colour distribution · RED / GREEN / VIOLET</p><div id="colorBars"></div></div><div class="pick" style="margin-top:12px"><span class="tag">SIZE HISTORY · BIG / SMALL</span><div class="stats" style="margin-top:10px"><div class="stat"><span class="muted">Most frequent size</span><strong id="leadS">—</strong><span class="muted" id="countS">0 records</span></div><div class="stat"><span class="muted">Total size records</span><strong id="totalSizes">0</strong><span class="muted">BIG + SMALL</span></div></div><p class="muted">Size distribution · BIG / SMALL</p><div id="sizeBars"></div></div></section>
 <section class="card"><h2>COLOUR · DEEP ANALYSIS</h2><div class="stats"><div class="stat"><span class="muted">LAST 5 ROUNDS</span><strong id="co5">—</strong><span class="small" id="co5sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 10 ROUNDS</span><strong id="co10">—</strong><span class="small" id="co10sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 20 ROUNDS</span><strong id="co20">—</strong><span class="small" id="co20sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 50 ROUNDS</span><strong id="co50">—</strong><span class="small" id="co50sub">Waiting for records</span></div></div><div class="pick" style="margin-top:10px"><span class="muted">CURRENT COLOUR STREAK</span><strong id="coStreak">—</strong><span class="small" id="coStreakSub">Latest consecutive same colours</span></div><div class="notice" style="margin-top:10px" id="coSummary">Colour analysis will appear after results are collected.</div></section>
-<section class="card"><h2>BIG / SMALL · DEEP ANALYSIS</h2><div class="stats"><div class="stat"><span class="muted">LAST 5 ROUNDS</span><strong id="bs5">—</strong><span class="small" id="bs5sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 10 ROUNDS</span><strong id="bs10">—</strong><span class="small" id="bs10sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 20 ROUNDS</span><strong id="bs20">—</strong><span class="small" id="bs20sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 50 ROUNDS</span><strong id="bs50">—</strong><span class="small" id="bs50sub">Waiting for records</span></div></div><div class="pick" style="margin-top:10px"><span class="muted">CURRENT STREAK</span><strong id="bsStreak">—</strong><span class="small" id="bsStreakSub">Latest consecutive same outcomes</span></div><div class="notice" style="margin-top:10px" id="bsSummary">BIG/SMALL analysis will appear after results are collected. Recent frequency describes past rounds; it does not determine the next result.</div></section><section class="card" id="patternLab"><h2>PATTERN LAB · Pattern samjho aur test karo</h2><p class="small">Yeh lab last BIG/SMALL sequence ko historical records mein dhoondhta hai. Har pattern ke baad kya aaya, uska count aur conditional hit-rate dikhata hai.</p><div class="stats"><div class="stat"><span class="muted">CURRENT SEQUENCE</span><strong id="plSequence">—</strong><span class="small" id="plSample">0 clean records</span></div><div class="stat"><span class="muted">ACTIVE PATTERN</span><strong id="plActive">—</strong><span class="small" id="plActiveInfo">Need more results</span></div></div><div id="patternCards" style="display:grid;gap:9px;margin-top:12px"><div class="notice">BIG/SMALL records aane par pattern analysis yahan dikhega.</div></div><div class="notice" style="margin-top:11px"><b>Hit-rate ka matlab:</b> jitne historical examples mein pattern mila, unmein sabse common next result ka percentage. Yeh historical conditional rate hai, future result ki probability ya guaranteed prediction nahi. Chhote sample ko reliable na samjhein.</div></section><section class="card"><h2>AA CHUKE RESULTS · Recent history (time order)</h2><div class="chips" id="history"><span class="small">Abhi records nahi hain.</span></div><p class="small">Data isi device ke browser local storage mein rahega. Browser data clear karne par history mit sakti hai.</p></section>
+<section class="card"><h2>BIG / SMALL · DEEP ANALYSIS</h2><div class="stats"><div class="stat"><span class="muted">LAST 5 ROUNDS</span><strong id="bs5">—</strong><span class="small" id="bs5sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 10 ROUNDS</span><strong id="bs10">—</strong><span class="small" id="bs10sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 20 ROUNDS</span><strong id="bs20">—</strong><span class="small" id="bs20sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 50 ROUNDS</span><strong id="bs50">—</strong><span class="small" id="bs50sub">Waiting for records</span></div></div><div class="pick" style="margin-top:10px"><span class="muted">CURRENT STREAK</span><strong id="bsStreak">—</strong><span class="small" id="bsStreakSub">Latest consecutive same outcomes</span></div><div class="notice" style="margin-top:10px" id="bsSummary">BIG/SMALL analysis will appear after results are collected. Recent frequency describes past rounds; it does not determine the next result.</div></section><section class="card" id="patternLab"><h2>PATTERN LAB · Pattern samjho aur test karo</h2><p class="small">Yeh lab last BIG/SMALL sequence ko historical records mein dhoondhta hai. Har pattern ke baad kya aaya, uska count aur conditional hit-rate dikhata hai.</p><div class="stats"><div class="stat"><span class="muted">CURRENT SEQUENCE</span><strong id="plSequence">—</strong><span class="small" id="plSample">0 clean records</span></div><div class="stat"><span class="muted">ACTIVE PATTERN</span><strong id="plActive">—</strong><span class="small" id="plActiveInfo">Need more results</span></div></div><div id="patternCards" style="display:grid;gap:9px;margin-top:12px"><div class="notice">BIG/SMALL records aane par pattern analysis yahan dikhega.</div></div><div class="notice" style="margin-top:11px"><b>Hit-rate ka matlab:</b> jitne historical examples mein pattern mila, unmein sabse common next result ka percentage. Yeh historical conditional rate hai, future result ki probability ya guaranteed prediction nahi. Chhote sample ko reliable na samjhein.</div></section><section class="card" id="advancedSizeLab"><h2>ADVANCED BIG / SMALL · PATTERN + NUMBER FUSION</h2>
+<div class="stats">
+ <div class="stat"><span class="muted">PATTERN MODEL</span><strong id="advPatternPick">WAIT</strong><span class="small" id="advPatternInfo">Waiting for history</span></div>
+ <div class="stat"><span class="muted">NUMBER-DERIVED MODEL</span><strong id="advNumberPick">WAIT</strong><span class="small" id="advNumberInfo">Waiting for number history</span></div>
+ <div class="stat"><span class="muted">COMBINED ESTIMATE</span><strong id="advFinalPick">WAIT</strong><span class="small" id="advFinalInfo">Waiting for records</span></div>
+ <div class="stat"><span class="muted">WALK-FORWARD CHECK</span><strong id="advBacktest">—</strong><span class="small" id="advBacktestInfo">Not enough past rounds</span></div>
+</div>
+<div class="pick" style="margin-top:10px"><b>BIG / SMALL PATTERN MATCH</b><div id="advPatternRows" class="small" style="margin-top:8px">Pattern analysis will appear after results.</div></div>
+<div class="pick" style="margin-top:10px"><b>NUMBER SE BANA PATTERN · 0–4 SMALL / 5–9 BIG</b><div id="advNumberSequence" class="chips" style="margin-top:8px">Number history load hone ka wait.</div><p class="small" id="advNumberCompare">Number aur entered BIG/SMALL history ka comparison yahan dikhega.</p></div>
+<p class="small" style="margin-top:10px">Combined model actual BIG/SMALL sequence, recent transition pattern aur number-to-size sequence ko alag experts ki tarah compare karta hai. Walk-forward test mein har purane round ka guess sirf usse pehle ke data se banta hai. Agar models disagree karein ya sample chhota ho, low confidence dikhaya jayega. Yeh random result ko reliably predict karne ya win guarantee karne ka tareeka nahi hai.</p></section>
+<section class="card"><h2>AA CHUKE RESULTS · Recent history (time order)</h2><div class="chips" id="history"><span class="small">Abhi records nahi hain.</span></div><p class="small">Data isi device ke browser local storage mein rahega. Browser data clear karne par history mit sakti hai.</p></section>
 <section class="card"><a href="https://dhaniwin.org/WinGo/WinGo_30S" target="_blank" rel="noopener">DhaniWin WinGo 30S open karein ↗</a></section>
 </main><script>
 function setTheme(name){
@@ -277,6 +287,85 @@ function trend(arr,keys){
   const detail="Clean unique records: "+sample+" · Recency-weighted share (not outcome odds): "+pct+". Recent 10: "+recentText+". Walk-forward model: "+(accuracy===null?"not enough tests":accuracy+"% ("+correct+"/"+tested+")")+" · past-majority baseline: "+(baselineAccuracy===null?"—":baselineAccuracy+"%")+" · random baseline: "+chanceBaseline.toFixed(1)+"%. "+(validated?"Backtest mein kuch advantage dikha, lekin future result uncertain hai.":"No dependable advantage is established. PICK sirf model ka top-ranked option hai, reliable signal nahi. 95% Wilson lower bound: "+(tested?lowerBound.toFixed(1):"—")+"%.");
   return{pick,tag:confidence,detail,weak:!validated};
 }
+function patternExpert(history,keys){
+ const seq=history.map(x=>x.v),out=Object.fromEntries(keys.map(k=>[k,1.25]));
+ let support=0,usedOrder=0,usedWeight=0;
+ for(let order=1;order<=3;order++){
+  if(seq.length<=order)continue;
+  const context=seq.slice(-order).join('|'),counts=Object.fromEntries(keys.map(k=>[k,0]));
+  let matches=0;
+  for(let i=order;i<seq.length;i++)if(seq.slice(i-order,i).join('|')===context&&counts[seq[i]]!==undefined){counts[seq[i]]++;matches++;}
+  const min=order===1?4:order===2?5:7;
+  if(matches<min)continue;
+  const w=order===1?1:order===2?1.35:1.7;
+  keys.forEach(k=>out[k]+=(counts[k]/matches)*w);
+  support=Math.max(support,matches);usedOrder=Math.max(usedOrder,order);usedWeight+=w;
+ }
+ const total=keys.reduce((a,k)=>a+out[k],0);
+ return{p:Object.fromEntries(keys.map(k=>[k,out[k]/total])),support,order:usedOrder,active:usedWeight>0};
+}
+function advancedSizeDistribution(sizeHistory,numberRecords){
+ const keys=['BIG','SMALL'],clean=cleanHistory(sizeHistory,keys).slice(-300);
+ const sizeP=modelDistribution(clean,keys);
+ const pattern=patternExpert(clean,keys);
+ const nums=numberRecords.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9)
+  .map(x=>({v:numberSize(x.number),period:x.period,t:Number(x.capturedAt)||0}));
+ const numberP=nums.length?modelDistribution(nums.slice(-300),keys):{BIG:0.5,SMALL:0.5};
+ const weights={size:0.50,pattern:pattern.active?0.20:0,number:nums.length>=8?0.30:0};
+ const total=weights.size+weights.pattern+weights.number;
+ const p=Object.fromEntries(keys.map(k=>((sizeP[k]*weights.size)+(pattern.p[k]*weights.pattern)+(numberP[k]*weights.number))/total));
+ const ranked=keys.slice().sort((a,b)=>p[b]-p[a]);
+ return{p,pick:ranked[0],gap:p[ranked[0]]-p[ranked[1]],sizeP,pattern,numberP,numberCount:nums.length,weights};
+}
+function advancedSizeForecast(){
+ const h=cleanHistory(data.sizes,['BIG','SMALL']);
+ if(!h.length)return{forecast:{pick:'WAIT',tag:'NO DATA',detail:'Actual BIG/SMALL history collect hone ka wait.',weak:true},model:null,tested:0,correct:0};
+ const model=advancedSizeDistribution(h,numberHistory);
+ let tested=0,correct=0,majorityCorrect=0;
+ const warmup=Math.min(25,Math.max(8,Math.floor(h.length/3)));
+ for(let i=warmup;i<h.length;i++){
+  const past=h.slice(Math.max(0,i-300),i);
+  const cutoff=Number(h[i].t)||0;
+  const pastNumbers=numberHistory.filter(x=>!cutoff||!Number(x.capturedAt)||Number(x.capturedAt)<cutoff);
+  const m=advancedSizeDistribution(past,pastNumbers);
+  const guess=m.pick,counts=tally(past,['BIG','SMALL']);
+  const majority=counts.BIG>=counts.SMALL?'BIG':'SMALL';
+  tested++;if(guess===h[i].v)correct++;if(majority===h[i].v)majorityCorrect++;
+ }
+ const accuracy=tested?correct/tested*100:0,baseline=tested?majorityCorrect/tested*100:0;
+ const n=h.length,tag=n<30?'LOW DATA · FUSED MODEL':tested<30?'EARLY BACKTEST · LOW SAMPLE':'LOW CONFIDENCE · CHECK BACKTEST';
+ const confidenceGap=model.gap*100;
+ const detail='Combined model share: BIG '+(model.p.BIG*100).toFixed(1)+'% / SMALL '+(model.p.SMALL*100).toFixed(1)+'%. Experts: actual-sequence '+(model.sizeP.BIG*100).toFixed(0)+'% BIG; number-derived '+(model.numberP.BIG*100).toFixed(0)+'% BIG; matching pattern support '+model.pattern.support+' (order '+model.pattern.order+'). '+(model.numberCount>=8?'Number model included.':'Number sample too small; number expert down-weighted.')+' Walk-forward: '+(tested?accuracy.toFixed(1)+'% ('+correct+'/'+tested+') vs past-majority '+baseline.toFixed(1)+'%':'not enough tests')+'. Top-vs-second gap '+confidenceGap.toFixed(1)+' points. No proven future edge.';
+ const forecast={pick:'PICK: '+model.pick,tag,detail,weak:true};
+ return{forecast,model,tested,correct,accuracy,baseline};
+}
+function renderAdvancedSizeLab(){
+ const h=cleanHistory(data.sizes,['BIG','SMALL']),nums=numberHistory.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9);
+ const result=advancedSizeForecast(),m=result.model;
+ const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+ if(!m){['advPatternPick','advNumberPick','advFinalPick'].forEach(id=>set(id,'WAIT'));set('advPatternInfo','Need actual size records');set('advNumberInfo','Need number history');set('advFinalInfo','No model yet');set('advBacktest','—');set('advBacktestInfo','Not enough past rounds');return;}
+ const pp=m.pattern.p.BIG>=m.pattern.p.SMALL?'BIG':'SMALL',np=m.numberP.BIG>=m.numberP.SMALL?'BIG':'SMALL';
+ set('advPatternPick',pp);set('advPatternInfo',m.pattern.active?'Order '+m.pattern.order+' context · '+m.pattern.support+' matches':'No repeated pattern with enough support');
+ set('advNumberPick',np);set('advNumberInfo','Number-derived BIG '+(m.numberP.BIG*100).toFixed(1)+'% / SMALL '+(m.numberP.SMALL*100).toFixed(1)+'% · '+m.numberCount+' numbers');
+ set('advFinalPick',m.pick);set('advFinalInfo','Combined share BIG '+(m.p.BIG*100).toFixed(1)+'% / SMALL '+(m.p.SMALL*100).toFixed(1)+'% · gap '+(m.gap*100).toFixed(1)+' points');
+ set('advBacktest',result.tested?result.accuracy.toFixed(1)+'%':'—');
+ set('advBacktestInfo',result.tested?result.correct+'/'+result.tested+' correct · majority baseline '+result.baseline.toFixed(1)+'%':'Need more historical rounds');
+ const seq=h.map(x=>x.v);
+ const defs=[1,2,3,4].map(order=>{
+  const context=seq.slice(-order);if(context.length<order)return null;
+  let b=0,sm=0;
+  for(let i=order;i<seq.length;i++)if(seq.slice(i-order,i).every((v,j)=>v===context[j])){if(seq[i]==='BIG')b++;else sm++;}
+  const total=b+sm,lead=b===sm?'TIE':b>sm?'BIG':'SMALL';
+  return'<div class="chip">Last '+order+': '+context.join('→')+' · matches '+total+' · next BIG '+b+' / SMALL '+sm+' · leader '+lead+'</div>';
+ }).filter(Boolean);
+ set('advPatternRows',defs.join('')||'Need more BIG/SMALL records.');
+ const derived=nums.slice(-15).map(x=>({number:Number(x.number),size:numberSize(x.number),period:x.period}));
+ const numberSeq=derived.map(x=>'<span class="chip">#'+x.number+' '+x.size+'</span>').join('');
+ document.getElementById('advNumberSequence').innerHTML=numberSeq||'No number records.';
+ const pairs=nums.filter(x=>x.size&&['BIG','SMALL'].includes(x.size));
+ const compare=pairs.filter(x=>numberSize(x.number)===x.size).length,wrong=pairs.length-compare;
+ set('advNumberCompare',pairs.length?'Number-derived size agrees with saved actual size: '+compare+'/'+pairs.length+' ('+Math.round(compare/pairs.length*100)+'%). Mismatch: '+wrong+'. Mismatch source records ko verify karein.':'Number aur actual size ke paired database records abhi available nahi.');
+}
 function renderColorAnalysis(){
  const h=cleanHistory(data.colors,['RED','GREEN','VIOLET']);
  const windows=[5,10,20,50];
@@ -370,7 +459,7 @@ function ensurePendingPredictions(){
   if(!latest){predictionScore.pending[kind]=null;return;}
   const anchor=latest.period||String(latest.t);
   const old=predictionScore.pending[kind];
-  const model=trend(arr,keys);
+  const model=kind==='size'?advancedSizeForecast().forecast:trend(arr,keys);
   const predicted=model.pick.startsWith('WATCH: ')?model.pick.slice(7):null;
   if(old&&old.anchor===anchor){if(!predicted)predictionScore.pending[kind]=null;return;}
   predictionScore.pending[kind]=predicted?{anchor,predicted,createdAt:Date.now(),features:predictionFeatures(h,keys,model)}:null;
@@ -481,6 +570,6 @@ function renderNumberGuess(){
  renderNumberAudit(valid);
 }
 
-function render(){let lc=data.colors[0],ls=data.sizes[0];document.getElementById('currentColor').textContent=lc?lc.v:'—';document.getElementById('currentSize').textContent=ls?ls.v:'—';document.getElementById('currentColorTime').textContent=lc?'Entered: '+fmtTime(lc.t)+(Date.now()-lc.t>300000?' · OLD DATA — new result not received':' · RECENT'):'Abhi koi colour enter nahi hua.';document.getElementById('currentSizeTime').textContent=ls?'Entered: '+fmtTime(ls.t)+(Date.now()-ls.t>300000?' · OLD DATA — new result not received':' · RECENT'):'Abhi koi size enter nahi hua.';const cleanColors=cleanHistory(data.colors,['RED','GREEN','VIOLET']),cleanSizes=cleanHistory(data.sizes,['BIG','SMALL']);let c=tally(cleanColors,['RED','GREEN','VIOLET']),s=tally(cleanSizes,['BIG','SMALL']);let cm=Math.max(...Object.values(c)),cw=Object.keys(c).filter(k=>c[k]===cm&&cm>0),sm=Math.max(s.BIG,s.SMALL),sw=['BIG','SMALL'].filter(k=>s[k]===sm&&sm>0);let cl=!cleanColors.length?'—':cw.length>1?'TIE':cw[0],sl=!cleanSizes.length?'—':sw.length>1?'TIE':sw[0];document.getElementById('leadC').textContent=cl;document.getElementById('leadS').textContent=sl;document.getElementById('totalColors').textContent=cleanColors.length;document.getElementById('totalSizes').textContent=cleanSizes.length;document.getElementById('countC').textContent=cl==='—'?'0 records':cl==='TIE'?'Tie: '+cm+' each':cm+' times';document.getElementById('countS').textContent=sl==='—'?'0 records':sl==='TIE'?'Tie: '+sm+' each':sm+' times';bars('colorBars',c,cleanColors.length);bars('sizeBars',s,cleanSizes.length);setTrend('size',trend(data.sizes,['BIG','SMALL']));setTrend('color',trend(data.colors,['RED','GREEN','VIOLET']));renderColorAnalysis();renderBigSmallAnalysis();renderPatternLab();ensurePendingPredictions();renderPredictionScore();renderMissLab();renderNumberGuess();let out=[...data.colors.map(x=>({kind:'COLOUR',...x})),...data.sizes.map(x=>({kind:'SIZE',...x}))].sort((a,b)=>b.t-a.t).slice(0,50);document.getElementById('history').innerHTML=out.map(x=>'<span class="chip">'+x.kind+' '+x.v+' · '+fmtTime(x.t)+'</span>').join('')||'<span class="small">Abhi records nahi hain.</span>'}
+function render(){let lc=data.colors[0],ls=data.sizes[0];document.getElementById('currentColor').textContent=lc?lc.v:'—';document.getElementById('currentSize').textContent=ls?ls.v:'—';document.getElementById('currentColorTime').textContent=lc?'Entered: '+fmtTime(lc.t)+(Date.now()-lc.t>300000?' · OLD DATA — new result not received':' · RECENT'):'Abhi koi colour enter nahi hua.';document.getElementById('currentSizeTime').textContent=ls?'Entered: '+fmtTime(ls.t)+(Date.now()-ls.t>300000?' · OLD DATA — new result not received':' · RECENT'):'Abhi koi size enter nahi hua.';const cleanColors=cleanHistory(data.colors,['RED','GREEN','VIOLET']),cleanSizes=cleanHistory(data.sizes,['BIG','SMALL']);let c=tally(cleanColors,['RED','GREEN','VIOLET']),s=tally(cleanSizes,['BIG','SMALL']);let cm=Math.max(...Object.values(c)),cw=Object.keys(c).filter(k=>c[k]===cm&&cm>0),sm=Math.max(s.BIG,s.SMALL),sw=['BIG','SMALL'].filter(k=>s[k]===sm&&sm>0);let cl=!cleanColors.length?'—':cw.length>1?'TIE':cw[0],sl=!cleanSizes.length?'—':sw.length>1?'TIE':sw[0];document.getElementById('leadC').textContent=cl;document.getElementById('leadS').textContent=sl;document.getElementById('totalColors').textContent=cleanColors.length;document.getElementById('totalSizes').textContent=cleanSizes.length;document.getElementById('countC').textContent=cl==='—'?'0 records':cl==='TIE'?'Tie: '+cm+' each':cm+' times';document.getElementById('countS').textContent=sl==='—'?'0 records':sl==='TIE'?'Tie: '+sm+' each':sm+' times';bars('colorBars',c,cleanColors.length);bars('sizeBars',s,cleanSizes.length);setTrend('size',advancedSizeForecast().forecast);renderAdvancedSizeLab();setTrend('color',trend(data.colors,['RED','GREEN','VIOLET']));renderColorAnalysis();renderBigSmallAnalysis();renderPatternLab();ensurePendingPredictions();renderPredictionScore();renderMissLab();renderNumberGuess();let out=[...data.colors.map(x=>({kind:'COLOUR',...x})),...data.sizes.map(x=>({kind:'SIZE',...x}))].sort((a,b)=>b.t-a.t).slice(0,50);document.getElementById('history').innerHTML=out.map(x=>'<span class="chip">'+x.kind+' '+x.v+' · '+fmtTime(x.t)+'</span>').join('')||'<span class="small">Abhi records nahi hain.</span>'}
 render();
 </script></body></html>
