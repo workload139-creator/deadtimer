@@ -129,46 +129,55 @@ app.post("/api/public-cctv/search", async (req, res) => {
       resolvedPlace = places[0].display_name || place;
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error("The map service returned an invalid location.");
     }
-    // Search several commonly used OSM surveillance tags. This remains a public-map
-    // lookup only; it does not probe device IPs or connect to any camera.
-    const query = '[out:json][timeout:20];(' +
+    // Search a wider set of public OSM camera/surveillance tags.
+    // Query several independent Overpass mirrors and choose the most complete
+    // successful response; Promise.any() could previously select an empty mirror.
+    const query = '[out:json][timeout:25];(' +
       'nwr["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');' +
+      'nwr["surveillance"="camera"](around:' + radius + ',' + lat + ',' + lon + ');' +
       'nwr["surveillance:type"="camera"](around:' + radius + ',' + lat + ',' + lon + ');' +
+      'nwr["surveillance:type"="ALPR"](around:' + radius + ',' + lat + ',' + lon + ');' +
+      'nwr["camera"="yes"](around:' + radius + ',' + lat + ',' + lon + ');' +
       'nwr["camera:type"](around:' + radius + ',' + lat + ',' + lon + ');' +
       'nwr["camera:mount"](around:' + radius + ',' + lat + ',' + lon + ');' +
       'nwr["highway"="speed_camera"](around:' + radius + ',' + lat + ',' + lon + ');' +
       ');out center tags;';
-    // Race public Overpass mirrors rather than waiting for one overloaded server at a time.
     const overpassEndpoints = [
       "https://overpass.private.coffee/api/interpreter",
+      "https://overpass.kumi.systems/api/interpreter",
+      "https://overpass.nchc.org.tw/api/interpreter",
       "https://ovp.dresel.systems/api-as/interpreter",
       "https://overpass-api.de/api/interpreter",
       "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
     ];
-    const providerRequests = overpassEndpoints.map(async endpoint => {
+    const providerResults = await Promise.allSettled(overpassEndpoints.map(async endpoint => {
       const mapResponse = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-          "User-Agent": "DeadTimerPublicCCTVDirectory/1.2 (OpenStreetMap public map lookup)"
+          "User-Agent": "DeadTimerPublicCCTVDirectory/2.0 (OpenStreetMap public map lookup)"
         },
         body: "data=" + encodeURIComponent(query),
-        signal: AbortSignal.timeout(10000)
+        signal: AbortSignal.timeout(12000)
       });
-      if (!mapResponse.ok) throw new Error(new URL(endpoint).hostname + " returned HTTP " + mapResponse.status);
+      if (!mapResponse.ok) throw new Error(new URL(endpoint).hostname + " HTTP " + mapResponse.status);
       const payload = await mapResponse.json();
-      if (!payload || !Array.isArray(payload.elements)) throw new Error(new URL(endpoint).hostname + " returned invalid map data");
-      console.log("Public CCTV map lookup succeeded via", new URL(endpoint).hostname);
-      return payload;
-    });
-    let data;
-    try {
-      data = await Promise.any(providerRequests);
-    } catch (providerErrors) {
-      const reasons = providerErrors.errors || [];
-      console.error("All public Overpass mirrors failed:", reasons.map(e => e.message).join("; "));
-      throw new Error("Public map servers are busy or unreachable. Retry shortly. If the area still shows zero, OpenStreetMap may not contain mapped CCTV points there.");
+      if (!payload || !Array.isArray(payload.elements)) throw new Error(new URL(endpoint).hostname + " invalid response");
+      return { host: new URL(endpoint).hostname, elements: payload.elements };
+    }));
+    const successful = providerResults.filter(item => item.status === "fulfilled").map(item => item.value);
+    if (!successful.length) {
+      const errors = providerResults.filter(item => item.status === "rejected").map(item => item.reason?.message || "provider error");
+      console.error("All CCTV map providers failed:", errors.join("; "));
+      throw new Error("All public map providers are temporarily unavailable. Please retry in a minute.");
     }
+    // Prefer the response with the most mapped features rather than the first
+    // server that replies. De-duplication below removes overlap between records.
+    successful.sort((a,b) => b.elements.length - a.elements.length);
+    const data = { elements: successful[0].elements };
+    const providerCount = successful.length;
+    const providerUsed = successful[0].host;
+    console.log("CCTV lookup:", providerUsed, "features:", data.elements.length, "successful providers:", providerCount);
     const elements = Array.isArray(data.elements) ? data.elements : [];
     const seenCameraIds = new Set();
     const cameras = elements.map(item => {
@@ -178,10 +187,10 @@ app.post("/api/public-cctv/search", async (req, res) => {
       if (seenCameraIds.has(id)) return null;
       seenCameraIds.add(id);
       const name = tags.name || tags.ref || tags.operator || tags["camera:mount"] || "Unnamed mapped camera";
-      const cameraType = tags["surveillance:type"] || (tags.highway === "speed_camera" ? "speed camera" : "") || tags.man_made || tags["camera:type"] || "surveillance point";
+      const cameraType = tags["surveillance:type"] || tags.surveillance || (tags.highway === "speed_camera" ? "speed camera" : "") || tags.man_made || tags["camera:type"] || "surveillance point";
       return { id, name, type: cameraType, operator: tags.operator || null, lat: Number(center.lat), lon: Number(center.lon), source: "https://www.openstreetmap.org/" + item.type + "/" + item.id, status: "unknown" };
     }).filter(item => item && Number.isFinite(item.lat) && Number.isFinite(item.lon));
-    res.json({ place: resolvedPlace, radius, total: cameras.length, active: 0, offline: 0, unknown: cameras.length, statusNote: "Public map data does not report live camera connectivity. Active/offline status cannot be verified from this directory.", source: "OpenStreetMap / Overpass public map data", cameras });
+    res.json({ place: resolvedPlace, radius, total: cameras.length, active: 0, offline: 0, unknown: cameras.length, statusNote: "Public map data does not report live camera connectivity. Active/offline status cannot be verified from this directory.", source: "OpenStreetMap / Overpass (" + providerUsed + "; " + providerCount + " providers responded)", providersChecked: overpassEndpoints.length, providersResponded: providerCount, checkedAt: new Date().toISOString(), cameras });
   } catch (error) {
     const message = error.name === "AbortError" ? "Public map search timed out. Try again later." : (error.message || "Public map search failed.");
     res.status(502).json({ error: message });
