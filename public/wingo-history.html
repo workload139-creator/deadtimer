@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d18"><title>DeadTimer · Complete WinGo History</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:14px;background:#080d18;color:#eef4ff;font:14px system-ui;background-image:radial-gradient(ellipse at top,#1c3150,transparent 55%)}main{max-width:900px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 18px}.brand{color:#55e4d4;font-size:11px;letter-spacing:2px}.title{font-size:24px;font-weight:850}.muted,.small{color:#9caec8;font-size:12px}.card{background:#111c2e;border:1px solid #293d59;border-radius:15px;padding:14px;margin:12px 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#091423;border:1px solid #293d59;border-radius:11px;padding:11px}.stat strong{display:block;font-size:21px;margin-top:3px}button,select,input{background:#1b2b43;color:#fff;border:1px solid #405673;border-radius:9px;padding:10px;font:inherit}button{font-weight:750;cursor:pointer}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.controls>*{flex:1;min-width:130px}.notice{background:#0b1728;border:1px solid #3b506d;border-radius:10px;padding:11px;color:#c5d4e8;font-size:12px;line-height:1.5}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:620px;font-size:12px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #293d59}th{color:#9caec8;position:sticky;top:0;background:#111c2e}.pill{display:inline-block;padding:4px 7px;border-radius:6px;background:#1b3048}.red{color:#ff839a}.green{color:#70e7b2}.violet{color:#c5a3ff}.big{color:#ffc979}.smalltag{color:#8ccaff}.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}.pager button{min-width:100px}a{color:#55e4d4}@media(max-width:520px){body{padding:9px}.title{font-size:20px}.stats{grid-template-columns:1fr 1fr}.top{align-items:flex-start}}
+</style></head><body><main>
+<header class="top"><div><div class="brand">DEADTIMER · WIN GO RECORDS</div><div class="title">Complete History</div><div class="muted">Imported + manually entered actual results</div></div><a href="/wingo-panel">← Back to Panel</a></header>
+<section class="card"><div class="stats"><div class="stat"><span class="muted">VISIBLE RECORDS</span><strong id="total">0</strong></div><div class="stat"><span class="muted">DATABASE RECORDS</span><strong id="dbtotal">0</strong></div><div class="stat"><span class="muted">LOCAL ENTRIES</span><strong id="localtotal">0</strong></div></div>
+<div class="controls"><select id="timer"><option value="30S">30 Seconds</option><option value="1M">1 Minute</option><option value="3M">3 Minutes</option><option value="5M">5 Minutes</option></select><select id="kind"><option value="ALL">All results</option><option value="NUMBER">Number results</option><option value="COLOUR">Colour entries</option><option value="SIZE">Size entries</option></select><input id="search" placeholder="Search period / number / source"><button id="refresh">REFRESH</button><button id="export">EXPORT CSV</button></div>
+<p class="small" id="status">History load ho rahi hai…</p></section>
+<section class="card"><div class="tablewrap"><table><thead><tr><th>Time</th><th>Timer</th><th>Period / Entry</th><th>Number</th><th>Colour</th><th>Size</th><th>Source</th></tr></thead><tbody id="rows"><tr><td colspan="7">Loading…</td></tr></tbody></table></div><div class="pager"><button id="prev">← PREVIOUS</button><span class="small" id="pageinfo">Page 1</span><button id="next">NEXT →</button></div></section>
+<section class="card notice"><b>History safety:</b> Manual entries browser ke local storage mein rehte hain; imported/OCR records SQLite database se aate hain. Browser data clear hone ya Render Free service restart/redeploy hone par records lose ho sakte hain. Isliye CSV export karke apne device par backup rakhein. Zyada history statistical analysis ko support kar sakti hai, lekin random/server-controlled results ko reliably predict ya guarantee nahi kar sakti.</section>
+</main>
+<script>
+const DATA_KEY='deadtimer_wingo30_v1',PAIR_KEY='deadtimer_wingo_pair_key_v1',TIMER_KEY='deadtimer_selected_wingo_timer';
+const readLocal=()=>{try{const x=JSON.parse(localStorage.getItem(DATA_KEY)||'{"colors":[],"sizes":[]}');return{colors:Array.isArray(x.colors)?x.colors:[],sizes:Array.isArray(x.sizes)?x.sizes:[]}}catch(e){return{colors:[],sizes:[]}}};
+let records=[],page=0;const pageSize=100;let localCount=0,dbCount=0;
+const el=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stamp=t=>{const n=Number(t);return n?new Date(n).toLocaleString('en-IN'):'—'};
+function makeLocal(){
+ const d=readLocal(),out=[];
+ d.colors.forEach(x=>out.push({t:Number(x.t)||0,timer:localStorage.getItem(TIMER_KEY)||'30S',period:x.period||'Manual entry',number:Number.isInteger(Number(x.number))?x.number:'—',color:x.v||'—',size:'—',source:x.source||'Browser manual/local',kind:'COLOUR',_period:x.period||''}));
+ d.sizes.forEach(x=>out.push({t:Number(x.t)||0,timer:localStorage.getItem(TIMER_KEY)||'30S',period:x.period||'Manual entry',number:Number.isInteger(Number(x.number))?x.number:'—',color:'—',size:x.v||'—',source:x.source||'Browser manual/local',kind:'SIZE',_period:x.period||''}));
+ return out;
+}
+async function load(){
+ const timer=el('timer').value;localStorage.setItem(TIMER_KEY,timer);
+ el('status').textContent='SQLite aur browser history sync ho rahi hai…';
+ let db=[];
+ try{
+  let key=localStorage.getItem(PAIR_KEY);
+  if(!key){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);key=[...bytes].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem(PAIR_KEY,key);}
+  const r=await fetch('/api/wingo/history?key='+encodeURIComponent(key)+'&timer='+encodeURIComponent(timer),{cache:'no-store'});
+  if(!r.ok)throw new Error('Database HTTP '+r.status);
+  const p=await r.json();db=(p.results||[]).map(x=>({t:Number(x.capturedAt)||0,timer,period:x.period||'—',number:x.number,color:x.color,size:x.size,source:x.source||'SQLite',kind:'NUMBER',_period:x.period||''}));
+  dbCount=db.length;
+ }catch(e){el('status').textContent='Database unavailable: '+e.message+' · Local history still visible.';}
+ const local=makeLocal();localCount=local.length;
+ const periods=new Map(db.map(x=>[String(x._period),x]));
+ const extra=local.filter(x=>!x._period||!periods.has(String(x._period)));
+ records=[...db,...extra].sort((a,b)=>b.t-a.t);
+ page=0;render();
+ el('dbtotal').textContent=dbCount;el('localtotal').textContent=localCount;
+ el('status').textContent='Loaded '+dbCount+' SQLite rounds + '+localCount+' local entries. '+(dbCount>=10000?'Database result limit reached; export/backup advised.':'');
+}
+function filtered(){
+ const k=el('kind').value,q=el('search').value.trim().toLowerCase();
+ return records.filter(x=>(k==='ALL'||x.kind===k)&&(!q||[x.period,x.number,x.color,x.size,x.source].join(' ').toLowerCase().includes(q)));
+}
+function render(){
+ const list=filtered(),pages=Math.max(1,Math.ceil(list.length/pageSize));page=Math.min(page,pages-1);
+ const slice=list.slice(page*pageSize,(page+1)*pageSize);
+ el('total').textContent=list.length;
+ el('rows').innerHTML=slice.map(x=>'<tr><td>'+esc(stamp(x.t))+'</td><td>'+esc(x.timer)+'</td><td>'+esc(x.period)+'</td><td>'+esc(x.number)+'</td><td class="'+String(x.color).toLowerCase()+'">'+esc(x.color)+'</td><td class="'+(x.size==='BIG'?'big':'smalltag')+'">'+esc(x.size)+'</td><td>'+esc(x.source)+'</td></tr>').join('')||'<tr><td colspan="7">Is filter mein koi record nahi mila.</td></tr>';
+ el('pageinfo').textContent='Page '+(page+1)+' / '+pages+' · '+list.length+' records';el('prev').disabled=page===0;el('next').disabled=page>=pages-1;
+}
+function exportCsv(){
+ const list=filtered(),head=['time','timer','period','number','colour','size','source'];
+ const csv=[head,...list.map(x=>[stamp(x.t),x.timer,x.period,x.number,x.color,x.size,x.source])].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='deadtimer-wingo-history-'+el('timer').value+'.csv';a.click();URL.revokeObjectURL(url);
+}
+el('timer').value=localStorage.getItem(TIMER_KEY)||'30S';el('refresh').onclick=load;el('export').onclick=exportCsv;el('kind').onchange=()=>{page=0;render()};el('search').oninput=()=>{page=0;render()};el('timer').onchange=load;el('prev').onclick=()=>{page--;render()};el('next').onclick=()=>{page++;render()};load();
+</script></body></html>
