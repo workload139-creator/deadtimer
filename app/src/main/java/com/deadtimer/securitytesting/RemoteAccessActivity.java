@@ -20,6 +20,7 @@ public class RemoteAccessActivity extends Activity {
     TextView title=new TextView(this); title.setText("DEADTIMER REMOTE ACCESS"); title.setTextColor(0xFFFFFFFF); title.setTextSize(22); title.setGravity(Gravity.CENTER);
     TextView explain=new TextView(this); explain.setText("Pairing token paste करें। स्क्रीन तभी साझा होगी जब आप Android के system prompt में Start now दबाएँ। Remote touch के लिए Accessibility service अलग से manually enable करनी होगी."); explain.setTextColor(0xFFE0E6F0); explain.setPadding(0,24,0,20);
     tokenInput=new EditText(this); tokenInput.setSingleLine(true); tokenInput.setHint("One-time pairing token"); tokenInput.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+    if(getIntent()!=null&&getIntent().getData()!=null){String incoming=getIntent().getData().getQueryParameter("token");if(incoming!=null)tokenInput.setText(incoming);}
     Button start=new Button(this); start.setText("APPROVE & SHARE SCREEN"); start.setOnClickListener(v->requestCapture());
     Button accessibility=new Button(this); accessibility.setText("ENABLE OPTIONAL TOUCH CONTROL"); accessibility.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
     status=new TextView(this); status.setTextColor(0xFF8FE3B0); status.setPadding(0,18,0,18);
