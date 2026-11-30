@@ -140,7 +140,18 @@ async function syncDatabase(){
   if(fresh.length&&numberPrediction.pending){
     recordNumberPredictionOutcome(fresh[0]);
   }
-  numberHistory=incoming;databaseStatus='SQLITE · '+p.count+' RECORDS';
+  // Never let an empty server response hide previously loaded/local history.
+  if(incoming.length){
+   numberHistory=incoming;
+   databaseStatus='SQLITE · '+p.count+' RECORDS';
+  }else if(numberHistory.length){
+   databaseStatus='DATABASE EMPTY · PREVIOUS HISTORY PRESERVED';
+  }else if(data.colors.length||data.sizes.length){
+   databaseStatus='DATABASE EMPTY · LOCAL HISTORY PRESERVED';
+  }else{
+   numberHistory=[];
+   databaseStatus='DATABASE CONNECTED · NO SAVED RECORDS';
+  }
   // Migrate older browser-stored paired round entries into SQLite without deleting local history.
   const localByPeriod=new Map();
   data.colors.forEach(x=>{if(x.period&&Number.isInteger(Number(x.number)))localByPeriod.set(x.period,{period:x.period,number:Number(x.number),color:x.v});});
