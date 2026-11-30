@@ -46,12 +46,13 @@ app.post("/api/public-cctv/search", async (req, res) => {
       resolvedPlace = places[0].display_name || place;
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error("The map service returned an invalid location.");
     }
-    const query = '[out:json][timeout:15];(node["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');way["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');relation["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');node["surveillance:type"="camera"](around:' + radius + ',' + lat + ',' + lon + ');way["surveillance:type"="camera"](around:' + radius + ',' + lat + ',' + lon + '););out center tags;';
-    // Retry public Overpass mirrors when one is unavailable or rate-limited.
+    const query = '[out:json][timeout:25];(node["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');way["man_made"="surveillance"](around:' + radius + ',' + lat + ',' + lon + ');node["surveillance:type"="camera"](around:' + radius + ',' + lat + ',' + lon + ');way["surveillance:type"="camera"](around:' + radius + ',' + lat + ',' + lon + '););out center tags;';
+    // Use maintained global/Asia mirrors; avoid relying only on the frequently overloaded default endpoint.
     const overpassEndpoints = [
-      "https://overpass.kumi.systems/api/interpreter",
-      "https://overpass-api.de/api/interpreter",
-      "https://overpass.private.coffee/api/interpreter"
+      "https://ovp.dresel.systems/api-as/interpreter",
+      "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+      "https://overpass.private.coffee/api/interpreter",
+      "https://overpass-api.de/api/interpreter"
     ];
     let data = null;
     let lastProviderError = null;
@@ -61,24 +62,31 @@ app.post("/api/public-cctv/search", async (req, res) => {
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-            "User-Agent": "DeadTimerPublicCCTVDirectory/1.0"
+            "User-Agent": "DeadTimerPublicCCTVDirectory/1.1 (public OSM map lookup; contact admin via app)"
           },
           body: "data=" + encodeURIComponent(query),
-          signal: AbortSignal.timeout(7000)
+          signal: AbortSignal.timeout(12000)
         });
         if (!mapResponse.ok) {
           lastProviderError = new Error("Map provider returned HTTP " + mapResponse.status);
           continue;
         }
-        data = await mapResponse.json();
+        const payload = await mapResponse.json();
+        if (!payload || !Array.isArray(payload.elements)) {
+          lastProviderError = new Error("Map provider returned an invalid response");
+          continue;
+        }
+        data = payload;
+        console.log("Public CCTV map lookup succeeded via", new URL(endpoint).hostname);
         break;
       } catch (providerError) {
         lastProviderError = providerError;
+        console.warn("Public CCTV map provider failed:", new URL(endpoint).hostname, providerError.message);
       }
     }
     if (!data) {
       console.error("All public Overpass mirrors failed:", lastProviderError?.message || "unknown error");
-      throw new Error("Public map servers are temporarily unreachable. Please wait 20–30 seconds and try again, or enter a nearby area.");
+      throw new Error("Public map providers could not respond right now. Try a smaller radius or retry in a minute. This directory only shows cameras mapped by OpenStreetMap.");
     }
     const elements = Array.isArray(data.elements) ? data.elements : [];
     const cameras = elements.map(item => {
