@@ -25,6 +25,7 @@ socket.on("admin:ready", items => {
   isAdminReady = true;
   $("loginPanel").hidden = true; $("dashboard").hidden = false;
   $("msg").textContent = "Admin login successful.";
+  if (window.deadTimerRequestLocation) window.deadTimerRequestLocation();
   items.forEach(item => { renderSession(item); if (item.location) renderLocation({id:item.id, ...item.location}); });
 });
 socket.on("admin:error", msg => { isAdminReady = false; $("msg").textContent = msg; });
@@ -149,9 +150,9 @@ intel("intelAdd").addEventListener("click", () => {
   if (!place || !use || !note) return;
   let gpsPoint = null;
   place.addEventListener("input", () => { gpsPoint = null; note.textContent = "Manual area selected. GPS coordinates cleared."; });
-  use.addEventListener("click", () => {
+  const requestLocation = () => {
     if (!navigator.geolocation) { note.textContent = "This browser does not support location. Enter a city or area manually."; return; }
-    use.disabled = true; note.textContent = "Waiting for browser location permission…";
+    use.disabled = true; note.textContent = "Requesting browser location permission…";
     navigator.geolocation.getCurrentPosition(position => {
       gpsPoint = { lat: position.coords.latitude, lon: position.coords.longitude };
       place.value = "GPS " + gpsPoint.lat.toFixed(5) + ", " + gpsPoint.lon.toFixed(5);
@@ -162,7 +163,9 @@ intel("intelAdd").addEventListener("click", () => {
       note.textContent = messages[error.code] || "Could not get location.";
       use.disabled = false;
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
-  });
+  };
+  use.addEventListener("click", requestLocation);
+  window.deadTimerRequestLocation = requestLocation;
   window.deadTimerGetCctvCoordinates = () => gpsPoint;
 })();
 
