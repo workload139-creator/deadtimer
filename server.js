@@ -45,6 +45,47 @@ app.post("/api/wingo/result", (req,res) => {
   res.set("Cache-Control","no-store");
   res.json({ ok:true, accepted:true, results:channel.results.length });
 });
+// Public upstream WinGo history adapter. This is a candidate provider feed, not proof it is DhaniWin's own backend.
+const wingoSourceCache = new Map();
+const WINGO_SOURCE_CODES = { "30S":"WinGo_30S", "1M":"WinGo_1M", "3M":"WinGo_3M", "5M":"WinGo_5M" };
+function classifyWingoNumber(number) {
+  return { color: (number === 0 || number === 5) ? "VIOLET" : (number % 2 ? "GREEN" : "RED"),
+    size: number >= 5 ? "BIG" : "SMALL" };
+}
+app.get("/api/wingo/source", async (req,res) => {
+  const timer=String(req.query.timer||"30S").toUpperCase();
+  const game=WINGO_SOURCE_CODES[timer];
+  if(!game) return res.status(400).json({ok:false,error:"Unsupported WinGo interval."});
+  const cached=wingoSourceCache.get(timer);
+  if(cached && Date.now()-cached.fetchedAt<5000) {
+    res.set("Cache-Control","no-store");
+    return res.json({...cached,cacheHit:true});
+  }
+  try {
+    const url="https://draw.ar-lottery01.com/WinGo/"+game+"/GetHistoryIssuePage.json?pageNo=1&pageSize=100&_="+Date.now();
+    const upstream=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"Mozilla/5.0 DeadTimer/1.0"},signal:AbortSignal.timeout(9000)});
+    if(!upstream.ok) throw new Error("Upstream HTTP "+upstream.status);
+    const payload=await upstream.json();
+    const list=payload?.data?.list;
+    if(!Array.isArray(list)) throw new Error("Unexpected upstream history format.");
+    const results=list.map(item=>{
+      const period=String(item?.issueNumber||"").trim();
+      const raw=String(item?.number??"").trim();
+      if(!/^\d{6,30}$/.test(period) || !/^\d$/.test(raw)) return null;
+      const number=Number(raw), mapped=classifyWingoNumber(number);
+      return {period,number,...mapped,sourceColor:String(item?.color||""),capturedAt:Date.now()};
+    }).filter(Boolean);
+    if(!results.length) throw new Error("No valid settled rounds in upstream response.");
+    const out={ok:true,source:"draw.ar-lottery01.com",game:timer,verifiedAgainstDhaniWin:false,fetchedAt:Date.now(),count:results.length,latest:results[0],results};
+    wingoSourceCache.set(timer,out);
+    res.set("Cache-Control","no-store");
+    res.json(out);
+  } catch(error) {
+    const stale=wingoSourceCache.get(timer);
+    res.set("Cache-Control","no-store");
+    res.status(502).json({ok:false,source:"draw.ar-lottery01.com",game:timer,error:error.message||"Upstream source unavailable.",staleAvailable:!!stale,lastGoodFetchedAt:stale?.fetchedAt||null});
+  }
+});
 app.get("/api/wingo/results", (req,res) => {
   const key = String(req.query.key || "");
   if (!validWingoKey(key)) return res.status(400).json({ error:"Pair the Android reader with the 32-character key shown in your panel." });
