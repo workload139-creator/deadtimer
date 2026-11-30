@@ -42,6 +42,7 @@ class ScreenReaderService : Service() {
     private val worker = Executors.newSingleThreadExecutor()
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private var key = ""
+    private var selectedTimer = "30S"
 
     override fun onCreate() {
         super.onCreate()
@@ -59,6 +60,7 @@ class ScreenReaderService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         key = intent?.getStringExtra("pairKey") ?: return START_NOT_STICKY
+        selectedTimer = intent.getStringExtra("timerInterval") ?: "30S"
         val resultCode = intent.getIntExtra("resultCode", 0)
         @Suppress("DEPRECATION")
         val data: Intent? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra("projectionData", Intent::class.java)
@@ -116,26 +118,27 @@ class ScreenReaderService : Service() {
     /* Read only a visible timer when the OCR also sees its interval label.
        This avoids guessing whether a countdown belongs to 30s, 1m, 3m or 5m. */
     private fun parseLiveTimer(text: String): JSONObject? {
-        val upper = text.uppercase()
-        val timer = when {
+        val upper = text.uppercase().replace("O", "0")
+        val detected = when {
             Regex("\\b30\\s*(S|SEC|SECS|SECOND|SECONDS)\\b").containsMatchIn(upper) -> "30S"
             Regex("\\b1\\s*(M|MIN|MINS|MINUTE|MINUTES)\\b").containsMatchIn(upper) -> "1M"
             Regex("\\b3\\s*(M|MIN|MINS|MINUTE|MINUTES)\\b").containsMatchIn(upper) -> "3M"
             Regex("\\b5\\s*(M|MIN|MINS|MINUTE|MINUTES)\\b").containsMatchIn(upper) -> "5M"
-            else -> return null
+            else -> null
         }
-        val match = Regex("\\b([0-5]?\\d):([0-5]\\d)\\b").find(text) ?: return null
+        if (detected != null && detected != selectedTimer) return null
+        val timer = detected ?: selectedTimer
+        val match = Regex("\\b([0-5]?\\d):([0-5]\\d)\\b").find(upper) ?: return null
         val minutes = match.groupValues[1].toIntOrNull() ?: return null
         val seconds = match.groupValues[2].toIntOrNull() ?: return null
         val remaining = minutes * 60 + seconds
         val max = when (timer) { "30S" -> 30; "1M" -> 60; "3M" -> 180; else -> 300 }
         if (remaining > max) return null
-        val periodMatch = Regex("\\b\\d{8,20}\\b").find(text)
+        val periodMatch = Regex("\\b\\d{8,20}\\b").find(upper)
         return JSONObject().put("timer", timer).put("secondsRemaining", remaining)
             .put("period", periodMatch?.value ?: "")
             .put("capturedAt", System.currentTimeMillis())
     }
-
     private fun sendLiveTimer(snapshot: JSONObject) {
         worker.execute {
             try {
