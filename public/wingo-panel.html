@@ -56,7 +56,7 @@ body[data-theme="crimson"] .brand,body[data-theme="crimson"] a{color:#ff829b}
 .themebar button{cursor:pointer;transition:filter .15s ease,transform .15s ease}.themebar button:hover{filter:brightness(1.25);transform:translateY(-1px)}
 @media(max-width:480px){body{padding:10px}.title{font-size:21px}.card{padding:12px}.stats{gap:7px}.pick{padding:10px}.pick strong{font-size:19px}.themebar button{flex:1 1 calc(25% - 7px)}}
 </style></head><body><main>
-<header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">WinGo Advanced Analysis Panel</div><div class="muted">Adaptive statistical ensemble · Actual result history</div></div><div style="text-align:right"><div class="muted">v3.3</div><a href="/wingo-history.html" style="display:inline-block;margin-top:6px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">FULL HISTORY ↗</a></div></header>
+<header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">WinGo Advanced Analysis Panel</div><div class="muted">Adaptive statistical ensemble · Actual result history</div></div><div style="text-align:right"><div class="muted">v3.4</div><a href="/wingo-history.html" style="display:inline-block;margin-top:6px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">FULL HISTORY ↗</a></div></header>
 <div class="themebar" aria-label="Choose theme"><button onclick="setTheme('neon')">NEON</button><button onclick="setTheme('purple')">PURPLE</button><button onclick="setTheme('green')">CYBER GREEN</button><button onclick="setTheme('light')">LIGHT</button><button onclick="setTheme('amoled')">AMOLED</button><button onclick="setTheme('ocean')">OCEAN</button><button onclick="setTheme('gold')">GOLD</button><button onclick="setTheme('sunset')">SUNSET</button><button onclick="setTheme('matrix')">MATRIX</button><button onclick="setTheme('crimson')">CRIMSON</button></div>
 <section class="card"><h2>DHANIWIN · LIVE TIMER SYNC</h2><div class="chips" id="timerTabs"><button onclick="selectTimer('30S')">30 SEC</button><button onclick="selectTimer('1M')">1 MIN</button><button onclick="selectTimer('3M')">3 MIN</button><button onclick="selectTimer('5M')">5 MIN</button></div><div class="pick" style="margin-top:12px;text-align:center"><span class="muted" id="liveTimerName">30 SECOND TIMER</span><strong id="liveCountdown" style="font-size:48px;font-variant-numeric:tabular-nums">--:--</strong><span class="tag weak" id="liveState">WAITING FOR LIVE SCREEN</span><p class="small" id="livePeriod">DhaniWin screen par selected WinGo timer visible rakhein.</p></div><p class="small">Timer device ki local clock se automatically chalta hai; live video ya screen sharing ki zaroorat nahi. Round boundary countdown hai, DhaniWin server se confirmed timer nahi.</p></section><section class="card"><h2>Latest result add karein</h2><div class="grid"><button class="r" onclick="addColor('RED')">RED</button><button class="g" onclick="addColor('GREEN')">GREEN</button><button class="v" onclick="addColor('VIOLET')">VIOLET</button></div><div class="grid two" style="margin-top:9px"><button class="b" onclick="addSize('BIG')">BIG</button><button class="s" onclick="addSize('SMALL')">SMALL</button></div><div class="row"><button onclick="undo()">UNDO LAST</button><button onclick="clearHistory()">CLEAR ALL</button></div><p class="small">DhaniWin par jo actual colour aur size dikhe, unhe yahan enter karein. Latest values upar alag dikhengi.</p></section>
 <section class="card"><h2>AUTO RESULT SOURCE · SERVER SYNC</h2>
@@ -598,29 +598,37 @@ function renderNumberGuess(){
 }
 
 
-function patternNextDistribution(seq,alphabet,maxOrder=3){
- const clean=seq.filter(x=>alphabet.includes(x)),last=clean.slice(-maxOrder);
- const counts=Object.fromEntries(alphabet.map(x=>[x,1]));
- let bestOrder=0,bestSupport=0,bestCounts=null;
- for(let order=1;order<=Math.min(maxOrder,last.length);order++){
-  const suffix=last.slice(-order),found=Object.fromEntries(alphabet.map(x=>[x,0]));let support=0;
+function patternNextDistribution(seq,alphabet,maxOrder=12){
+ const clean=seq.filter(x=>alphabet.includes(x));
+ const prior=Object.fromEntries(alphabet.map(x=>[x,1]));
+ clean.forEach(x=>prior[x]++);
+ const totalPrior=alphabet.reduce((n,x)=>n+prior[x],0);
+ const probs=Object.fromEntries(alphabet.map(x=>[x,prior[x]/totalPrior]));
+ const max=Math.min(maxOrder,Math.max(0,clean.length-1));
+ const matches=[];let weighted=Object.fromEntries(alphabet.map(x=>[x,0])),weightTotal=0;
+ for(let order=1;order<=max;order++){
+  const pattern=clean.slice(-order),counts=Object.fromEntries(alphabet.map(x=>[x,0]));let support=0;
   for(let i=order;i<clean.length;i++){
-   let match=true;for(let j=0;j<order;j++)if(clean[i-order+j]!==suffix[j]){match=false;break;}
-   if(match){found[clean[i]]++;support++;}
+   let match=true;for(let j=0;j<order;j++){if(clean[i-order+j]!==pattern[j]){match=false;break;}}
+   if(match){counts[clean[i]]++;support++;}
   }
-  if(support>bestSupport){bestSupport=support;bestOrder=order;bestCounts=found;}
+  if(!support)continue;
+  const w=support/(support+4);
+  alphabet.forEach(x=>{weighted[x]+=w*(counts[x]/support);});
+  weightTotal+=w;matches.push({order,support,pattern:pattern.join(' → ')});
  }
- if(bestCounts)alphabet.forEach(x=>counts[x]+=bestCounts[x]);
- const total=alphabet.reduce((n,x)=>n+counts[x],0);
- const probs=Object.fromEntries(alphabet.map(x=>[x,counts[x]/total]));
+ if(weightTotal)alphabet.forEach(x=>{probs[x]=0.55*probs[x]+0.45*(weighted[x]/weightTotal);});
+ const sum=alphabet.reduce((n,x)=>n+probs[x],0)||1;
+ alphabet.forEach(x=>{probs[x]/=sum;});
  const ranked=alphabet.slice().sort((a,b)=>probs[b]-probs[a]);
- return{pick:ranked[0],probs,order:bestOrder,support:bestSupport,runner:ranked[1],gap:probs[ranked[0]]-probs[ranked[1]],suffix:last.slice(-bestOrder).join(' → ')};
+ const strongest=matches.slice().sort((a,b)=>b.support-a.support||b.order-a.order)[0]||null;
+ return{pick:ranked[0],probs,order:strongest?strongest.order:0,support:strongest?strongest.support:0,runner:ranked[1],gap:probs[ranked[0]]-probs[ranked[1]],suffix:strongest?strongest.pattern:'',historyCount:clean.length,ordersUsed:matches.length,matches};
 }
 function renderFusionPatternLab(){
  const nums=chronologicalNumberRecords(numberHistory),digits=nums.map(x=>String(Number(x.number)));
  const sizes=cleanHistory(data.sizes,['BIG','SMALL']).map(x=>x.v);
- const numberModel=patternNextDistribution(digits,['0','1','2','3','4','5','6','7','8','9'],3);
- const sizeModel=patternNextDistribution(sizes,['BIG','SMALL'],3);
+ const numberModel=patternNextDistribution(digits,['0','1','2','3','4','5','6','7','8','9'],12);
+ const sizeModel=patternNextDistribution(sizes,['BIG','SMALL'],12);
  const overall=numberDistribution(nums),digitSize={BIG:0,SMALL:0};
  overall.forEach((p,i)=>digitSize[numberSize(i)]+=p);
  const numberSizePick=digitSize.BIG===digitSize.SMALL?'TIE':digitSize.BIG>digitSize.SMALL?'BIG':'SMALL';
@@ -632,7 +640,7 @@ function renderFusionPatternLab(){
  numberEl.textContent=nums.length?numberModel.pick:'WAIT';
  numberTag.textContent=nums.length<20?'LOW DATA · NUMBER PATTERN':'PATTERN RANK · NOT ODDS';
  numberTag.className='tag weak';
- document.getElementById('fpNumberInfo').textContent=nums.length+' number records · matched '+numberModel.order+'-step sequence '+(numberModel.suffix||'—')+' · '+numberModel.support+' historical matches · top digit share '+(numberModel.probs[numberModel.pick]*100).toFixed(1)+'%.';
+ document.getElementById('fpNumberInfo').textContent=nums.length+' number records · all-history model · '+numberModel.ordersUsed+' sequence lengths used · strongest '+numberModel.order+'-step match '+(numberModel.suffix||'—')+' · '+numberModel.support+' historical matches · top digit share '+(numberModel.probs[numberModel.pick]*100).toFixed(1)+'%.';
  document.getElementById('fpNumberSize').textContent=nums.length?numberSizePick:'WAIT';
  document.getElementById('fpNumberSizeTag').textContent=nums.length<30?'LOW DATA · DIGIT DERIVED':'NUMBER-DERIVED SHARE';
  document.getElementById('fpNumberSizeTag').className='tag weak';
@@ -640,13 +648,13 @@ function renderFusionPatternLab(){
  document.getElementById('fpSize').textContent=sizes.length?sizeModel.pick:'WAIT';
  document.getElementById('fpSizeTag').textContent=sizes.length<20?'LOW DATA · SIZE PATTERN':'PATTERN RANK · NOT ODDS';
  document.getElementById('fpSizeTag').className='tag weak';
- document.getElementById('fpSizeInfo').textContent=sizes.length+' size records · matched '+sizeModel.order+'-step sequence '+(sizeModel.suffix||'—')+' · '+sizeModel.support+' historical matches · BIG '+(sizeModel.probs.BIG*100).toFixed(1)+'% / SMALL '+(sizeModel.probs.SMALL*100).toFixed(1)+'%.';
+ document.getElementById('fpSizeInfo').textContent=sizes.length+' size records · all-history model · '+sizeModel.ordersUsed+' sequence lengths used · strongest '+sizeModel.order+'-step match '+(sizeModel.suffix||'—')+' · '+sizeModel.support+' historical matches · BIG '+(sizeModel.probs.BIG*100).toFixed(1)+'% / SMALL '+(sizeModel.probs.SMALL*100).toFixed(1)+'%.';
  document.getElementById('fpFinal').textContent=(nums.length||sizes.length)?finalPick:'WAIT';
  document.getElementById('fpFinalTag').textContent=nums.length<20||sizes.length<20?'LOW SAMPLE · FUSION':'COMBINED RANK · NOT GUARANTEED';
  document.getElementById('fpFinalTag').className='tag weak';
  const agreement=nums.length&&sizes.length?(numberSizePick===sizeModel.pick?'Both pattern tracks agree.':'Number-derived and direct size patterns differ.'):'One pattern track is missing; fusion is provisional.';
  document.getElementById('fpFinalInfo').textContent=agreement+' Combined share: BIG '+(fusion.BIG*100).toFixed(1)+'% / SMALL '+(fusion.SMALL*100).toFixed(1)+'%.';
- document.getElementById('fpMatches').innerHTML='<span class="chip">NUMBER: '+(numberModel.order?numberModel.order+'-step match × '+numberModel.support:'no repeated suffix')+'</span><span class="chip">SIZE: '+(sizeModel.order?sizeModel.order+'-step match × '+sizeModel.support:'no repeated suffix')+'</span><span class="chip">Number-derived size: '+(nums.length?numberSizePick:'unavailable')+'</span><span class="chip">Direct size pattern: '+(sizes.length?sizeModel.pick:'unavailable')+'</span>';
+ document.getElementById('fpMatches').innerHTML='<span class="chip">NUMBER: '+numberModel.historyCount+' records · '+numberModel.ordersUsed+' pattern lengths+'</span><span class="chip">SIZE: '+sizeModel.historyCount+' records · '+sizeModel.ordersUsed+' pattern lengths+'</span><span class="chip">Number-derived size: '+(nums.length?numberSizePick:'unavailable')+'</span><span class="chip">Direct size pattern: '+(sizes.length?sizeModel.pick:'unavailable')+'</span>';
  document.getElementById('fpBreakdown').textContent='Number-derived BIG/SMALL = '+(digitSize.BIG*100).toFixed(1)+'% / '+(digitSize.SMALL*100).toFixed(1)+'% · Direct size-pattern share = '+(sizeModel.probs.BIG*100).toFixed(1)+'% / '+(sizeModel.probs.SMALL*100).toFixed(1)+'% · Fusion = 50% number model + 50% size pattern. A tie means no clear top rank.';
 }
 
