@@ -4,7 +4,7 @@ plugins {
 }
 android {
     namespace 'com.deadtimer.wingoreader'
-    compileSdk 35
+    compileSdk 34
     defaultConfig {
         applicationId 'com.deadtimer.wingoreader'
         minSdk 23
