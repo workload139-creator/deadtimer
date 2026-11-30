@@ -130,11 +130,20 @@ function trend(arr,keys){
   }
   const accuracy=tested?Math.round(correct/tested*100):null;
   const sample=chronological.length;
+  const baseline=100/keys.length;
   const enough=sample>=50&&tested>=20;
-  const pick=sample<10?"WAIT":lead;
-  const confidence=!enough?"INSUFFICIENT DATA":(gap<0.04?"NO CLEAR EDGE":(accuracy!==null&&accuracy>=(100/keys.length+8)?"BACKTEST EDGE — UNVERIFIED":"NO PROVEN EDGE"));
+  const validated=enough&&accuracy!==null&&accuracy>=baseline+5;
+  // Start showing a clearly-labelled tentative trend after five clean records.
+  // Never label a trend as safe or guaranteed; weak evidence remains visible.
+  const pick=sample<5?"WAIT":lead;
+  let confidence;
+  if(sample<5) confidence="NEED 5 CLEAN RECORDS";
+  else if(!enough) confidence="EARLY TREND · LOW DATA";
+  else if(gap<0.04) confidence="NO CLEAR EDGE";
+  else if(validated) confidence="BACKTEST EDGE · UNVERIFIED";
+  else confidence="NO PROVEN EDGE";
   const pct=keys.map(k=>k+" "+(probs[k]*100).toFixed(1)+"%").join(" / ");
-  const detail="Clean unique records: "+sample+" · "+pct+". Walk-forward: "+(accuracy===null?"not enough tests":accuracy+"% ("+correct+"/"+tested+")")+" · baseline "+(baseline*100).toFixed(1)+"%. "+(validated?"Past test beat baseline; not a future guarantee.":"Model ne baseline ko reliably beat nahi kiya; guess dikhana misleading hoga.");
+  const detail="Clean unique records: "+sample+" · "+pct+". Walk-forward: "+(accuracy===null?"not enough tests":accuracy+"% ("+correct+"/"+tested+")")+" · baseline "+baseline.toFixed(1)+"%. "+(validated?"Past test beat baseline; future result is still uncertain.":"Trend is only a statistical estimate; no reliable advantage is proven.");
   return{pick,tag:confidence,detail,weak:true};
 }
 function setTrend(prefix,x){document.getElementById(prefix==='size'?'nextSize':'nextColor').textContent=x.pick;let tag=document.getElementById(prefix+'Tag');tag.textContent=x.tag;tag.className='tag'+(x.weak?' weak':'');document.getElementById(prefix+'Detail').textContent=x.detail}
