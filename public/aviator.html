@@ -26,7 +26,7 @@
 </section>
 <section class="card"><h2>Pattern lab · Past sequence match</h2><div class="stat"><span class="muted">LATEST SEQUENCE</span><strong id="sequence">—</strong><span class="small" id="sequenceSub">Need more rounds</span></div><div id="patterns" style="display:grid;gap:9px;margin-top:10px"><div class="notice">At least 5 results add karein.</div></div><p class="small">Pattern match ka matlab: pehle bhi aisa sequence aaya tha aur uske baad ka multiplier kya tha. Historical examples chhote sample ya randomness ki wajah se misleading ho sakte hain.</p></section>
 <section class="card"><h2>Recent actual rounds</h2><div id="history" class="history"><div>No results entered.</div></div><p class="small">History is saved only in this browser's local storage. Browser data clear karne par records mit sakte hain.</p></section>
-<section class="card"><h2>Important limitation</h2><div class="notice">Aviator crash outcomes ko past multipliers se reliably know karna possible nahi hai. Ye tool sirf history organize karta hai, repeated sequences ko describe karta hai aur statistics dikhata hai. Ye live game ko read nahi karta, next crash predict nahi karta aur betting signal nahi deta.</div></section>
+<section class="card"><h2>Important limitation</h2><div class="notice">Screen OCR ko aap manually START karke DhaniWin wali screen share kar sakte hain. Supported desktop browser par ye visible multiplier text ko read karke local history aur statistics update karta hai. OCR galat value bhi pakad sakta hai—Recent actual rounds mein verify/correct karein. Mobile browser screen capture support na kare to Android companion ki zaroorat hogi. Koi bhi past data next crash ko reliably predict nahi karta; estimate betting signal nahi hai.</div></section>
 <div class="footer small"><a href="/wingo-panel.html">← Back to WinGo Panel</a> · Separate Aviator page</div>
 </main>
 <script>
@@ -96,7 +96,8 @@ function render(){
  $('baseHigh').textContent=base.length?(hi/base.length*100).toFixed(1)+'%':'—';
  $('baseExplain').textContent=base.length+' recent rounds: '+lo+' below 2.00x and '+hi+' at/above 2.00x. Descriptive historical frequency only.';
  const seq=vals.slice(0,6).reverse();$('sequence').textContent=seq.length?seq.map(fmt).join(' → '):'—';$('sequenceSub').textContent=n+' entered unique rounds · latest first';
- renderPatterns(vals);\n renderAviatorEstimate(vals);
+ renderPatterns(vals);
+ renderAviatorEstimate(vals);
  $('history').innerHTML=records.slice(0,30).map(x=>'<div><b class="'+(x.value<2?'high':'low')+'">'+fmt(x.value)+'</b><span>'+new Date(x.at).toLocaleString('en-IN')+'</span></div>').join('')||'<div>No results entered.</div>';
 }
 function renderPatterns(vals){
