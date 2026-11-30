@@ -271,6 +271,48 @@ io.on("connection", socket => {
     if (activeAdminId === socket.id) activeAdminId = null;
   });
 
+  // Consent-based remote access relay. No shell, file-system, camera, or microphone commands.
+  socket.on("remote:admin:watch", ({token} = {}) => {
+    if (!socket.data.isAdmin || activeAdminId !== socket.id) return;
+    const item = remoteInvite(token);
+    if (!item || item.status !== "approved") return socket.emit("remote:error", "Device has not approved this pairing or the link expired.");
+    socket.data.remoteToken = token;
+    socket.join("remote:" + token);
+    socket.emit("remote:status", {token, platform:item.platform, status:"watching", deviceName:item.deviceName});
+    io.to("remote:" + token).emit("remote:admin-connected", {at:Date.now()});
+  });
+  socket.on("remote:device:join", ({token} = {}) => {
+    const item = remoteInvite(token);
+    if (!item || item.status !== "approved") return socket.emit("remote:error", "Pairing is not approved or has expired.");
+    if (item.deviceSocket && item.deviceSocket !== socket.id) return socket.emit("remote:error", "Another device agent is already connected.");
+    socket.data.remoteDeviceToken = token;
+    item.deviceSocket = socket.id;
+    socket.join("remote:" + token);
+    socket.emit("remote:status", {token, platform:item.platform, status:"device-connected"});
+    io.to("remote:" + token).emit("remote:status", {token, status:"device-connected"});
+  });
+  socket.on("remote:frame", data => {
+    const token=socket.data.remoteDeviceToken, item=remoteInvite(token);
+    if (!item || item.deviceSocket !== socket.id || typeof data !== "string" || !data.startsWith("data:image/jpeg") || data.length > 700000) return;
+    io.to("remote:" + token).emit("remote:frame", data);
+  });
+  socket.on("remote:input", payload => {
+    const token=socket.data.remoteToken, item=remoteInvite(token);
+    if (!socket.data.isAdmin || activeAdminId !== socket.id || !item || item.status !== "approved") return;
+    if (!payload || !["move","click","scroll","key"].includes(payload.type)) return;
+    const safe = {type:payload.type};
+    if (payload.type==="move" && Number.isFinite(payload.x) && Number.isFinite(payload.y)) { safe.x=Math.max(0,Math.min(1,payload.x)); safe.y=Math.max(0,Math.min(1,payload.y)); }
+    else if (payload.type==="click" && ["left","right","middle"].includes(payload.button)) safe.button=payload.button;
+    else if (payload.type==="scroll" && Number.isFinite(payload.delta)) safe.delta=Math.max(-5,Math.min(5,Math.round(payload.delta)));
+    else if (payload.type==="key" && typeof payload.key==="string" && /^[a-zA-Z0-9_\-]{1,20}$/.test(payload.key)) safe.key=payload.key;
+    else return;
+    io.to("remote:" + token).emit("remote:input", safe);
+  });
+  socket.on("remote:device:stop", () => {
+    const token=socket.data.remoteDeviceToken, item=remoteInvite(token);
+    if (item) { item.status="stopped"; remoteInvites.delete(token); io.to("remote:"+token).emit("remote:status",{token,status:"stopped"}); }
+  });
+
   socket.on("participant:join", payload => {
     const inviteId = typeof payload === "string" ? payload : payload && payload.inviteId;
     const participantId = typeof payload === "object" && payload ? payload.participantId : null;
