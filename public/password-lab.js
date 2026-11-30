@@ -59,7 +59,7 @@ $("runGuessAudit").onclick=()=>{
  const flags=[];
  if(/^(.)\\1+$/.test(p))flags.push("same character repeated");
  if(/1234|12345|123456|0000|1111|abcd|qwerty|asdf/i.test(p))flags.push("common sequence / keyboard pattern");
- if(/(19|20)\\d{2}/.test(p))flags.push("year-like number");
+ if(/(19|20)\d{2}/.test(p))flags.push("year-like number");
  if(/(password|admin|welcome|india|freefire|cricket|football)/i.test(p))flags.push("common word");
  if(/^[a-z]+[0-9]{1,4}$/i.test(p))flags.push("word followed by a short number");
  const out=document.createElement("div");
