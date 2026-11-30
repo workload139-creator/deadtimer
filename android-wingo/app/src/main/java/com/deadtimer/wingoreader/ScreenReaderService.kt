@@ -88,7 +88,7 @@ class ScreenReaderService : Service() {
             if (bitmap == null) { busy = false; return@setOnImageAvailableListener }
             recognizer.process(InputImage.fromBitmap(bitmap, 0))
                 .addOnSuccessListener { result ->
-                    parseResult(result.text)?.let { sendResult(it) }
+                    parseResult(result.text)?.let { sendResult(it) }\n                    parseLiveTimer(result.text)?.let { sendLiveTimer(it) }
                 }
                 .addOnCompleteListener { bitmap.recycle(); busy = false }
         }, handler)
@@ -112,6 +112,44 @@ class ScreenReaderService : Service() {
 
     /* Expected visible history row: period id followed by one result digit.
        We infer standard WinGo colour/size mapping only after finding a clear row. */
+    /* Read only a visible timer when the OCR also sees its interval label.
+       This avoids guessing whether a countdown belongs to 30s, 1m, 3m or 5m. */
+    private fun parseLiveTimer(text: String): JSONObject? {
+        val upper = text.uppercase()
+        val timer = when {
+            Regex("\\b30\\s*(S|SEC|SECS|SECOND|SECONDS)\\b").containsMatchIn(upper) -> "30S"
+            Regex("\\b1\\s*(M|MIN|MINS|MINUTE|MINUTES)\\b").containsMatchIn(upper) -> "1M"
+            Regex("\\b3\\s*(M|MIN|MINS|MINUTE|MINUTES)\\b").containsMatchIn(upper) -> "3M"
+            Regex("\\b5\\s*(M|MIN|MINS|MINUTE|MINUTES)\\b").containsMatchIn(upper) -> "5M"
+            else -> return null
+        }
+        val match = Regex("\\b([0-5]?\\d):([0-5]\\d)\\b").find(text) ?: return null
+        val minutes = match.groupValues[1].toIntOrNull() ?: return null
+        val seconds = match.groupValues[2].toIntOrNull() ?: return null
+        val remaining = minutes * 60 + seconds
+        val max = when (timer) { "30S" -> 30; "1M" -> 60; "3M" -> 180; else -> 300 }
+        if (remaining > max) return null
+        val periodMatch = Regex("\\b\\d{8,20}\\b").find(text)
+        return JSONObject().put("timer", timer).put("secondsRemaining", remaining)
+            .put("period", periodMatch?.value ?: "")
+            .put("capturedAt", System.currentTimeMillis())
+    }
+
+    private fun sendLiveTimer(snapshot: JSONObject) {
+        worker.execute {
+            try {
+                val conn = (URL("https://deadtimer.onrender.com/api/wingo/live").openConnection() as HttpURLConnection)
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 5000; conn.readTimeout = 5000
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("x-wingo-key", key)
+                conn.outputStream.use { it.write(snapshot.toString().toByteArray(Charsets.UTF_8)) }
+                conn.inputStream.close(); conn.disconnect()
+            } catch (_: Exception) { /* A later OCR frame retries the live sync. */ }
+        }
+    }
+
     private fun parseResult(text: String): JSONObject? {
         val lines = text.lines()
         val pattern = Pattern.compile("(\\d{8,20})\\D{0,10}([0-9])")
