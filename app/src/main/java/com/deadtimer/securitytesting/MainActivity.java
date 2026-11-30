@@ -120,6 +120,10 @@ public class MainActivity extends Activity {
         root.addView(status);
         root.addView(toggleButton);
         root.addView(locationButton);
+        Button remoteButton = new Button(this);
+        remoteButton.setText("DEADTIMER REMOTE ACCESS");
+        remoteButton.setOnClickListener(v -> startActivity(new Intent(this, RemoteAccessActivity.class)));
+        root.addView(remoteButton);
         setContentView(root);
         syncButton();
     }
