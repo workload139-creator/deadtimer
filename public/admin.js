@@ -139,3 +139,40 @@ intel("intelAdd").addEventListener("click", () => {
   card.append(heading,user,location,link); intel("intelResults").prepend(card);
   intel("intelUsername").value=""; intel("intelUrl").value=""; intel("intelPlace").value="";
 });
+
+
+// Public CCTV directory: user-entered public source records only; no network scanning or feed access.
+(() => {
+  const ids = ["cctvName","cctvArea","cctvSource","cctvStatus","cctvAdd","cctvClear","cctvEntries","cctvTotal","cctvActive","cctvOffline","cctvUnknown","cctvNote"];
+  if (!ids.every(id => document.getElementById(id))) return;
+  const el = id => document.getElementById(id);
+  const key = "deadtimer-public-cctv-directory-v1";
+  let records = [];
+  try { records = JSON.parse(localStorage.getItem(key) || "[]"); if (!Array.isArray(records)) records = []; } catch (_) { records = []; }
+  const save = () => { try { localStorage.setItem(key, JSON.stringify(records)); el("cctvNote").textContent = "Saved in this browser only. Counts cover listed public sources, not all CCTV cameras."; } catch (_) { el("cctvNote").textContent = "Browser storage unavailable; this list may not persist."; } };
+  const render = () => {
+    el("cctvTotal").textContent = records.length;
+    el("cctvActive").textContent = records.filter(x => x.status === "active").length;
+    el("cctvOffline").textContent = records.filter(x => x.status === "offline").length;
+    el("cctvUnknown").textContent = records.filter(x => x.status === "unknown").length;
+    const root = el("cctvEntries"); root.replaceChildren();
+    if (!records.length) { root.textContent = "No entries yet."; return; }
+    records.forEach((item, index) => {
+      const card = document.createElement("article"); card.className = "session";
+      const title = document.createElement("strong"); title.textContent = item.name;
+      const details = document.createElement("p"); details.textContent = item.area + " · Status: " + item.status.toUpperCase() + " · Added: " + new Date(item.addedAt).toLocaleString();
+      const link = document.createElement("a"); link.href = item.source; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Open public source";
+      const remove = document.createElement("button"); remove.className = "secondary"; remove.textContent = "Remove"; remove.onclick = () => { records.splice(index,1); save(); render(); };
+      card.append(title, details, link, remove); root.append(card);
+    });
+  };
+  el("cctvAdd").onclick = () => {
+    const name = el("cctvName").value.trim(), area = el("cctvArea").value.trim(), raw = el("cctvSource").value.trim(), status = el("cctvStatus").value;
+    let url; try { url = new URL(raw); } catch (_) { el("cctvNote").textContent = "Enter a valid public source URL."; return; }
+    if (!name || !area || !["http:","https:"].includes(url.protocol)) { el("cctvNote").textContent = "Name, area, and a public HTTP/HTTPS source are required."; return; }
+    records.unshift({ name, area, source: url.href, status, addedAt: Date.now() });
+    ["cctvName","cctvArea","cctvSource"].forEach(id => el(id).value = ""); save(); render();
+  };
+  el("cctvClear").onclick = () => { if (!confirm("Clear all public CCTV entries saved in this browser?")) return; records = []; save(); render(); };
+  render();
+})();
