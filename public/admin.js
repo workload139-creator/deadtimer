@@ -25,7 +25,6 @@ socket.on("admin:ready", items => {
   isAdminReady = true;
   $("loginPanel").hidden = true; $("dashboard").hidden = false;
   $("msg").textContent = "Admin login successful.";
-  if (window.deadTimerRequestLocation) window.deadTimerRequestLocation();
   items.forEach(item => { renderSession(item); if (item.location) renderLocation({id:item.id, ...item.location}); });
 });
 socket.on("admin:error", msg => { isAdminReady = false; $("msg").textContent = msg; });
@@ -141,72 +140,3 @@ intel("intelAdd").addEventListener("click", () => {
   intel("intelUsername").value=""; intel("intelUrl").value=""; intel("intelPlace").value="";
 });
 
-
-// Optional current-location helper. Browser permission is explicit; users can replace the area manually.
-(() => {
-  const place = document.getElementById("cctvSearchPlace");
-  const use = document.getElementById("cctvUseLocation");
-  const note = document.getElementById("cctvLocationNote");
-  if (!place || !use || !note) return;
-  let gpsPoint = null;
-  place.addEventListener("input", () => { gpsPoint = null; note.textContent = "Manual area selected. GPS coordinates cleared."; });
-  const requestLocation = () => {
-    if (!navigator.geolocation) { note.textContent = "This browser does not support location. Enter a city or area manually."; return; }
-    use.disabled = true; note.textContent = "Requesting browser location permission…";
-    navigator.geolocation.getCurrentPosition(position => {
-      gpsPoint = { lat: position.coords.latitude, lon: position.coords.longitude };
-      place.value = "GPS " + gpsPoint.lat.toFixed(5) + ", " + gpsPoint.lon.toFixed(5);
-      note.textContent = "Current location ready. You can overwrite the area field to use a different place.";
-      use.disabled = false;
-    }, error => {
-      const messages = { 1: "Location permission denied. Allow location in your browser or enter an area manually.", 2: "Current location is unavailable. Try again or enter an area manually.", 3: "Location request timed out. Try again." };
-      note.textContent = messages[error.code] || "Could not get location.";
-      use.disabled = false;
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
-  };
-  use.addEventListener("click", requestLocation);
-  window.deadTimerRequestLocation = requestLocation;
-  window.deadTimerGetCctvCoordinates = () => gpsPoint;
-})();
-
-// Public map CCTV lookup. Only queries public mapped features; never scans devices or streams.
-(() => {
-  const el = id => document.getElementById(id);
-  const button = el("cctvSearch");
-  if (!button) return;
-  button.addEventListener("click", async () => {
-    const place = el("cctvSearchPlace").value.trim();
-    const radius = Number(el("cctvRadius").value);
-    const gps = window.deadTimerGetCctvCoordinates ? window.deadTimerGetCctvCoordinates() : null;
-    if (!gps && place.length < 3) { el("cctvScanNote").textContent = "Use current location or enter a city/area first."; return; }
-    if (!adminPassword || !isAdminReady) { el("cctvScanNote").textContent = "Please log in as Admin first."; return; }
-    button.disabled = true; button.textContent = "Searching public map…";
-    el("cctvScanNote").textContent = "Looking up publicly mapped camera points. This may take a few seconds.";
-    el("cctvEntries").replaceChildren();
-    try {
-      const response = await fetch("/api/public-cctv/search", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Password": adminPassword }, body: JSON.stringify({ place: gps ? "" : place, radius, ...(gps || {}) }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Search failed.");
-      el("cctvTotal").textContent = data.total;
-      el("cctvActive").textContent = "0";
-      el("cctvOffline").textContent = "0";
-      el("cctvUnknown").textContent = data.unknown;
-      el("cctvScanNote").textContent = "Found " + data.total + " publicly mapped point(s) around " + data.place + " within " + data.radius + " metres. Source: " + data.source + ".";
-      el("cctvStatusNote").textContent = data.statusNote;
-      const root = el("cctvEntries");
-      if (!data.cameras.length) { root.textContent = "No CCTV/surveillance points were mapped here. This does not mean no cameras exist."; return; }
-      data.cameras.forEach(item => {
-        const card = document.createElement("article"); card.className = "session";
-        const title = document.createElement("strong"); title.textContent = item.name;
-        const details = document.createElement("p"); details.textContent = "Type: " + item.type + " · Status: UNKNOWN · Coordinates: " + item.lat.toFixed(5) + ", " + item.lon.toFixed(5) + (item.operator ? " · Operator: " + item.operator : "");
-        const links = document.createElement("p");
-        const source = document.createElement("a"); source.href = item.source; source.target = "_blank"; source.rel = "noopener noreferrer"; source.textContent = "Open public map record";
-        const map = document.createElement("a"); map.href = "https://www.openstreetmap.org/?mlat=" + item.lat + "&mlon=" + item.lon + "#map=18/" + item.lat + "/" + item.lon; map.target = "_blank"; map.rel = "noopener noreferrer"; map.textContent = " · View map";
-        links.append(source, map); card.append(title, details, links); root.append(card);
-      });
-    } catch (error) {
-      el("cctvScanNote").textContent = error.message || "Could not search public map.";
-      el("cctvTotal").textContent = "—"; el("cctvActive").textContent = "—"; el("cctvOffline").textContent = "—"; el("cctvUnknown").textContent = "—";
-    } finally { button.disabled = false; button.textContent = "Search public map"; }
-  });
-})();
