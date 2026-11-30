@@ -49,6 +49,26 @@ app.get("/api/wingo/results", (req,res) => {
   res.set("Cache-Control","no-store");
   res.json({ results:channel ? channel.results : [], updatedAt:channel ? channel.updatedAt : null });
 });
+// Latest OCR-read live countdown, isolated by pairing key and game interval.
+const wingoLiveTimers = new Map();
+const VALID_WINGO_TIMERS = new Set(["30S","1M","3M","5M"]);
+app.post("/api/wingo/live", (req,res) => {
+  const key=req.get("x-wingo-key");
+  if(!validWingoKey(key)) return res.status(401).json({error:"Invalid pairing key."});
+  const {timer,secondsRemaining,period,capturedAt}=req.body||{};
+  if(!VALID_WINGO_TIMERS.has(timer)||!Number.isInteger(secondsRemaining)||secondsRemaining<0||secondsRemaining>3600)
+    return res.status(400).json({error:"A valid timer reading is required."});
+  const channels=wingoLiveTimers.get(key)||{};
+  channels[timer]={timer,secondsRemaining,period:typeof period==="string"?period.slice(0,40):"",capturedAt:Number.isFinite(capturedAt)?capturedAt:Date.now()};
+  wingoLiveTimers.set(key,channels);
+  res.set("Cache-Control","no-store");res.json({ok:true,accepted:true});
+});
+app.get("/api/wingo/live",(req,res)=>{
+  const key=String(req.query.key||"");const timer=String(req.query.timer||"");
+  if(!validWingoKey(key)) return res.status(400).json({error:"Invalid pairing key."});
+  const snapshot=wingoLiveTimers.get(key)?.[timer]||null;
+  res.set("Cache-Control","no-store");res.json({snapshot});
+});
 app.delete("/api/wingo/results", (req,res) => {
   const key = req.get("x-wingo-key");
   if (!validWingoKey(key)) return res.status(401).json({ error:"Invalid pairing key." });
