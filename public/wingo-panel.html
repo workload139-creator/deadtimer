@@ -2,8 +2,29 @@
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d18"><title>DeadTimer · WinGo Trend Panel</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080d18;color:#eef4ff;font:15px system-ui;padding:16px;background-image:radial-gradient(ellipse at top,#1c3150,transparent 55%)}main{max-width:650px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 18px}.muted{color:#9caec8;font-size:12px}.brand{color:#55e4d4;font-size:11px;letter-spacing:2px}.title{font-size:25px;font-weight:850}.card{background:#111c2e;border:1px solid #293d59;border-radius:17px;padding:15px;margin:12px 0;box-shadow:0 12px 30px #0004}h2{font-size:16px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid.two{grid-template-columns:repeat(2,1fr)}button{border:1px solid #344966;background:#1b2b43;color:white;padding:12px 8px;border-radius:11px;font-weight:750;font-size:14px}button:active{transform:scale(.98)}.r{background:#4a2032;border-color:#a94b67}.g{background:#123d35;border-color:#2c8b70}.v{background:#30234e;border-color:#765bb4}.b{background:#49351e;border-color:#a77b3e}.s{background:#1c3452;border-color:#4b78a8}.row{display:flex;gap:8px;margin-top:9px}.row button{flex:1}.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat{background:#091423;border:1px solid #293d59;border-radius:12px;padding:12px}.stat strong{display:block;font-size:20px;margin-top:4px}.bar{height:8px;background:#283a52;border-radius:10px;overflow:hidden;margin:5px 0 11px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#4de1d2,#829cff)}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:#091423;border:1px solid #2a3c55;border-radius:8px;padding:7px 9px;font-size:11px}.notice{background:#0b1728;border:1px solid #3b506d;border-radius:11px;padding:11px;font-size:12px;line-height:1.5;color:#c5d4e8}.pick{background:#091423;border:1px solid #314762;border-radius:12px;padding:12px}.pick strong{display:block;font-size:21px;margin:5px 0}.tag{display:inline-block;padding:5px 8px;border-radius:7px;background:#173b3a;color:#77f0d7;font-size:11px;font-weight:800}.weak{background:#3b3020;color:#ffd38a}a{color:#55e4d4}.small{font-size:11px;color:#9caec8;line-height:1.5}
+/* Theme presets */
+.themebar{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}
+.themebar button{font-size:11px;padding:8px 10px}
+body[data-theme="purple"]{background:#100a1c;color:#f3eaff;background-image:radial-gradient(ellipse at top,#42235f,transparent 58%)}
+body[data-theme="purple"] .card{background:#1c1230;border-color:#51356d}
+body[data-theme="purple"] .pick,body[data-theme="purple"] .stat,body[data-theme="purple"] .chip{background:#120d20;border-color:#49315f}
+body[data-theme="purple"] button{background:#38204f;border-color:#76509a}
+body[data-theme="purple"] .brand,body[data-theme="purple"] a{color:#d6a8ff}
+body[data-theme="green"]{background:#061510;color:#e5fff1;background-image:radial-gradient(ellipse at top,#164b37,transparent 58%)}
+body[data-theme="green"] .card{background:#0d241b;border-color:#286147}
+body[data-theme="green"] .pick,body[data-theme="green"] .stat,body[data-theme="green"] .chip{background:#071a12;border-color:#24533d}
+body[data-theme="green"] button{background:#16432e;border-color:#3b8c62}
+body[data-theme="green"] .brand,body[data-theme="green"] a{color:#70f0ac}
+body[data-theme="light"]{background:#eef3fa;color:#172337;background-image:radial-gradient(ellipse at top,#d6e6ff,transparent 60%)}
+body[data-theme="light"] .card{background:#fff;border-color:#cbd7e6;box-shadow:0 8px 22px #20334a12}
+body[data-theme="light"] .pick,body[data-theme="light"] .stat,body[data-theme="light"] .chip{background:#f4f7fb;border-color:#d4deeb}
+body[data-theme="light"] button{background:#e5edf7;color:#172337;border-color:#bdcde0}
+body[data-theme="light"] .muted,body[data-theme="light"] .small{color:#53657c}
+body[data-theme="light"] .notice{background:#edf3fb;color:#34465e;border-color:#cbd8e8}
+body[data-theme="light"] .brand,body[data-theme="light"] a{color:#087f8c}
 </style></head><body><main>
-<header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">WinGo 30S Trend Panel</div><div class="muted">Actual result history · Next-round trend estimate</div></div><div class="muted">v1.5</div></header>
+<header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">WinGo 30S Trend Panel</div><div class="muted">Actual result history · Next-round trend estimate</div></div><div class="muted">v2.1</div></header>
+<div class="themebar" aria-label="Choose theme"><button onclick="setTheme('neon')">NEON</button><button onclick="setTheme('purple')">PURPLE</button><button onclick="setTheme('green')">CYBER GREEN</button><button onclick="setTheme('light')">LIGHT</button></div>
 <section class="card"><h2>DHANIWIN · LIVE TIMER SYNC</h2><div class="chips" id="timerTabs"><button onclick="selectTimer('30S')">30 SEC</button><button onclick="selectTimer('1M')">1 MIN</button><button onclick="selectTimer('3M')">3 MIN</button><button onclick="selectTimer('5M')">5 MIN</button></div><div class="pick" style="margin-top:12px;text-align:center"><span class="muted" id="liveTimerName">30 SECOND TIMER</span><strong id="liveCountdown" style="font-size:48px;font-variant-numeric:tabular-nums">--:--</strong><span class="tag weak" id="liveState">WAITING FOR LIVE SCREEN</span><p class="small" id="livePeriod">DhaniWin screen par selected WinGo timer visible rakhein.</p></div><p class="small">Timer device ki local clock se automatically chalta hai; live video ya screen sharing ki zaroorat nahi. Round boundary countdown hai, DhaniWin server se confirmed timer nahi.</p></section><section class="card"><h2>Latest result add karein</h2><div class="grid"><button class="r" onclick="addColor('RED')">RED</button><button class="g" onclick="addColor('GREEN')">GREEN</button><button class="v" onclick="addColor('VIOLET')">VIOLET</button></div><div class="grid two" style="margin-top:9px"><button class="b" onclick="addSize('BIG')">BIG</button><button class="s" onclick="addSize('SMALL')">SMALL</button></div><div class="row"><button onclick="undo()">UNDO LAST</button><button onclick="clearHistory()">CLEAR ALL</button></div><p class="small">DhaniWin par jo actual colour aur size dikhe, unhe yahan enter karein. Latest values upar alag dikhengi.</p></section>
 <section class="card"><h2>AUTO RESULT SOURCE · SERVER SYNC</h2>
 <div class="stats"><div class="pick"><span class="muted">SOURCE STATUS</span><strong id="sourceStatus">CHECKING…</strong><span class="small" id="sourceTime">30S history feed checking.</span></div><div class="pick"><span class="muted">LATEST SOURCE PERIOD</span><strong id="sourcePeriod">—</strong><span class="small" id="sourceLatest">No source result received.</span></div></div>
@@ -18,6 +39,17 @@
 <section class="card"><h2>AA CHUKE RESULTS · Recent history (time order)</h2><div class="chips" id="history"><span class="small">Abhi records nahi hain.</span></div><p class="small">Data isi device ke browser local storage mein rahega. Browser data clear karne par history mit sakti hai.</p></section>
 <section class="card"><a href="https://dhaniwin.org/WinGo/WinGo_30S" target="_blank" rel="noopener">DhaniWin WinGo 30S open karein ↗</a></section>
 </main><script>
+function setTheme(name){
+ const allowed=['neon','purple','green','light'];
+ const theme=allowed.includes(name)?name:'neon';
+ document.body.dataset.theme=theme;
+ localStorage.setItem('deadtimer_wingo_theme_v1',theme);
+ document.querySelectorAll('.themebar button').forEach(b=>{
+  const active=b.getAttribute('onclick')===("setTheme('"+theme+"')");
+  b.style.outline=active?'2px solid #55e4d4':'none';
+ });
+}
+setTheme(localStorage.getItem('deadtimer_wingo_theme_v1')||'neon');
 const KEY='deadtimer_wingo30_v1';let data;try{data=JSON.parse(localStorage.getItem(KEY)||'{"colors":[],"sizes":[]}')}catch(e){data={colors:[],sizes:[]}};data.colors=Array.isArray(data.colors)?data.colors:[];data.sizes=Array.isArray(data.sizes)?data.sizes:[];
 function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 const PAIR_KEY_STORE='deadtimer_wingo_pair_key_v1';
@@ -75,7 +107,8 @@ function modelDistribution(history,keys){
   const scores=Object.fromEntries(keys.map(k=>[k,0]));
   if(!n)return Object.fromEntries(keys.map(k=>[k,1/keys.length]));
   // Recency-weighted base rate with smoothing.
-  history.forEach((x,i)=>{if(scores[x.v]!==undefined)scores[x.v]+=Math.pow(0.965,i)});
+  // history is oldest -> newest: newest records must receive the highest weight.
+  history.forEach((x,i)=>{if(scores[x.v]!==undefined)scores[x.v]+=Math.pow(0.965,n-1-i)});
   const baseTotal=keys.reduce((a,k)=>a+scores[k],0);
   const base=Object.fromEntries(keys.map(k=>[k,(scores[k]+1.5)/(baseTotal+1.5*keys.length)]));
   // Back-off Markov model: use the most recent 1-3 observed outcomes only
@@ -90,7 +123,7 @@ function modelDistribution(history,keys){
     for(let i=order;i<seq.length;i++){
       if(seq.slice(i-order,i).join("|")===context && counts[seq[i]]!==undefined){counts[seq[i]]++;matches++;}
     }
-    if(matches>=3){
+    if(matches>=5){
       const weight=order===3?1.0:order===2?0.75:0.5;
       keys.forEach(k=>markov[k]+=weight*(counts[k]+1)/(matches+keys.length));
       markovWeight+=weight;
