@@ -122,9 +122,9 @@ app.post("/api/password-lab/guess-demo", (req, res) => {
   if (!candidate || candidate.length > 128) return res.status(400).json({ error: "Enter a test password up to 128 characters." });
   const index = serverGuessDictionary.findIndex(value => value.toLowerCase() === candidate.toLowerCase());
   const patterns = [];
-  if (/^(.)\\1+$/.test(candidate)) patterns.push("Repeated character");
+  if (/^(.)\1+$/.test(candidate)) patterns.push("Repeated character");
   if (/1234|12345|123456|0000|1111|abcd|qwerty|asdf/i.test(candidate)) patterns.push("Common sequence or keyboard pattern");
-  if (/(19|20)\\d{2}/.test(candidate)) patterns.push("Year-like number");
+  if (/(19|20)\d{2}/.test(candidate)) patterns.push("Year-like number");
   if (/(password|admin|welcome|india|freefire|cricket|football)/i.test(candidate)) patterns.push("Common word");
   if (/^[a-z]+[0-9]{1,4}$/i.test(candidate)) patterns.push("Word followed by a short number");
   // Do not log or persist candidate. This endpoint only checks the supplied test string against a local demo list.
