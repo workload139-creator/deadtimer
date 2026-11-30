@@ -1,20 +1,22 @@
 <!doctype html>
-<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d1b"><title>DeadTimer · Mobile Number Info</title><link rel="stylesheet" href="/style.css"><link rel="icon" type="image/svg+xml" href="/deadtimer-logo.svg"></head>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d1b"><title>DeadTimer · Mobile Number & IP Info</title><link rel="stylesheet" href="/style.css"><link rel="icon" type="image/svg+xml" href="/deadtimer-logo.svg"></head>
 <body class="cctv-body password-body"><main class="cctv-shell">
-<header class="cctv-top"><div class="cctv-brand"><img src="/deadtimer-logo.svg" alt="DeadTimer"><div><div class="cctv-kicker">DeadTimer · Admin tools</div><h1>MOBILE NUMBER INFO</h1></div></div><a class="btn" href="/admin">← Back to Admin</a></header>
-<section class="cctv-panel"><span class="pass-pill">NUMBER FORMAT CHECK · PRIVACY FIRST</span><h2>Mobile Number Analyzer</h2><p class="cctv-note">नंबर का country calling code और basic format जाँचें। यह टूल किसी व्यक्ति की GPS location, घर का पता, SIM tower या live tracking नहीं दिखाता। नंबर केवल आपके ब्राउज़र में process होता है।</p>
+<header class="cctv-top"><div class="cctv-brand"><img src="/deadtimer-logo.svg" alt="DeadTimer"><div><div class="cctv-kicker">DeadTimer · Admin tools</div><h1>MOBILE & IP INFO</h1></div></div><a class="btn" href="/admin">← Back to Admin</a></header>
+<section class="cctv-panel"><span class="pass-pill">NUMBER ANALYZER · PRIVACY FIRST</span><h2>Mobile Number Analyzer</h2><p class="cctv-note">नंबर का country calling code और basic format जाँचें। सिर्फ मोबाइल नंबर से किसी व्यक्ति की live location, IP address, MAC address, SIM tower या घर का पता निकालना संभव नहीं है। नंबर आपके ब्राउज़र में ही process होता है।</p>
 <label>Mobile number <input id="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="24" placeholder="+91 98765 43210"></label>
 <div class="actions"><button id="analyze">Analyze number</button><button id="clear" class="secondary">Clear</button></div>
 <div id="result" class="pass-advice" aria-live="polite">अपना नंबर डालकर Analyze दबाएँ।</div>
 </section>
-<section class="cctv-panel"><h2>क्या पता चल सकता है?</h2><ul class="pass-tips"><li>International calling code, जैसे +91 = India</li><li>Basic number length और input format</li><li>किसी नंबर पर call/message करने से पहले सावधानी की जानकारी</li></ul><p class="cctv-note">भारत में mobile number portability के कारण केवल नंबर prefix से current operator या telecom circle भरोसेमंद तरीके से पता नहीं चलता।</p></section>
-<section class="cctv-panel"><h2>अपनी Live Location साझा करें</h2><p class="cctv-note">यदि व्यक्ति खुद अपनी location साझा करना चाहता है, तो वह WhatsApp या Google Maps में Location Sharing चालू कर सकता है। Location केवल उसकी स्पष्ट अनुमति से साझा होनी चाहिए।</p><a class="btn" href="https://support.google.com/maps/answer/7326816" target="_blank" rel="noopener">Google Maps Location Sharing Help ↗</a></section>
+<section class="cctv-panel"><span class="pass-pill">OPTIONAL · YOUR OWN CONNECTION</span><h2>अपना Public IP जाँचें</h2><p class="cctv-note">यह बटन केवल इसी डिवाइस/इंटरनेट कनेक्शन का public IP दिखाता है। यह मोबाइल नंबर से किसी दूसरे व्यक्ति का IP नहीं निकालता। जाँच के लिए आपका IP अनुरोध ipify सेवा को भेजा जाएगा; DeadTimer इसे save नहीं करता।</p>
+<div class="actions"><button id="myIp">मेरे कनेक्शन का IP जाँचें</button></div>
+<div id="ipResult" class="pass-advice" aria-live="polite">आपकी अनुमति के बिना कोई IP lookup नहीं होगा।</div>
+</section>
+<section class="cctv-panel"><h2>क्या पता चल सकता है?</h2><ul class="pass-tips"><li>International calling code, जैसे +91 = India</li><li>Basic number length और input format</li><li>अपना public IPv4/IPv6 — केवल ऊपर बटन दबाकर</li><li>किसी दूसरे व्यक्ति का IP/location — केवल नंबर से नहीं</li><li>MAC address — सामान्य वेबसाइट/browser से उपलब्ध नहीं</li></ul><p class="cctv-note">भारत में Mobile Number Portability के कारण केवल prefix से current operator या telecom circle भरोसेमंद तरीके से पता नहीं चलता।</p></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 function analyze(){
- const raw=$('phone').value.trim();
- const compact=raw.replace(/[\\s().-]/g,'');
+ const raw=$('phone').value.trim(), compact=raw.replace(/[\\s().-]/g,'');
  if(!raw){$('result').textContent='पहले मोबाइल नंबर डालें।';return;}
  if(!/^\\+?[0-9]{7,15}$/.test(compact)){$('result').textContent='नंबर का format सही नहीं लग रहा। केवल digits और शुरुआत में + country code इस्तेमाल करें।';return;}
  let country='Country code identify नहीं हुआ';
@@ -29,9 +31,20 @@ function analyze(){
  const digits=compact.replace(/^\\+/,'');
  const india=country.startsWith('India');
  const validIndia=india && /^(\\+91)?[6-9][0-9]{9}$/.test(compact);
- $('result').innerHTML='<strong>Format result</strong><br>Country calling code: '+country+'<br>Digits entered: '+digits.length+'<br>Basic format: '+(validIndia?'India mobile format looks valid':(india?'India number length/prefix needs checking':'Number format looks syntactically possible'))+'<br><br><strong>Location:</strong> Not available from a phone number.<br><strong>Operator / SIM circle:</strong> Not reliably identifiable from prefix alone.<br><small>यह basic format check है, number ownership या active status verification नहीं।</small>';
+ $('result').innerHTML='<strong>Format result</strong><br>Country calling code: '+country+'<br>Digits entered: '+digits.length+'<br>Basic format: '+(validIndia?'India mobile format looks valid':(india?'India number length/prefix needs checking':'Number format looks syntactically possible'))+'<br><br><strong>Live location / IP / MAC:</strong> नंबर से उपलब्ध नहीं।<br><strong>Operator / SIM circle:</strong> Prefix से भरोसेमंद पहचान संभव नहीं।<br><small>यह ownership या active-SIM verification नहीं है।</small>';
 }
 $('analyze').addEventListener('click',analyze);
 $('clear').addEventListener('click',()=>{$('phone').value='';$('result').textContent='अपना नंबर डालकर Analyze दबाएँ।';});
 $('phone').addEventListener('keydown',e=>{if(e.key==='Enter')analyze();});
+$('myIp').addEventListener('click',async()=>{
+ const out=$('ipResult'); out.textContent='आपके कनेक्शन का IP जाँचा जा रहा है…';
+ try{
+  const r=await fetch('https://api64.ipify.org?format=json',{cache:'no-store'});
+  if(!r.ok) throw new Error('IP service unavailable');
+  const d=await r.json(); const ip=String(d.ip||'');
+  if(!/^[0-9a-fA-F:.]+$/.test(ip)) throw new Error('Invalid IP response');
+  const version=ip.includes(':')?'IPv6':'IPv4';
+  out.textContent='आपका public '+version+': '+ip+' — यह इसी इंटरनेट कनेक्शन का IP है। DeadTimer ने इसे save नहीं किया।';
+ }catch(e){out.textContent='अभी IP service उपलब्ध नहीं है। बाद में दोबारा कोशिश करें।';}
+});
 </script></body></html>
