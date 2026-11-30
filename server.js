@@ -101,6 +101,48 @@ app.post("/api/public-cctv/search", async (req, res) => {
     res.status(502).json({ error: message });
   } finally { clearTimeout(timeout); }
 });
+
+const serverGuessDictionary = [
+  "123456","123456789","12345678","12345","1234567","password","password1","password123","1234567890",
+  "qwerty","qwerty123","qwertyuiop","abc123","111111","000000","123123","654321","iloveyou",
+  "admin","admin123","administrator","root","letmein","welcome","monkey","dragon","master","login",
+  "passw0rd","p@ssword","p@ssw0rd","pass@123","india123","india@123","bharat123","iloveyou1",
+  "football","cricket","sunshine","princess","freedom","whatever","trustno1","hello123","test123",
+  "guest","changeme","secret","default","welcome123","computer","qazwsx","1q2w3e4r","zaq12wsx",
+  "asdfgh","asdf1234","zxcvbnm","qwe123","abc@123","Password@123","Admin@123","India@123",
+  "Freefire123","freefire@123","Summer2026","January2026"
+];
+let lastPasswordLabRequestAt = 0;
+app.post("/api/password-lab/guess-demo", (req, res) => {
+  const adminPassword = req.get("x-admin-password");
+  if (!ADMIN_PASSWORD || !safeEqual(adminPassword, ADMIN_PASSWORD)) return res.status(401).json({ error: "Admin authentication required." });
+  if (Date.now() - lastPasswordLabRequestAt < 1000) return res.status(429).json({ error: "Please wait before running another demo." });
+  lastPasswordLabRequestAt = Date.now();
+  const candidate = typeof req.body?.testPassword === "string" ? req.body.testPassword : "";
+  if (!candidate || candidate.length > 128) return res.status(400).json({ error: "Enter a test password up to 128 characters." });
+  const index = serverGuessDictionary.findIndex(value => value.toLowerCase() === candidate.toLowerCase());
+  const patterns = [];
+  if (/^(.)\\1+$/.test(candidate)) patterns.push("Repeated character");
+  if (/1234|12345|123456|0000|1111|abcd|qwerty|asdf/i.test(candidate)) patterns.push("Common sequence or keyboard pattern");
+  if (/(19|20)\\d{2}/.test(candidate)) patterns.push("Year-like number");
+  if (/(password|admin|welcome|india|freefire|cricket|football)/i.test(candidate)) patterns.push("Common word");
+  if (/^[a-z]+[0-9]{1,4}$/i.test(candidate)) patterns.push("Word followed by a short number");
+  // Do not log or persist candidate. This endpoint only checks the supplied test string against a local demo list.
+  res.set("Cache-Control", "no-store");
+  res.json({
+    ok: true,
+    mode: "server-side-offline-demo",
+    matched: index >= 0,
+    guessNumber: index >= 0 ? index + 1 : null,
+    guessesChecked: index >= 0 ? index + 1 : serverGuessDictionary.length,
+    dictionarySize: serverGuessDictionary.length,
+    patterns,
+    message: index >= 0 ? "Match found in the server's offline demo dictionary." : "No exact match in the small server demo dictionary.",
+    note: "Authorized offline test only. No third-party login attempts or external requests were made."
+  });
+});
+app.get("/password-server-lab.html", (_req, res) => res.sendFile(__dirname + "/public/password-server-lab.html"));
+
 app.get("/admin", (_req, res) => res.sendFile(__dirname + "/public/admin.html"));
 app.get("/share/:id", (_req, res) => res.sendFile(__dirname + "/public/share.html"));
 
