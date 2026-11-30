@@ -141,38 +141,43 @@ intel("intelAdd").addEventListener("click", () => {
 });
 
 
-// Public CCTV directory: user-entered public source records only; no network scanning or feed access.
+// Public map CCTV lookup. Only queries OpenStreetMap mapped features; never scans devices or streams.
 (() => {
-  const ids = ["cctvName","cctvArea","cctvSource","cctvStatus","cctvAdd","cctvClear","cctvEntries","cctvTotal","cctvActive","cctvOffline","cctvUnknown","cctvNote"];
-  if (!ids.every(id => document.getElementById(id))) return;
   const el = id => document.getElementById(id);
-  const key = "deadtimer-public-cctv-directory-v1";
-  let records = [];
-  try { records = JSON.parse(localStorage.getItem(key) || "[]"); if (!Array.isArray(records)) records = []; } catch (_) { records = []; }
-  const save = () => { try { localStorage.setItem(key, JSON.stringify(records)); el("cctvNote").textContent = "Saved in this browser only. Counts cover listed public sources, not all CCTV cameras."; } catch (_) { el("cctvNote").textContent = "Browser storage unavailable; this list may not persist."; } };
-  const render = () => {
-    el("cctvTotal").textContent = records.length;
-    el("cctvActive").textContent = records.filter(x => x.status === "active").length;
-    el("cctvOffline").textContent = records.filter(x => x.status === "offline").length;
-    el("cctvUnknown").textContent = records.filter(x => x.status === "unknown").length;
-    const root = el("cctvEntries"); root.replaceChildren();
-    if (!records.length) { root.textContent = "No entries yet."; return; }
-    records.forEach((item, index) => {
-      const card = document.createElement("article"); card.className = "session";
-      const title = document.createElement("strong"); title.textContent = item.name;
-      const details = document.createElement("p"); details.textContent = item.area + " · Status: " + item.status.toUpperCase() + " · Added: " + new Date(item.addedAt).toLocaleString();
-      const link = document.createElement("a"); link.href = item.source; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Open public source";
-      const remove = document.createElement("button"); remove.className = "secondary"; remove.textContent = "Remove"; remove.onclick = () => { records.splice(index,1); save(); render(); };
-      card.append(title, details, link, remove); root.append(card);
-    });
-  };
-  el("cctvAdd").onclick = () => {
-    const name = el("cctvName").value.trim(), area = el("cctvArea").value.trim(), raw = el("cctvSource").value.trim(), status = el("cctvStatus").value;
-    let url; try { url = new URL(raw); } catch (_) { el("cctvNote").textContent = "Enter a valid public source URL."; return; }
-    if (!name || !area || !["http:","https:"].includes(url.protocol)) { el("cctvNote").textContent = "Name, area, and a public HTTP/HTTPS source are required."; return; }
-    records.unshift({ name, area, source: url.href, status, addedAt: Date.now() });
-    ["cctvName","cctvArea","cctvSource"].forEach(id => el(id).value = ""); save(); render();
-  };
-  el("cctvClear").onclick = () => { if (!confirm("Clear all public CCTV entries saved in this browser?")) return; records = []; save(); render(); };
-  render();
+  const button = el("cctvSearch");
+  if (!button) return;
+  button.addEventListener("click", async () => {
+    const place = el("cctvSearchPlace").value.trim();
+    const radius = Number(el("cctvRadius").value);
+    if (place.length < 3) { el("cctvScanNote").textContent = "Enter a city or area name first."; return; }
+    if (!adminPassword || !isAdminReady) { el("cctvScanNote").textContent = "Please log in as Admin first."; return; }
+    button.disabled = true; button.textContent = "Searching public map…";
+    el("cctvScanNote").textContent = "Looking up publicly mapped camera points. This may take a few seconds.";
+    el("cctvEntries").replaceChildren();
+    try {
+      const response = await fetch("/api/public-cctv/search", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin-Password": adminPassword }, body: JSON.stringify({ place, radius }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Search failed.");
+      el("cctvTotal").textContent = data.total;
+      el("cctvActive").textContent = "0";
+      el("cctvOffline").textContent = "0";
+      el("cctvUnknown").textContent = data.unknown;
+      el("cctvScanNote").textContent = "Found " + data.total + " publicly mapped point(s) around " + data.place + " within " + data.radius + " metres. Source: " + data.source + ".";
+      el("cctvStatusNote").textContent = data.statusNote;
+      const root = el("cctvEntries");
+      if (!data.cameras.length) { root.textContent = "No CCTV/surveillance points were mapped in this area. This does not mean no cameras exist there."; return; }
+      data.cameras.forEach(item => {
+        const card = document.createElement("article"); card.className = "session";
+        const title = document.createElement("strong"); title.textContent = item.name;
+        const details = document.createElement("p"); details.textContent = "Type: " + item.type + " · Status: UNKNOWN · Coordinates: " + item.lat.toFixed(5) + ", " + item.lon.toFixed(5) + (item.operator ? " · Operator: " + item.operator : "");
+        const links = document.createElement("p");
+        const source = document.createElement("a"); source.href = item.source; source.target = "_blank"; source.rel = "noopener noreferrer"; source.textContent = "Open public map record";
+        const map = document.createElement("a"); map.href = "https://www.openstreetmap.org/?mlat=" + item.lat + "&mlon=" + item.lon + "#map=18/" + item.lat + "/" + item.lon; map.target = "_blank"; map.rel = "noopener noreferrer"; map.textContent = " · View map";
+        links.append(source, map); card.append(title, details, links); root.append(card);
+      });
+    } catch (error) {
+      el("cctvScanNote").textContent = error.message || "Could not search public map.";
+      el("cctvTotal").textContent = "—"; el("cctvActive").textContent = "—"; el("cctvOffline").textContent = "—"; el("cctvUnknown").textContent = "—";
+    } finally { button.disabled = false; button.textContent = "Search public map"; }
+  });
 })();
