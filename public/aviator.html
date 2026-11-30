@@ -9,6 +9,7 @@
 <div id="frameWrap" style="display:none;margin-top:10px"><iframe id="gameFrame" title="Aviator live game" allow="fullscreen; autoplay" referrerpolicy="no-referrer" style="width:100%;height:520px;border:1px solid #455675;border-radius:12px;background:#000"></iframe><div class="small" style="margin-top:7px">Agar game blank rahe ya refuse kare, provider ne iframe embedding block ki ho sakti hai. <a id="openGame" href="#" target="_blank" rel="noopener">Game new tab mein kholen</a>.</div></div>
 <div class="notice" style="margin-top:10px">Game link is device par hi input rahega; server/GitHub par save nahi hota. Is URL mein session token ho sakta hai—ise kisi ke saath share mat karein. Cross-domain iframe ka multiplier browser security ki wajah se automatically read nahi kar sakte; rounds neeche manually enter karein ya compatible screen OCR source use karein.</div>
 </section>
+<section class="card"><h2>Android Live Reader · Pair APK</h2><p class="small">Pairing key banayein, phir DeadTimer Aviator Reader APK mein paste karein. APK screen ko sirf aapki Android screen-capture permission ke baad read karega.</p><div class="row"><button class="primary" id="makeAviatorKey">GENERATE PAIRING KEY</button><button id="copyAviatorKey" disabled>COPY KEY</button></div><input id="aviatorPairKey" readonly placeholder="Generate key to pair Android reader" style="width:100%;margin-top:9px"><div class="notice" id="aviatorPairStatus" style="margin-top:9px">Reader not paired. Key generate karke APK mein paste karein.</div><p class="small">APK har 2 second mein screen OCR karega. Sirf multiplier number DeadTimer ko bheja jayega; screen video/photo upload nahi hota. OCR galat reading kar sakta hai—history verify karein. Reader ko band karne ke liye APK mein STOP dabayein.</p></section>
 <section class="card"><h2>Auto History · Screen OCR</h2><div class="row"><button class="primary" id="startOcr">START SCREEN OCR</button><button class="danger" id="stopOcr" disabled>STOP OCR</button></div><div class="notice" id="ocrStatus" style="margin-top:10px">Screen OCR बंद है। Start दबाकर game वाली screen/tab share करें। पहचाना गया multiplier history में जुड़ेगा।</div><video id="ocrVideo" autoplay muted playsinline style="display:none;width:100%;margin-top:10px;border-radius:10px"></video><p class="small">OCR browser में चलता है; screenshot/video server पर upload नहीं होता। Screen share की अनुमति आप खुद देंगे। OCR गलत पढ़ सकता है। Mobile browser में screen sharing उपलब्ध न हो तो Android OCR companion चाहिए होगा।</p></section><section class="card"><h2>Multiplier result add karein</h2><div class="inputrow"><input id="multiplier" type="number" inputmode="decimal" min="1" max="100000" step="0.01" placeholder="Example: 2.45" aria-label="Crash multiplier"><button class="primary" id="add">ADD RESULT</button></div><div class="row"><button id="undo">UNDO LAST</button><button class="danger" id="clear">CLEAR HISTORY</button></div><p class="small">Game mein round crash hone ke baad jo actual multiplier dikhe, wahi enter karein (jaise 1.24x). Ye page independent hai; WinGo ka data ya code use nahi karta.</p></section>
 <section class="card"><h2>History overview</h2><div class="grid"><div class="stat"><span class="muted">TOTAL ROUNDS</span><strong id="total">0</strong></div><div class="stat"><span class="muted">AVERAGE MULTIPLIER</span><strong id="avg">—</strong></div><div class="stat"><span class="muted">MEDIAN</span><strong id="median">—</strong></div><div class="stat"><span class="muted">HIGHEST CRASH</span><strong id="max">—</strong></div></div></section>
 <section class="card"><h2>Next round · Adaptive LOW / HIGH estimate</h2>
@@ -30,6 +31,42 @@
 <div class="footer small"><a href="/wingo-panel.html">← Back to WinGo Panel</a> · Separate Aviator page</div>
 </main>
 <script>
+
+const AVIATOR_PAIR_STORE='deadtimer_aviator_pair_key_v1';
+const AVIATOR_SYNC_STORE='deadtimer_aviator_synced_ids_v1';
+let aviatorPairKey=localStorage.getItem(AVIATOR_PAIR_STORE)||'';
+let aviatorSyncedIds=[];try{aviatorSyncedIds=JSON.parse(localStorage.getItem(AVIATOR_SYNC_STORE)||'[]')}catch(e){}
+const pairInput=document.getElementById('aviatorPairKey');
+const pairStatus=document.getElementById('aviatorPairStatus');
+function showPair(){pairInput.value=aviatorPairKey;document.getElementById('copyAviatorKey').disabled=!aviatorPairKey;pairStatus.textContent=aviatorPairKey?'Pairing key ready. APK mein paste karein; results aate hi history auto-update hogi.':'Reader not paired.'}
+document.getElementById('makeAviatorKey').addEventListener('click',async()=>{
+ const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);const key=[...bytes].map(x=>x.toString(16).padStart(2,'0')).join('');
+ try{const response=await fetch('/api/aviator/reader/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});if(!response.ok)throw new Error('Server rejected pairing key');aviatorPairKey=key;localStorage.setItem(AVIATOR_PAIR_STORE,key);showPair();}catch(e){pairStatus.textContent='Pairing create nahi hua: '+e.message}
+});
+document.getElementById('copyAviatorKey').addEventListener('click',()=>{if(aviatorPairKey)navigator.clipboard?.writeText(aviatorPairKey).then(()=>pairStatus.textContent='Pairing key copied. APK mein paste karein.').catch(()=>pairStatus.textContent='Key select karke copy karein.')});
+showPair();
+async function pollAviatorReader(){
+ if(!aviatorPairKey)return;
+ try{
+  const response=await fetch('/api/aviator/reader/results?key='+encodeURIComponent(aviatorPairKey),{cache:'no-store'});
+  if(!response.ok)throw new Error('Pairing check failed');
+  const data=await response.json(),incoming=Array.isArray(data.results)?data.results:[];
+  let added=0;
+  for(const item of incoming.slice().reverse()){
+   if(!item.id||aviatorSyncedIds.includes(item.id))continue;
+   const value=Number(item.value);if(!Number.isFinite(value)||value<1||value>100000)continue;
+   records.unshift({value:Number(value.toFixed(2)),at:Number(item.capturedAt)||Number(item.receivedAt)||Date.now(),source:'android-ocr',readerId:item.id});
+   aviatorSyncedIds.push(item.id);added++;
+  }
+  if(aviatorSyncedIds.length>1000)aviatorSyncedIds=aviatorSyncedIds.slice(-1000);
+  localStorage.setItem(AVIATOR_SYNC_STORE,JSON.stringify(aviatorSyncedIds));
+  if(added){records=records.slice(0,1000);save();pairStatus.textContent='Android reader connected · '+added+' new multiplier(s) synced.'}
+  else if(data.lastSeenAt&&Date.now()-data.lastSeenAt<15000)pairStatus.textContent='Android reader connected · waiting for next settled multiplier.';
+  else pairStatus.textContent='Pairing key ready · Android reader abhi connect nahi hai.';
+ }catch(e){pairStatus.textContent='Reader sync waiting: '+e.message}
+}
+setInterval(pollAviatorReader,3000);pollAviatorReader();
+
 const STORE='deadtimer_aviator_history_v1';
 let records=[];try{const saved=JSON.parse(localStorage.getItem(STORE)||'[]');if(Array.isArray(saved))records=saved.filter(x=>Number.isFinite(x.value)&&x.value>=1).slice(0,1000)}catch(e){}
 const $=id=>document.getElementById(id);
