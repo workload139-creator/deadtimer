@@ -20,6 +20,8 @@ app.get("/health", (_req, res) => res.json({ ok: true }));
 /* WinGo screen-reader bridge. A user-generated pairing key scopes temporary OCR results.
    The Android companion sends only parsed round values, never screenshots or full screen video. */
 const wingoChannels = new Map();
+const wingoReaderStatus = new Map();
+function touchWingo(key, field) { const x=wingoReaderStatus.get(key)||{}; x.lastSeen=Date.now(); x[field]=x.lastSeen; wingoReaderStatus.set(key,x); }
 function validWingoKey(value) { return typeof value === "string" && /^[a-f0-9]{32}$/.test(value); }
 app.post("/api/wingo/result", (req,res) => {
   const key = req.get("x-wingo-key");
@@ -30,6 +32,7 @@ app.post("/api/wingo/result", (req,res) => {
     return res.status(400).json({ error:"A valid parsed result is required." });
   }
   const now = Date.now();
+  touchWingo(key, "lastResultAt");
   const channel = wingoChannels.get(key) || { results:[], updatedAt:now };
   const round = { period: typeof period === "string" ? period.slice(0,40) : "", number, color, size,
     capturedAt: Number.isFinite(capturedAt) ? capturedAt : now };
@@ -58,6 +61,7 @@ app.post("/api/wingo/frame", (req,res) => {
   if(typeof frame!=="string" || !frame.startsWith("data:image/jpeg;base64,") || frame.length>700000)
     return res.status(400).json({error:"A small JPEG screen frame is required."});
   wingoLiveFrames.set(key,{frame,receivedAt:Date.now()});
+  touchWingo(key, "lastFrameAt");
   res.set("Cache-Control","no-store");res.json({ok:true,receivedAt:Date.now()});
 });
 app.get("/api/wingo/frame",(req,res)=>{
@@ -79,6 +83,7 @@ app.post("/api/wingo/live", (req,res) => {
     return res.status(400).json({error:"A valid timer reading is required."});
   const channels=wingoLiveTimers.get(key)||{};
   channels[timer]={timer,secondsRemaining,period:typeof period==="string"?period.slice(0,40):"",capturedAt:Number.isFinite(capturedAt)?capturedAt:Date.now()};
+  touchWingo(key, "lastTimerAt");
   wingoLiveTimers.set(key,channels);
   res.set("Cache-Control","no-store");res.json({ok:true,accepted:true});
 });
@@ -87,6 +92,15 @@ app.get("/api/wingo/live",(req,res)=>{
   if(!validWingoKey(key)) return res.status(400).json({error:"Invalid pairing key."});
   const snapshot=wingoLiveTimers.get(key)?.[timer]||null;
   res.set("Cache-Control","no-store");res.json({snapshot});
+});
+app.get("/api/wingo/status",(req,res)=>{
+  const key=String(req.query.key||"");
+  if(!validWingoKey(key)) return res.status(400).json({error:"Invalid pairing key."});
+  const x=wingoReaderStatus.get(key)||{};
+  const now=Date.now();
+  const age=t=>Number.isFinite(t)?Math.max(0,now-t):null;
+  res.set("Cache-Control","no-store");
+  res.json({lastSeenAt:x.lastSeen||null,lastSeenAgeMs:age(x.lastSeen),lastFrameAt:x.lastFrameAt||null,lastFrameAgeMs:age(x.lastFrameAt),lastTimerAt:x.lastTimerAt||null,lastTimerAgeMs:age(x.lastTimerAt),lastResultAt:x.lastResultAt||null,lastResultAgeMs:age(x.lastResultAt),resultsCount:wingoChannels.get(key)?.results?.length||0});
 });
 app.delete("/api/wingo/results", (req,res) => {
   const key = req.get("x-wingo-key");
