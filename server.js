@@ -13,7 +13,7 @@ const sessions = new Map();
 const PERMANENT_INVITE_ID = "0f54939428a80332658dc7a68adfc15810db";
 let activeAdminId = null;
 
-app.use(express.json({ limit: "12kb" }));
+app.use(express.json({ limit: "900kb" }));
 app.use(express.static("public"));
 app.get("/health", (_req, res) => res.json({ ok: true }));
 
@@ -48,6 +48,25 @@ app.get("/api/wingo/results", (req,res) => {
   const channel = wingoChannels.get(key);
   res.set("Cache-Control","no-store");
   res.json({ results:channel ? channel.results : [], updatedAt:channel ? channel.updatedAt : null });
+});
+// Temporary, pairing-key protected live screen preview. Frames expire after 8 seconds.
+const wingoLiveFrames = new Map();
+app.post("/api/wingo/frame", (req,res) => {
+  const key=req.get("x-wingo-key");
+  if(!validWingoKey(key)) return res.status(401).json({error:"Invalid pairing key."});
+  const frame=req.body?.frame;
+  if(typeof frame!=="string" || !frame.startsWith("data:image/jpeg;base64,") || frame.length>700000)
+    return res.status(400).json({error:"A small JPEG screen frame is required."});
+  wingoLiveFrames.set(key,{frame,receivedAt:Date.now()});
+  res.set("Cache-Control","no-store");res.json({ok:true,receivedAt:Date.now()});
+});
+app.get("/api/wingo/frame",(req,res)=>{
+  const key=String(req.query.key||"");
+  if(!validWingoKey(key)) return res.status(400).json({error:"Invalid pairing key."});
+  const item=wingoLiveFrames.get(key);
+  const fresh=item && Date.now()-item.receivedAt<=8000 ? item : null;
+  if(!fresh) wingoLiveFrames.delete(key);
+  res.set("Cache-Control","no-store");res.json({frame:fresh?.frame||null,receivedAt:fresh?.receivedAt||null});
 });
 // Latest OCR-read live countdown, isolated by pairing key and game interval.
 const wingoLiveTimers = new Map();
