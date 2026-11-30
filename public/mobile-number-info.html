@@ -16,7 +16,7 @@
 <script>
 const $=id=>document.getElementById(id);
 function analyze(){
- const raw=$('phone').value.trim(), compact=raw.replace(/[\s().-]/,'');
+ const raw=$('phone').value.trim(), compact=raw.replace(/[\s().-]/g,'');
  if(!raw){$('result').textContent='पहले मोबाइल नंबर डालें।';return;}
  if(!/^\+?[0-9]{7,15}$/.test(compact)){$('result').textContent='नंबर का format सही नहीं लग रहा। केवल digits और शुरुआत में + country code इस्तेमाल करें।';return;}
  let country='Country code identify नहीं हुआ';
