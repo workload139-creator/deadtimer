@@ -94,7 +94,7 @@ app.post("/api/remote/:token/approve", (req,res) => {
 app.post("/api/remote/:token/revoke", (req,res) => {
   const item=remoteInvite(req.params.token);
   if(!item) return res.status(410).json({error:"Pairing already expired or revoked."});
-  item.status="revoked"; remoteInvites.delete(req.params.token);
+  item.status="revoked"; io.to("remote:" + req.params.token).emit("remote:status",{status:"revoked"}); remoteInvites.delete(req.params.token);
   res.json({ok:true});
 });
 app.get("/remote-access.html", (_req,res)=>res.sendFile(__dirname+"/public/remote-access.html"));
@@ -395,6 +395,7 @@ io.on("connection", socket => {
   });
 
   socket.on("disconnect", () => {
+    if (socket.data.remoteDeviceToken) { const item=remoteInvites.get(socket.data.remoteDeviceToken); if(item && item.deviceSocket===socket.id) item.deviceSocket=null; }
     if (activeAdminId === socket.id) activeAdminId = null;
     const s = sessions.get(socket.data.sessionId);
     if (s) {
