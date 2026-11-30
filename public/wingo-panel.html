@@ -325,14 +325,14 @@ function advancedSizeForecast(){
  const h=manual.length?manual:fromNumbers;
  if(!h.length)return{forecast:{pick:'WAIT',tag:'NO DATA',detail:'No manual size entries or saved number history available yet.',weak:true},model:null,tested:0,correct:0};
  // Avoid counting the same digits twice when they are already the fallback size history.
- const model=advancedSizeDistribution(h,usingNumberFallback?[]:numberHistory);
+ const model=advancedSizeDistribution(usingNumberFallback?h.slice().reverse():h,usingNumberFallback?[]:numberHistory);
  let tested=0,correct=0,majorityCorrect=0;
  const warmup=Math.min(25,Math.max(8,Math.floor(h.length/3)));
  for(let i=warmup;i<h.length;i++){
   const past=h.slice(Math.max(0,i-300),i);
   const cutoff=Number(h[i].t)||0;
   const pastNumbers=usingNumberFallback?[]:numberHistory.filter(x=>!cutoff||!Number(x.capturedAt)||Number(x.capturedAt)<cutoff);
-  const m=advancedSizeDistribution(past,pastNumbers);
+  const m=advancedSizeDistribution(usingNumberFallback?past.slice().reverse():past,pastNumbers);
   const guess=m.pick,counts=tally(past,['BIG','SMALL']);
   const majority=counts.BIG>=counts.SMALL?'BIG':'SMALL';
   tested++;if(guess===h[i].v)correct++;if(majority===h[i].v)majorityCorrect++;
