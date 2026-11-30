@@ -20,9 +20,12 @@ public class RemoteControlAccessibilityService extends AccessibilityService {
   private void handle(String raw){
     try{
       JSONObject p=new JSONObject(raw);String type=p.optString("type");
-      if("click".equals(type)){
-        float x=(float)(p.optDouble("x",0.5)*getResources().getDisplayMetrics().widthPixels);
-        float y=(float)(p.optDouble("y",0.5)*getResources().getDisplayMetrics().heightPixels);
+      if("move".equals(type)){
+        lastX=(float)Math.max(0,Math.min(1,p.optDouble("x",lastX)));
+        lastY=(float)Math.max(0,Math.min(1,p.optDouble("y",lastY)));
+      }else if("click".equals(type)){
+        float x=lastX*getResources().getDisplayMetrics().widthPixels;
+        float y=lastY*getResources().getDisplayMetrics().heightPixels;
         Path path=new Path();path.moveTo(x,y);
         GestureDescription.StrokeDescription stroke=new GestureDescription.StrokeDescription(path,0,90);
         dispatchGesture(new GestureDescription.Builder().addStroke(stroke).build(),null,null);
