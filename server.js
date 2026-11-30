@@ -17,6 +17,45 @@ app.use(express.json({ limit: "12kb" }));
 app.use(express.static("public"));
 app.get("/health", (_req, res) => res.json({ ok: true }));
 
+/* WinGo screen-reader bridge. A user-generated pairing key scopes temporary OCR results.
+   The Android companion sends only parsed round values, never screenshots or full screen video. */
+const wingoChannels = new Map();
+function validWingoKey(value) { return typeof value === "string" && /^[a-f0-9]{32}$/.test(value); }
+app.post("/api/wingo/result", (req,res) => {
+  const key = req.get("x-wingo-key");
+  if (!validWingoKey(key)) return res.status(401).json({ error:"Invalid pairing key." });
+  const { period, number, color, size, capturedAt } = req.body || {};
+  if (!Number.isInteger(number) || number < 0 || number > 9 ||
+      !["RED","GREEN","VIOLET"].includes(color) || !["BIG","SMALL"].includes(size)) {
+    return res.status(400).json({ error:"A valid parsed result is required." });
+  }
+  const now = Date.now();
+  const channel = wingoChannels.get(key) || { results:[], updatedAt:now };
+  const round = { period: typeof period === "string" ? period.slice(0,40) : "", number, color, size,
+    capturedAt: Number.isFinite(capturedAt) ? capturedAt : now };
+  if (!channel.results.some(x => (round.period && x.period === round.period) || (!round.period && x.number===round.number && x.capturedAt===round.capturedAt))) {
+    channel.results.unshift(round);
+    channel.results = channel.results.slice(0,100);
+  }
+  channel.updatedAt = now;
+  wingoChannels.set(key,channel);
+  res.set("Cache-Control","no-store");
+  res.json({ ok:true, accepted:true, results:channel.results.length });
+});
+app.get("/api/wingo/results", (req,res) => {
+  const key = String(req.query.key || "");
+  if (!validWingoKey(key)) return res.status(400).json({ error:"Pair the Android reader with the 32-character key shown in your panel." });
+  const channel = wingoChannels.get(key);
+  res.set("Cache-Control","no-store");
+  res.json({ results:channel ? channel.results : [], updatedAt:channel ? channel.updatedAt : null });
+});
+app.delete("/api/wingo/results", (req,res) => {
+  const key = req.get("x-wingo-key");
+  if (!validWingoKey(key)) return res.status(401).json({ error:"Invalid pairing key." });
+  wingoChannels.delete(key);
+  res.json({ ok:true });
+});
+
 /* Consent-based, temporary IP sharing. Data stays in memory and expires automatically. */
 app.set("trust proxy", 1);
 const ipShareInvites = new Map();
