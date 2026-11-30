@@ -460,7 +460,7 @@ function ensurePendingPredictions(){
   const anchor=latest.period||String(latest.t);
   const old=predictionScore.pending[kind];
   const model=kind==='size'?advancedSizeForecast().forecast:trend(arr,keys);
-  const predicted=model.pick.startsWith('WATCH: ')?model.pick.slice(7):null;
+  const predicted=model.pick.startsWith('WATCH: ')?model.pick.slice(7):model.pick.startsWith('PICK: ')?model.pick.slice(6):null;
   if(old&&old.anchor===anchor){if(!predicted)predictionScore.pending[kind]=null;return;}
   predictionScore.pending[kind]=predicted?{anchor,predicted,createdAt:Date.now(),features:predictionFeatures(h,keys,model)}:null;
  });
