@@ -178,15 +178,23 @@ class ScreenReaderService : Service() {
         val now = System.currentTimeMillis()
         if (now - lastFrameSentAt < 1500) return
         lastFrameSentAt = now
+        // Encode before the OCR completion callback recycles the captured bitmap.
+        val bytes = ByteArrayOutputStream()
+        var scaled: Bitmap? = null
+        val encoded = try {
+            val targetWidth = 640
+            val targetHeight = (source.height * (targetWidth.toFloat() / source.width)).toInt().coerceAtLeast(1)
+            scaled = Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true)
+            scaled.compress(Bitmap.CompressFormat.JPEG, 42, bytes)
+            Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+        } catch (e: Exception) {
+            Log.e("WinGoReader", "Live screen encode error: ${e.message}")
+            return
+        } finally {
+            scaled?.recycle()
+        }
         worker.execute {
-            var scaled: Bitmap? = null
             try {
-                val targetWidth = 640
-                val targetHeight = (source.height * (targetWidth.toFloat() / source.width)).toInt().coerceAtLeast(1)
-                scaled = Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true)
-                val bytes = ByteArrayOutputStream()
-                scaled.compress(Bitmap.CompressFormat.JPEG, 42, bytes)
-                val encoded = Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
                 val payload = JSONObject().put("frame", "data:image/jpeg;base64," + encoded).toString()
                 val conn = (URL("https://deadtimer.onrender.com/api/wingo/frame").openConnection() as HttpURLConnection)
                 conn.requestMethod = "POST"
@@ -205,9 +213,7 @@ class ScreenReaderService : Service() {
                 }
                 conn.disconnect()
             } catch (e: Exception) {
-                Log.e("WinGoReader", "Live screen frame error: ${e.message}")
-            } finally {
-                scaled?.recycle()
+                Log.e("WinGoReader", "Live screen frame network error: ${e.message}")
             }
         }
     }
