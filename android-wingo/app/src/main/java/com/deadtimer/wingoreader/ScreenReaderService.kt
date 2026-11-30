@@ -60,8 +60,9 @@ class ScreenReaderService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         key = intent?.getStringExtra("pairKey") ?: return START_NOT_STICKY
         val resultCode = intent.getIntExtra("resultCode", 0)
-        val data = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra("projectionData", Intent::class.java)
-                   else @Suppress("DEPRECATION") intent.getParcelableExtra("projectionData")
+        @Suppress("DEPRECATION")
+        val data: Intent? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra("projectionData", Intent::class.java)
+                            else intent.getParcelableExtra("projectionData")
         if (data == null) { stopSelf(); return START_NOT_STICKY }
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         projection = manager.getMediaProjection(resultCode, data)
