@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.util.DisplayMetrics
+import android.util.Log
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import com.google.mlkit.vision.common.InputImage
@@ -118,7 +119,9 @@ class ScreenReaderService : Service() {
     /* Read only a visible timer when the OCR also sees its interval label.
        This avoids guessing whether a countdown belongs to 30s, 1m, 3m or 5m. */
     private fun parseLiveTimer(text: String): JSONObject? {
-        val upper = text.uppercase().replace("O", "0")
+        // OCR can insert spaces around punctuation or read the letter O as zero.
+        // Normalize only the timer text, then accept common countdown layouts.
+        val upper = text.uppercase().replace('O', '0')
         val detected = when {
             Regex("\\b30\\s*(S|SEC|SECS|SECOND|SECONDS)\\b").containsMatchIn(upper) -> "30S"
             Regex("\\b1\\s*(M|MIN|MINS|MINUTE|MINUTES)\\b").containsMatchIn(upper) -> "1M"
@@ -128,7 +131,8 @@ class ScreenReaderService : Service() {
         }
         if (detected != null && detected != selectedTimer) return null
         val timer = detected ?: selectedTimer
-        val match = Regex("\\b([0-5]?\\d):([0-5]\\d)\\b").find(upper) ?: return null
+        val match = Regex("\\b([0-5]?\\d)\\s*[:.]\\s*([0-5]\\d)\\b").find(upper)
+            ?: return null
         val minutes = match.groupValues[1].toIntOrNull() ?: return null
         val seconds = match.groupValues[2].toIntOrNull() ?: return null
         val remaining = minutes * 60 + seconds
@@ -149,8 +153,18 @@ class ScreenReaderService : Service() {
                 conn.setRequestProperty("Content-Type", "application/json")
                 conn.setRequestProperty("x-wingo-key", key)
                 conn.outputStream.use { it.write(snapshot.toString().toByteArray(Charsets.UTF_8)) }
-                conn.inputStream.close(); conn.disconnect()
-            } catch (_: Exception) { /* A later OCR frame retries the live sync. */ }
+                val code = conn.responseCode
+                if (code in 200..299) {
+                    conn.inputStream.close()
+                    Log.d("WinGoReader", "Live timer sync accepted")
+                } else {
+                    val error = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    Log.e("WinGoReader", "Live timer sync failed HTTP $code: $error")
+                }
+                conn.disconnect()
+            } catch (e: Exception) {
+                Log.e("WinGoReader", "Live timer network error: ${e.message}")
+            }
         }
     }
 
