@@ -3,7 +3,7 @@ const http = require("http");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const sqlite3 = require("sqlite3").verbose();
+const { DatabaseSync } = require("node:sqlite");
 const { Server } = require("socket.io");
 
 const app = express();
@@ -22,19 +22,18 @@ app.use(express.static("public"));
 // DeadTimer's own SQLite database. Render Free storage is ephemeral; mount a disk for durability.
 const databasePath = process.env.DEADTIMER_DB_PATH || path.join(__dirname, "data", "deadtimer.sqlite");
 fs.mkdirSync(path.dirname(databasePath), { recursive: true });
-const wingoDb = new sqlite3.Database(databasePath);
-wingoDb.serialize(() => {
-  wingoDb.run(`CREATE TABLE IF NOT EXISTS wingo_history (
+const wingoDb = new DatabaseSync(databasePath);
+wingoDb.exec(`
+  CREATE TABLE IF NOT EXISTS wingo_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT, pair_key TEXT NOT NULL, timer TEXT NOT NULL DEFAULT '30S',
     period TEXT NOT NULL, number INTEGER NOT NULL CHECK(number BETWEEN 0 AND 9),
     color TEXT NOT NULL, size TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'unknown',
-    captured_at INTEGER NOT NULL, UNIQUE(pair_key,timer,period))`);
-  wingoDb.run("CREATE INDEX IF NOT EXISTS idx_wingo_history_key_time ON wingo_history(pair_key,timer,captured_at DESC)");
-});
-function dbRun(sql,params=[]) { return new Promise((resolve,reject)=>wingoDb.run(sql,params,function(err){if(err)reject(err);else resolve(this)})); }
-function dbAll(sql,params=[]) { return new Promise((resolve,reject)=>wingoDb.all(sql,params,(err,rows)=>err?reject(err):resolve(rows))); }
-
-app.get("/health", (_req, res) => res.json({ ok: true }));
+    captured_at INTEGER NOT NULL, UNIQUE(pair_key,timer,period)
+  );
+  CREATE INDEX IF NOT EXISTS idx_wingo_history_key_time ON wingo_history(pair_key,timer,captured_at DESC);
+`);
+function dbRun(sql,params=[]) { return wingoDb.prepare(sql).run(...params); }
+function dbAll(sql,params=[]) { return wingoDb.prepare(sql).all(...params); }
 
 /* Consent-based Aviator OCR companion bridge. Only parsed multipliers are stored in memory. */
 const aviatorReaders = new Map();
