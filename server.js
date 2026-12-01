@@ -165,13 +165,15 @@ app.get("/api/wingo/source", async (req,res) => {
     return res.json({...cached,cacheHit:true});
   }
   try {
-    // Fetch page 1 first. The provider may throttle concurrent page requests;
-    // one fresh page (100 rounds) is enough to warm the prediction models.
-    // Retry the newest page once and send browser-like headers to the provider.
-    const url="https://draw.ar-lottery01.com/WinGo/"+game+"/GetHistoryIssuePage.json?pageNo=1&pageSize=100&_="+Date.now();
-    let list=null,lastError=null;
-    for(let attempt=1;attempt<=2;attempt++){
-      try{
+    // Fetch several history pages in small batches. The upstream endpoint is
+    // currently returning only 10 rows from page 1, which is not enough to warm
+    // the 30+ result prediction models. Keep concurrency low to avoid throttling.
+    const pageNumbers=Array.from({length:10},(_,i)=>i+1);
+    const pageResults=[];
+    for(let i=0;i<pageNumbers.length;i+=2){
+      const batch=pageNumbers.slice(i,i+2);
+      const settled=await Promise.allSettled(batch.map(async pageNo=>{
+        const url="https://draw.ar-lottery01.com/WinGo/"+game+"/GetHistoryIssuePage.json?pageNo="+pageNo+"&pageSize=100&_="+Date.now();
         const upstream=await fetch(url,{
           headers:{
             "Accept":"application/json, text/plain, */*",
@@ -182,20 +184,21 @@ app.get("/api/wingo/source", async (req,res) => {
           },
           signal:AbortSignal.timeout(4500)
         });
-        if(!upstream.ok) throw new Error("Provider HTTP "+upstream.status);
+        if(!upstream.ok) throw new Error("Page "+pageNo+" HTTP "+upstream.status);
         const payload=await upstream.json();
         const rows=payload?.data?.list;
-        if(!Array.isArray(rows)||!rows.length) throw new Error("Provider returned no settled history rows.");
-        list=rows;
-        break;
-      }catch(error){
-        lastError=error;
-        if(attempt<2) await new Promise(resolve=>setTimeout(resolve,700));
-      }
+        if(!Array.isArray(rows)) throw new Error("Page "+pageNo+" returned unexpected history format.");
+        return {pageNo,list:rows};
+      }));
+      settled.forEach((item,index)=>{
+        if(item.status==="fulfilled")pageResults.push(item.value);
+        else console.warn("[wingo-source] page failed",batch[index],item.reason?.message||item.reason);
+      });
     }
-    if(!list) throw new Error(lastError?.message||"Provider history unavailable.");
-    const goodPages=[{pageNo:1,list}];
-    const partialPages=0;
+    const goodPages=pageResults.filter(x=>x.list.length>0);
+    if(!goodPages.length) throw new Error("Provider returned no history rows from the requested pages.");
+    const list=goodPages.flatMap(x=>x.list);
+    const partialPages=pageNumbers.length-goodPages.length;
     const uniqueByPeriod=new Map();
     list.forEach(item=>{
       const period=String(item?.issueNumber||"").trim();
@@ -208,7 +211,7 @@ app.get("/api/wingo/source", async (req,res) => {
     if(!results.length) throw new Error("No valid settled rounds in upstream response.");
     const out={ok:true,source:"draw.ar-lottery01.com",game:timer,verifiedAgainstDhaniWin:false,fetchedAt:Date.now(),count:results.length,pagesFetched:goodPages.length,partialPages,latest:results[0],results};
     wingoSourceCache.set(timer,out);
-    console.info("[wingo-source] fresh history",timer,"records:",results.length,"latest:",results[0]?.period||"—");
+    console.info("[wingo-source] fresh history",timer,"records:",results.length,"pages:",goodPages.length,"latest:",results[0]?.period||"—");
     res.set("Cache-Control","no-store");
     res.json(out);
   } catch(error) {
