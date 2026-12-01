@@ -197,8 +197,10 @@ async function syncDatabase(){
   // Database sync is a history mirror/backfill only. Never score pending forecasts from a bulk DB response.
   // Never let an empty server response hide previously loaded/local history.
   if(incoming.length){
-   numberHistory=incoming;
-   databaseStatus='SQLITE · '+p.count+' RECORDS';
+   const merged=new Map(numberHistory.filter(x=>x.period).map(x=>[String(x.period),x]));
+   incoming.forEach(x=>{if(x.period)merged.set(String(x.period),x);});
+   numberHistory=[...merged.values()].sort((a,b)=>(Number(b.capturedAt)||Number(b.t)||0)-(Number(a.capturedAt)||Number(a.t)||0)).slice(0,500);
+   databaseStatus='SQLITE + SOURCE · '+numberHistory.length+' RECORDS';
   }else if(numberHistory.length){
    databaseStatus='DATABASE EMPTY · PREVIOUS HISTORY PRESERVED';
   }else if(data.colors.length||data.sizes.length){
@@ -269,6 +271,12 @@ async function syncExternalSource(){
   if(!r.ok||!p.ok)throw new Error(p.error||'Source unavailable');
   const incoming=p.results||[],known=new Set([...data.colors,...data.sizes,...numberHistory].map(x=>String(x.period||'')));
   const fresh=incoming.filter(x=>x.period&&!known.has(String(x.period)));
+  const oldNumberSignature=numberHistory.map(x=>String(x.period||'')+':'+String(x.number??'')).join('|');
+  const numberMap=new Map(numberHistory.filter(x=>x.period).map(x=>[String(x.period),x]));
+  incoming.forEach(x=>{if(x.period&&Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9)numberMap.set(String(x.period),{...x,number:Number(x.number)});});
+  numberHistory=[...numberMap.values()].sort((a,b)=>(Number(b.capturedAt)||Number(b.t)||0)-(Number(a.capturedAt)||Number(a.t)||0)).slice(0,500);
+  const numbersChanged=oldNumberSignature!==numberHistory.map(x=>String(x.period||'')+':'+String(x.number??'')).join('|');
+  if(numbersChanged){databaseStatus='SOURCE FEED · '+numberHistory.length+' NUMBER RECORDS';render();}
   const previousLatest=data.colors[0]?.period||data.sizes[0]?.period||chronologicalNumberRecords(numberHistory).slice(-1)[0]?.period||'';
   const oldIndex=incoming.findIndex(x=>String(x.period)===String(previousLatest));
   const scoreable=fresh.length===1&&incoming[0]?.period===fresh[0].period&&oldIndex===1;
@@ -309,13 +317,15 @@ function renderLiveTimer(){
  const age=capturedAt?Math.max(0,now-capturedAt):Infinity;
  const fresh=!!snapshot&&age<=8000;
  const elapsed=fresh?Math.floor(age/1000):0;
- const remain=fresh?Math.max(0,Number(snapshot.secondsRemaining)-elapsed):null;
- const mm=remain===null?'--':String(Math.floor(remain/60)).padStart(2,"0"),ss=remain===null?'--':String(remain%60).padStart(2,"0");
+ const interval=selectedTimer==='30S'?30:selectedTimer==='1M'?60:selectedTimer==='3M'?180:300;
+ const localRemain=interval-(Math.floor(now/1000)%interval);
+ const remain=fresh?Math.max(0,Number(snapshot.secondsRemaining)-elapsed):localRemain;
+ const mm=String(Math.floor(remain/60)).padStart(2,"0"),ss=String(remain%60).padStart(2,"0");
  document.getElementById("liveTimerName").textContent=({"30S":"30 SECOND TIMER","1M":"1 MINUTE TIMER","3M":"3 MINUTE TIMER","5M":"5 MINUTE TIMER"})[selectedTimer];
  document.querySelectorAll("#timerTabs button").forEach(btn=>{const on=btn.textContent.replace(/\\s/g,"").toUpperCase().startsWith(selectedTimer);btn.style.outline=on?"2px solid #55e4d4":"none";});
- document.getElementById("liveCountdown").textContent=remain===null?'--:--':mm+":"+ss;
- const state=document.getElementById("liveState");state.textContent=fresh?'ANDROID OCR · TIMER LIVE':'WAITING FOR ANDROID TIMER';state.className='tag'+(fresh?'':' weak');
- document.getElementById("livePeriod").textContent=fresh?'Reader timer · '+(snapshot.period||'period unavailable')+' · OCR updated '+Math.floor(age/1000)+'s ago':'Android Reader se '+selectedTimer+' timer reading aane ka wait. Local clock ko actual game timer ke roop mein nahi dikhaya ja raha.';
+ document.getElementById("liveCountdown").textContent=mm+":"+ss;
+ const state=document.getElementById("liveState");state.textContent=fresh?'ANDROID OCR · TIMER LIVE':'LOCAL CLOCK · NOT DHANIWIN VERIFIED';state.className='tag'+(fresh?'':' weak');
+ document.getElementById("livePeriod").textContent=fresh?'Reader timer · '+(snapshot.period||'period unavailable')+' · OCR updated '+Math.floor(age/1000)+'s ago':'Local '+selectedTimer+' countdown · Android Reader connect hone par OCR timer isse replace karega. Yeh DhaniWin server time ki confirmation nahi hai.';
 }
 function advancePredictionGate(kind){const g=predictionScore.gates[kind];if(g&&g.remaining>0){g.remaining--;if(g.remaining<=0){g.remaining=0;g.paused=false;g.reason='Recheck after 25 actual rounds';}}}
 function addColor(v){advancePredictionGate('color');const rec={v,t:Date.now()};recordPredictionOutcome('color',rec);data.colors.unshift(rec);data.colors=data.colors.slice(0,10000);persist()}
@@ -819,15 +829,14 @@ function renderNumberGuess(){
  const probs=numberDistribution(valid);
  const ranked=probs.map((n,i)=>({n,i})).sort((a,b)=>b.n-a.n);
  const pick=ranked[0],tag=document.getElementById('numberTag');
- const numberEdge=valid.length>=60&&pick.n>=0.20;
- el.textContent=numberEdge?String(pick.i):'WAIT · LOW EDGE';
- tag.textContent=numberEdge?'TOP RANK · NOT GUARANTEED':valid.length<30?'LOW DATA · SHADOW ONLY':'LOW CONFIDENCE · SHADOW ONLY';tag.className='tag weak';
+ el.textContent=valid.length?String(pick.i):'NO NUMBER HISTORY';
+ tag.textContent=valid.length>=60?'LOW CONFIDENCE · TOP RANK':valid.length?'LOW DATA · TOP RANK':'NUMBER HISTORY NEEDED';tag.className='tag weak';
  const share=valid.length?pick.n*100:0;
- const topNumber=document.getElementById('topNextNumber');if(topNumber)topNumber.textContent=numberEdge?String(pick.i):'WAIT';
- const topNumberTag=document.getElementById('topNumberTag');if(topNumberTag){topNumberTag.textContent=numberEdge?'TOP RANK · ESTIMATE':valid.length<30?'LOW DATA':'LOW CONFIDENCE';topNumberTag.className='tag weak';}
+ const topNumber=document.getElementById('topNextNumber');if(topNumber)topNumber.textContent=valid.length?String(pick.i):'NO HISTORY';
+ const topNumberTag=document.getElementById('topNumberTag');if(topNumberTag){topNumberTag.textContent=valid.length>=60?'LOW CONFIDENCE':valid.length?'LOW DATA':'NUMBER HISTORY NEEDED';topNumberTag.className='tag weak';}
  const topNumberDetail=document.getElementById('topNumberDetail');if(topNumberDetail)topNumberDetail.textContent=valid.length+' results · top share '+share.toFixed(1)+'% · top 3 '+ranked.slice(0,3).map(x=>x.i).join(', ');
  document.getElementById('numberDetail').textContent=databaseStatus+' · '+valid.length+' saved number results · model rank share '+share.toFixed(1)+'%. Top 3: '+ranked.slice(0,3).map(x=>x.i).join(', ')+'. Ranking only, not reliable odds.';
- ensureNumberPrediction(valid,ranked);
+ if(valid.length)ensureNumberPrediction(valid,ranked);
  renderNumberAudit(valid);
 }
 
