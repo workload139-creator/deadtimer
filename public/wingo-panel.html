@@ -538,6 +538,7 @@ predictionScore.size=Array.isArray(predictionScore.size)?predictionScore.size:[]
 predictionScore.color=Array.isArray(predictionScore.color)?predictionScore.color:[];
 predictionScore.pending=predictionScore.pending||{};
 predictionScore.gates=predictionScore.gates||{};
+['size','color'].forEach(k=>{const g=predictionScore.gates[k];if(g&&g.revision>0&&g.lastRate<55&&!g.strategy){g.strategy='pattern-refresh';g.lowStreak=1;g.cautious=false;g.selectedStrategy=null;}});
 function recordPredictionOutcome(kind,record){
  const pending=predictionScore.pending[kind];
  if(pending&&pending.anchor!==record.period&&pending.anchor!==String(record.t)){
