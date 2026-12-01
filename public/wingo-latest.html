@@ -93,6 +93,7 @@ main > .card{display:block!important}
 <div class="row"><button onclick="copyPairKey()">COPY PAIRING KEY</button><button onclick="syncNow()">SYNC NOW</button></div>
 <p class="small">Pairing ke baad Android app ko screen-capture permission deni hogi. Panel Android OCR results aur external history feed ko alag source labels ke saath dikhata hai. Low-resolution JPEG preview pairing key ke through temporary server memory mein relay hota hai aur 8 seconds mein expire hota hai; full recording save nahi hoti.</p></section>
 <section class="card" id="currentActual"><h2>AA CHUKE RESULTS · Latest actual · Colour + Big/Small + Number</h2><div class="stats"><div class="pick"><span class="muted">LATEST COLOUR</span><strong id="currentColor">—</strong><span class="small" id="currentColorTime">Abhi koi colour enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST SIZE</span><strong id="currentSize">—</strong><span class="small" id="currentSizeTime">Abhi koi size enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST NUMBER</span><strong id="currentNumber">—</strong><span class="small" id="currentNumberTime">Number result ka wait.</span></div></div><p class="small">Yeh latest imported ya manually entered actual values hain. Live countdown alag se Android OCR reader se aata hai.</p></section><section class="card" id="nextForecast"><h2>AGLA ROUND · 4 ALAG PREDICTIONS</h2><div class="stats"><div class="pick"><span class="muted">COLOUR</span><strong class="prediction-value" id="nextColor">WAIT</strong><span class="tag weak" id="colorTag">DATA NEEDED</span><p class="small" id="colorDetail">Colour history ka wait.</p></div><div class="pick"><span class="muted">DIRECT BIG / SMALL</span><strong class="prediction-value" id="nextSize">WAIT</strong><span class="tag weak" id="sizeTag">DATA NEEDED</span><p class="small" id="sizeDetail">BIG/SMALL history ka wait.</p></div><div class="pick"><span class="muted">NUMBER · 0–9</span><strong class="prediction-value" id="topNextNumber">WAIT</strong><span class="tag weak" id="topNumberTag">DATA NEEDED</span><p class="small" id="topNumberDetail">Number history ka wait.</p></div><div class="pick"><span class="muted">NUMBER SE BIG / SMALL</span><strong class="prediction-value" id="topNumberSize">WAIT</strong><span class="tag weak" id="topNumberSizeTag">DATA NEEDED</span><p class="small" id="topNumberSizeDetail">0–4 SMALL · 5–9 BIG.</p></div></div><p class="small" style="margin-top:12px">Bada text hamesha model ka top-ranked option dikhata hai. LOW CONFIDENCE ka matlab hai ki data se bharosemand edge sabit nahi hua. Yeh winning probability ya guaranteed result nahi hai.</p><div class="notice">Is panel mein ab chhota 2-hidden-layer neural-network sequence model + adaptive statistical model ka ensemble hai. Model history milne par browser mein train hota hai; kam se kam 45 clean records per category chahiye. Holdout validation aur walk-forward backtest alag se dikhte hain. Random/server-controlled outcomes mein past data future result guarantee nahi karta. Backtest accuracy bhi future accuracy ka proof nahi hai; betting ke liye signal na samjhein.</div></section>
+<section class="card" id="predictionTriptych"><h2>TEEN STAGE PREDICTION · PICHHLi / ABHI / ACTUAL</h2><p class="small">Har track mein pichhli saved prediction, abhi ka model estimate aur latest saved actual result ek saath.</p><div id="predictionTriptychRows" class="grid" style="display:grid;grid-template-columns:1fr;gap:10px"><div class="notice">Prediction history load ho rahi hai…</div></div></section>
 <section class="card" id="numberGuess"><h2>NUMBER · AGLA DIGIT (0–9)</h2><div class="pick"><span class="muted">NUMBER HISTORY SE TOP GUESS</span><strong id="nextNumber" style="font-size:42px">WAIT</strong><span class="tag weak" id="numberTag">DATABASE LOADING</span><p class="small" id="numberDetail">Saved number history load ho rahi hai.</p></div><p class="small">Yeh 0–9 ka statistical top guess hai, confirmed result nahi. Isse colour ya BIG/SMALL ke saath alag estimate samjhein; koi result guaranteed nahi.</p></section>
 <section class="card" id="numberAudit"><h2>NUMBER + NUMBER-BASED BIG/SMALL · ALAG TRACKING</h2>
 <div class="stats">
@@ -926,6 +927,26 @@ function renderLast500Analysis(nums,numberModel,sizeModel,digitSize){
  set('p500Counts','NUMBER '+nums.length+'/500 · SIZE '+sizeModel.historyCount+'/500 · COLOUR '+colors.length+'/500 · Colour support '+colorModel.support+' · Number support '+numberModel.support+' · Size support '+sizeModel.support);
 }
 
+function renderPredictionTriptych(){
+ const el=document.getElementById('predictionTriptychRows');if(!el)return;
+ const nums=chronologicalNumberRecords(numberHistory),latestNumber=nums[nums.length-1]||null;
+ const colorRows=cleanHistory(data.colors,['RED','GREEN','VIOLET']),sizeRows=cleanHistory(data.sizes,['BIG','SMALL']);
+ const latestColor=colorRows[colorRows.length-1]||null,latestSize=sizeRows[sizeRows.length-1]||null;
+ const tracks=[
+  {name:'COLOUR',key:'color',current:'nextColor',tag:'colorTag',actual:latestColor?.v||latestNumber?.color||'—',previous:predictionScore.color.slice(-1)[0]},
+  {name:'DIRECT BIG / SMALL',key:'size',current:'nextSize',tag:'sizeTag',actual:latestSize?.v||latestNumber?.size||'—',previous:predictionScore.size.slice(-1)[0]},
+  {name:'NUMBER 0–9',key:'number',current:'topNextNumber',tag:'topNumberTag',actual:latestNumber?String(latestNumber.number):'—',previous:numberPrediction.results.slice(-1)[0]?{predicted:String(numberPrediction.results.slice(-1)[0].predictedNumber),actual:String(numberPrediction.results.slice(-1)[0].actualNumber),hit:numberPrediction.results.slice(-1)[0].numberHit}:null},
+  {name:'NUMBER → SIZE',key:'numberSize',current:'topNumberSize',tag:'topNumberSizeTag',actual:latestNumber?numberSize(latestNumber.number):'—',previous:numberPrediction.results.slice(-1)[0]?{predicted:numberPrediction.results.slice(-1)[0].predictedSize,actual:numberPrediction.results.slice(-1)[0].actualSize,hit:numberPrediction.results.slice(-1)[0].sizeHit}:null}
+ ];
+ el.innerHTML=tracks.map(t=>{
+  const current=document.getElementById(t.current)?.textContent||'WAIT';
+  const tag=document.getElementById(t.tag)?.textContent||'';
+  const prev=t.previous;
+  const prevText=prev?(String(prev.predicted??'—')+' → '+String(prev.actual??'—')+' · '+(prev.hit?'SAHI':'GALAT')):'Abhi previous scored forecast nahi hai';
+  const prevClass=prev?(prev.hit?'good':'weak'):'muted';
+  return '<div class="pick" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><span class="muted">PICHHLi PREDICTION</span><strong style="display:block;font-size:18px">'+prevText+'</strong><span class="small '+prevClass+'">'+(prev?'Saved result':'Tracking shuru hone ka wait')+'</span></div><div><span class="muted">ABHI KI PREDICTION</span><strong style="display:block;font-size:24px">'+current+'</strong><span class="small">'+tag+'</span></div><div><span class="muted">LATEST ACTUAL</span><strong style="display:block;font-size:24px">'+t.actual+'</strong><span class="small">'+(latestNumber?'Period '+(latestNumber.period||'—'):'Saved actual result')+'</span></div><div style="grid-column:1/-1;font-size:12px;color:var(--muted)">'+t.name+'</div></div>';
+ }).join('');
+}
 function render(){
  const put=(id,value)=>{const e=document.getElementById(id);if(e)e.textContent=value;};
  const db=chronologicalNumberRecords(numberHistory);
@@ -934,6 +955,8 @@ function render(){
  const sourceSizes=db.filter(x=>['BIG','SMALL'].includes(String(x.size||'').toUpperCase())).map(x=>({v:String(x.size).toUpperCase(),t:Number(x.capturedAt)||Number(x.t)||0,period:x.period,number:x.number}));
  const merge=(local,source)=>{const m=new Map();[...local,...source].forEach(x=>{const k=x.period?'p:'+String(x.period):'t:'+String(x.t)+'|'+x.v;if(!m.has(k)||Number(x.t)>Number(m.get(k).t))m.set(k,x);});return [...m.values()].sort((a,b)=>{if(a.period&&b.period){const p=String(b.period).localeCompare(String(a.period),'en',{numeric:true});if(p)return p;}return (Number(b.t)||0)-(Number(a.t)||0);}).slice(0,500);};
  const colors=merge(localColors,sourceColors),sizes=merge(localSizes,sourceSizes);
+ // Use the paired SQLite result history as the working history when browser-local tracks are empty.
+ data.colors=colors;data.sizes=sizes;
  const lc=colors[0],ls=sizes[0],latest=db[db.length-1];
  put('currentColor',lc?lc.v:'—');put('currentSize',ls?ls.v:'—');
  put('currentColorTime',lc?'Period '+(lc.period||'—')+' · '+fmtTime(lc.t):'Colour result ka wait.');
@@ -956,6 +979,7 @@ function render(){
    ['number/size fusion',renderFusionPatternLab]
   ];
   panels.forEach(([name,fn])=>{try{fn();}catch(e){console.warn(name+' render failed',e);}});
+  try{renderPredictionTriptych();}catch(e){console.warn('three-stage prediction render failed',e);}
  };
  if(typeof requestIdleCallback==='function')requestIdleCallback(refreshForecasts,{timeout:900});else setTimeout(refreshForecasts,40);
  const historyMap=new Map();
