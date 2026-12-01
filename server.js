@@ -143,7 +143,7 @@ app.get("/api/wingo/history", async (req,res) => {
   if(!validWingoKey(key)) return res.status(400).json({error:"Invalid pairing key."});
   const timer=VALID_WINGO_TIMERS.has(String(req.query.timer||"").toUpperCase())?String(req.query.timer).toUpperCase():"30S";
   try {
-    const results=await dbAll("SELECT period,number,color,size,source,captured_at AS capturedAt FROM wingo_history WHERE pair_key=? AND timer=? ORDER BY period DESC,id DESC LIMIT 10000",[key,timer]);
+    const results=await dbAll("SELECT period,number,color,size,source,captured_at AS capturedAt FROM wingo_history WHERE pair_key=? AND timer=? ORDER BY period DESC,id DESC LIMIT 500",[key,timer]);
     res.set("Cache-Control","no-store");res.json({ok:true,count:results.length,results});
   } catch(error) { console.error("WinGo SQLite read failed:",error);res.status(500).json({error:"Database read failed."}); }
 });
@@ -160,7 +160,7 @@ app.get("/api/wingo/source", async (req,res) => {
   const game=WINGO_SOURCE_CODES[timer];
   if(!game) return res.status(400).json({ok:false,error:"Unsupported WinGo interval."});
   const cached=wingoSourceCache.get(timer);
-  if(cached && Date.now()-cached.fetchedAt<25000) {
+  if(cached && Date.now()-cached.fetchedAt<5000) {
     res.set("Cache-Control","no-store");
     return res.json({...cached,cacheHit:true});
   }
@@ -180,7 +180,7 @@ app.get("/api/wingo/source", async (req,res) => {
             "Referer":"https://draw.ar-lottery01.com/",
             "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
           },
-          signal:AbortSignal.timeout(9000)
+          signal:AbortSignal.timeout(4500)
         });
         if(!upstream.ok) throw new Error("Provider HTTP "+upstream.status);
         const payload=await upstream.json();
