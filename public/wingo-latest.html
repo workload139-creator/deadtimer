@@ -240,7 +240,7 @@ async function pollLiveTimer(){
  }catch(e){liveSnapshot=null;renderLiveTimer();}
  finally{liveTimerPollBusy=false;}
 }
-setInterval(pollLiveTimer,1200);pollLiveTimer();
+setInterval(pollLiveTimer,2500);pollLiveTimer();
 async function syncNow(){
  if(selectedTimer!=="30S")return;
  try{
@@ -262,49 +262,59 @@ async function syncNow(){
   document.getElementById('readerTime').textContent=incoming.length?'History mein '+incoming.length+' parsed result(s) available.':'Android app se pehla result aane ka wait.';
  }catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.'}
 }
-setInterval(syncNow,3000);syncNow();
+setInterval(syncNow,10000);syncNow();
 let sourceSyncBusy=false;
 async function syncExternalSource(){
  if(sourceSyncBusy)return;
  sourceSyncBusy=true;
  const requestTimer=selectedTimer,status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
- status.textContent='SYNCING…';time.textContent='30S history feed se response ka wait.';
  try{
-  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(requestTimer),{cache:'no-store',signal:AbortSignal.timeout(18000)});
+  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(requestTimer),{cache:'no-store',signal:AbortSignal.timeout(9000)});
   const p=await r.json();
   if(requestTimer!==selectedTimer)return;
   if(!r.ok||!p.ok)throw new Error(p.error||'Source unavailable');
-  const incoming=p.results||[],known=new Set([...data.colors,...data.sizes,...numberHistory].map(x=>String(x.period||'')));
-  const fresh=incoming.filter(x=>x.period&&!known.has(String(x.period)));
+  const incoming=Array.isArray(p.results)?p.results:[];
+  const known=new Set([...data.colors,...data.sizes,...numberHistory].map(x=>String(x.period||'')));
+  const fresh=incoming.filter(x=>x.period&&!known.has(String(x.period))&&Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9);
   const previousLatest=data.colors[0]?.period||data.sizes[0]?.period||chronologicalNumberRecords(numberHistory).slice(-1)[0]?.period||'';
   const oldIndex=incoming.findIndex(x=>String(x.period)===String(previousLatest));
-  const scoreable=fresh.length===1&&incoming[0]?.period===fresh[0].period&&oldIndex===1;
+  const scoreable=fresh.length===1&&String(incoming[0]?.period)===String(fresh[0].period)&&oldIndex===1;
   if(fresh.length){
    if(scoreable){const x=fresh[0],t=Number(x.capturedAt)||Date.now(),cr={v:x.color,t,period:x.period,scoreable:true},sr={v:x.size,t,period:x.period,scoreable:true},nr={...x,scoreable:true};recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);recordNumberPredictionOutcome(nr);}
    else discardPendingForecasts();
    for(const x of fresh.slice().reverse()){
-    if(!Number.isInteger(x.number)||!['RED','GREEN','VIOLET'].includes(x.color)||!['BIG','SMALL'].includes(x.size))continue;
-    const t=Number(x.capturedAt)||Date.now(),cr={v:x.color,t,period:x.period,number:x.number,source:p.source},sr={v:x.size,t,period:x.period,number:x.number,source:p.source};
-    data.colors.unshift(cr);data.sizes.unshift(sr);
+    if(!['RED','GREEN','VIOLET'].includes(x.color)||!['BIG','SMALL'].includes(x.size))continue;
+    const t=Number(x.capturedAt)||Date.now();
+    data.colors.unshift({v:x.color,t,period:x.period,number:Number(x.number),source:p.source});
+    data.sizes.unshift({v:x.size,t,period:x.period,number:Number(x.number),source:p.source});
    }
    data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);
-   safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render();
+   safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));
+   numberHistory=incoming.slice(0,500);
+   databaseStatus='LIVE FEED · '+numberHistory.length+' RESULTS';
+   render();
+   // Save only newly received rounds. Do not repeatedly insert the full 100-row snapshot.
+   await saveHistoryToDatabase(fresh,requestTimer);
+  }else if(incoming.length){
+   // Keep number estimates warm from the live provider snapshot without a full DB reload.
+   numberHistory=incoming.slice(0,500);
+   databaseStatus='LIVE FEED · '+numberHistory.length+' RESULTS';
   }
-  // Always backfill the complete provider snapshot into SQLite, even when browser-local
-  // history already contains those periods. INSERT OR IGNORE makes this idempotent.
-  if(incoming.length){await saveHistoryToDatabase(incoming,requestTimer);await syncDatabase();}
   status.textContent='SOURCE ONLINE · '+p.game;
-  document.getElementById('sourcePeriod').textContent=p.latest.period;
-  document.getElementById('sourceLatest').textContent='Number '+p.latest.number+' · '+p.latest.color+' · '+p.latest.size;
-  time.textContent=p.count+' settled records received · '+new Date(p.fetchedAt).toLocaleTimeString('en-IN')+(p.verifiedAgainstDhaniWin?' · DhaniWin verified':' · provider match pending');
- }catch(e){if(requestTimer===selectedTimer){status.textContent='SOURCE OFFLINE';time.textContent=(e.name==='TimeoutError'?'Feed timeout · 18 seconds':e.message)+' · Last local history remains unchanged.';}}
- finally{sourceSyncBusy=false;}
+  if(p.latest){
+   document.getElementById('sourcePeriod').textContent=p.latest.period||'—';
+   document.getElementById('sourceLatest').textContent='Number '+p.latest.number+' · '+p.latest.color+' · '+p.latest.size;
+  }
+  time.textContent=p.count+' settled records · refreshed '+new Date(p.fetchedAt).toLocaleTimeString('en-IN')+' · external provider, not DhaniWin-verified';
+ }catch(e){
+  if(requestTimer===selectedTimer){status.textContent='SOURCE OFFLINE';time.textContent=(e.name==='TimeoutError'?'Feed timeout · 9 seconds':e.message)+' · Saved history retained.';}
+ }finally{sourceSyncBusy=false;}
 }
-setInterval(syncExternalSource,30000);syncExternalSource();
-setInterval(syncDatabase,15000);syncDatabase();
+setInterval(syncExternalSource,7000);syncExternalSource();
+setInterval(syncDatabase,60000);syncDatabase();
 setInterval(renderLiveTimer,1000);renderLiveTimer();
 async function pollReaderStatus(){try{const r=await fetch('/api/wingo/status?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('status unavailable');const x=await r.json();const age=x.lastSeenAgeMs;const frame=x.lastFrameAgeMs;const timer=x.lastTimerAgeMs;const result=x.lastResultAgeMs;const online=age!==null&&age<10000;const frameLive=frame!==null&&frame<8000;const timerLive=timer!==null&&timer<8000;const status=document.getElementById('readerStatus');if(online){status.textContent=frameLive?'ANDROID ONLINE · LIVE PREVIEW':timerLive?'ANDROID ONLINE · TIMER LIVE':'ANDROID ONLINE · NO FRESH SCREEN';}else{status.textContent='ANDROID NOT CONNECTED';}const fmt=v=>v===null?'never':Math.floor(v/1000)+'s ago';document.getElementById('readerDiag').textContent='Reader: '+fmt(age)+' · Frame: '+fmt(frame)+' · Timer: '+fmt(timer)+' · New result: '+fmt(result)+' · Server history: '+x.resultsCount;}catch(e){document.getElementById('readerStatus').textContent='STATUS CHECK FAILED';document.getElementById('readerDiag').textContent='Server diagnostics unavailable.'}}
-setInterval(pollReaderStatus,3000);pollReaderStatus();
+setInterval(pollReaderStatus,5000);pollReaderStatus();
 function selectTimer(t){
  if(!["30S","1M","3M","5M"].includes(t)||t===selectedTimer)return;
  safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));
@@ -312,7 +322,7 @@ function selectTimer(t){
  data=loadHistoryForTimer(t);numberHistory=[];databaseStatus="CONNECTING";
  SCORE_KEY=scoreKeyForTimer(t);predictionScore=loadPredictionScore(SCORE_KEY);
  NUMBER_SCORE_KEY=numberScoreKeyForTimer(t);numberPrediction=loadNumberPrediction(NUMBER_SCORE_KEY);
- render();renderLiveTimer();pollLiveTimer();syncDatabase();syncExternalSource();if(t==="30S")syncNow();
+ render();renderLiveTimer();pollLiveTimer();syncDatabase();syncExternalSource();
 }
 function renderLiveTimer(){
  const now=Date.now(),snapshot=liveSnapshot&&liveSnapshot.timer===selectedTimer?liveSnapshot:null;
