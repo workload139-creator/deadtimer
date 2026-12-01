@@ -131,7 +131,7 @@ setTheme(safeStorageGet('deadtimer_wingo_theme_v1')||'neon');
 const KEY='deadtimer_wingo30_v1';let data;try{data=JSON.parse(safeStorageGet(KEY)||'{"colors":[],"sizes":[]}')}catch(e){data={colors:[],sizes:[]}};data.colors=Array.isArray(data.colors)?data.colors:[];data.sizes=Array.isArray(data.sizes)?data.sizes:[];
 function persist(){safeStorageSet(KEY,JSON.stringify(data));render()}
 const PAIR_KEY_STORE='deadtimer_wingo_pair_key_v1';
-let numberHistory=[];let databaseStatus='CONNECTING';
+let numberHistory=[];let databaseStatus='CONNECTING';let lastMigrationSignature='';
 function createPairingKey(){
  try{
   const cryptoApi=window.crypto;
@@ -161,6 +161,9 @@ async function syncDatabase(){
   if(!r.ok)throw new Error('Database read unavailable');
   const p=await r.json();
   const incoming=p.results||[];
+  const incomingKey=incoming.map(x=>String(x.period||'')+':'+String(x.number??'')).join('|');
+  const oldHistoryKey=numberHistory.map(x=>String(x.period||'')+':'+String(x.number??'')).join('|');
+  const historyChanged=!!incoming.length&&incomingKey!==oldHistoryKey;
   const knownPeriods=new Set(numberHistory.map(x=>String(x.period||'')));
   const fresh=incoming.filter(x=>x.period&&!knownPeriods.has(String(x.period))).sort((a,b)=>(Number(a.capturedAt)||0)-(Number(b.capturedAt)||0));
   if(fresh.length&&numberPrediction.pending){
@@ -183,7 +186,8 @@ async function syncDatabase(){
   data.colors.forEach(x=>{if(x.period&&Number.isInteger(Number(x.number)))localByPeriod.set(x.period,{period:x.period,number:Number(x.number),color:x.v});});
   data.sizes.forEach(x=>{if(x.period&&Number.isInteger(Number(x.number))){const item=localByPeriod.get(x.period)||{period:x.period,number:Number(x.number)};item.size=x.v;item.capturedAt=Number(x.t)||Date.now();localByPeriod.set(x.period,item);}});
   const migration=[...localByPeriod.values()].filter(x=>x.color&&x.size&&Number.isInteger(x.number)).map(x=>({...x,source:'local-history-migration'}));
-  if(migration.length) saveHistoryToDatabase(migration);
+  const migrationSignature=migration.map(x=>String(x.period||'')).join('|');
+  if(migration.length&&migrationSignature!==lastMigrationSignature){lastMigrationSignature=migrationSignature;saveHistoryToDatabase(migration);}
   let changed=false;
   for(const x of numberHistory.slice().reverse()){
    if(!x.period)continue;
@@ -191,8 +195,8 @@ async function syncDatabase(){
    if(!data.sizes.some(z=>z.period===x.period)){data.sizes.unshift({v:x.size,t:Number(x.capturedAt)||Date.now(),period:x.period,number:x.number,source:x.source});changed=true;}
   }
   if(changed){data.colors=data.colors.slice(0,10000);data.sizes=data.sizes.slice(0,10000);safeStorageSet(KEY,JSON.stringify(data));}
-  // Always refresh every forecast after SQLite sync, even when periods already exist locally.
-  render();
+  // Recalculate the heavy dashboard only when actual history changed.
+  if(changed||historyChanged)render();
  }catch(e){databaseStatus='DATABASE OFFLINE';renderNumberGuess();}
 }
 
@@ -215,8 +219,7 @@ async function syncExternalSource(){
    data.colors.unshift(cr);data.sizes.unshift(sr);
    data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);changed=true;
   }
-  if(changed){safeStorageSet(KEY,JSON.stringify(data));render();}
-  saveHistoryToDatabase(p.results||[]); syncDatabase();
+  if(changed){safeStorageSet(KEY,JSON.stringify(data));render();saveHistoryToDatabase(p.results||[]);syncDatabase();}
   status.textContent='SOURCE ONLINE · '+p.game;
   document.getElementById('sourcePeriod').textContent=p.latest.period;
   document.getElementById('sourceLatest').textContent='Number '+p.latest.number+' · '+p.latest.color+' · '+p.latest.size;
