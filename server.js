@@ -17,7 +17,19 @@ const PERMANENT_INVITE_ID = "0f54939428a80332658dc7a68adfc15810db";
 let activeAdminId = null;
 
 app.use(express.json({ limit: "900kb" }));
-app.use(express.static("public"));
+app.use(express.static("public", {
+  etag: true,
+  lastModified: true,
+  setHeaders(res, filePath) {
+    // Keep HTML fresh after deploys, but let repeat visits reuse it briefly.
+    if (filePath.endsWith(".html")) {
+      res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
+    } else {
+      // Static images, stylesheets and scripts rarely change; avoid needless re-downloads.
+      res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+    }
+  }
+}));
 app.get("/wingo-panel", (_req, res) => res.sendFile(__dirname + "/public/wingo-panel.html"));
 
 // DeadTimer's own SQLite database. Render Free storage is ephemeral; mount a disk for durability.
