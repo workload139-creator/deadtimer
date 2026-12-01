@@ -480,8 +480,6 @@ function advancedSizeForecast(){
  const warmup=Math.min(25,Math.max(8,Math.floor(h.length/3)));
  for(let i=warmup;i<h.length;i++){
   const past=h.slice(Math.max(0,i-300),i);
-  const cutoff=Number(h[i].t)||0;
-  const pastNumbers=usingNumberFallback?[]:numberHistory.filter(x=>!cutoff||!Number(x.capturedAt)||Number(x.capturedAt)<cutoff);
   const pastPeriods=new Set(past.map(x=>String(x.period||'')).filter(Boolean));
   const chronologicalNumbers=chronologicalNumberRecords(numberHistory);
   const pastNumbers=usingNumberFallback?[]:chronologicalNumbers.filter(x=>x.period&&pastPeriods.has(String(x.period)));
