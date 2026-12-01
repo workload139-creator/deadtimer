@@ -152,12 +152,16 @@ app.get("/api/wingo/source", async (req,res) => {
     return res.json({...cached,cacheHit:true});
   }
   try {
-    const url="https://draw.ar-lottery01.com/WinGo/"+game+"/GetHistoryIssuePage.json?pageNo=1&pageSize=100&_="+Date.now();
-    const upstream=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"Mozilla/5.0 DeadTimer/1.0"},signal:AbortSignal.timeout(9000)});
-    if(!upstream.ok) throw new Error("Upstream HTTP "+upstream.status);
-    const payload=await upstream.json();
-    const list=payload?.data?.list;
-    if(!Array.isArray(list)) throw new Error("Unexpected upstream history format.");
+    const pages=await Promise.all([1,2,3,4,5].map(async pageNo=>{
+      const url="https://draw.ar-lottery01.com/WinGo/"+game+"/GetHistoryIssuePage.json?pageNo="+pageNo+"&pageSize=100&_="+Date.now();
+      const upstream=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"Mozilla/5.0 DeadTimer/1.0"},signal:AbortSignal.timeout(9000)});
+      if(!upstream.ok) throw new Error("Upstream HTTP "+upstream.status);
+      const payload=await upstream.json();
+      const list=payload?.data?.list;
+      if(!Array.isArray(list)) throw new Error("Unexpected upstream history format.");
+      return list;
+    }));
+    const list=pages.flat();
     const results=list.map(item=>{
       const period=String(item?.issueNumber||"").trim();
       const raw=String(item?.number??"").trim();
