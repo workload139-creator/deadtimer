@@ -679,7 +679,7 @@ function ensurePendingPredictions(){
   if(old&&old.anchor===anchor){if(!predicted)predictionScore.pending[kind]=null;return;}
   const features=predictionFeatures(h,keys,model);
   predictionScore.pending[kind]=predicted?{anchor,predicted,createdAt:Date.now(),features,modelRevision:gate&&gate.revision||0}:null;
-  {const valueId=kind==='size'?'nextSize':'nextColor',tagId=kind==='size'?'sizeTag':'colorTag',label=kind==='size'?'sizeDetail':'colorDetail',el=document.getElementById(label),v=document.getElementById(valueId),t=document.getElementById(tagId);if(gate&&gate.lastRate!==undefined&&gate.revision>0&&el)el.textContent+=' · Revision '+gate.revision+' · '+(gate.strategy||'adaptive')+' · last 25 '+gate.lastHits+'/25 ('+gate.lastRate+'%). '+(model.detail||'Refreshed from up to 500 results.');if(model.weak||(gate&&gate.cautious)){if(v)v.textContent='WAIT · NO VALIDATED EDGE';if(t){t.textContent=gate&&gate.cautious?'PAUSED · LAST 25 BELOW 55%':'LOW CONFIDENCE · WAIT';t.className='tag weak';}if(el)el.textContent+=' Shadow forecast is still tracked internally; visible pick is paused until validation improves.';}}
+  {const valueId=kind==='size'?'nextSize':'nextColor',tagId=kind==='size'?'sizeTag':'colorTag',label=kind==='size'?'sizeDetail':'colorDetail',el=document.getElementById(label),v=document.getElementById(valueId),t=document.getElementById(tagId);if(gate&&gate.lastRate!==undefined&&gate.revision>0&&el)el.textContent+=' · Revision '+gate.revision+' · '+(gate.strategy||'adaptive')+' · last 25 '+gate.lastHits+'/25 ('+gate.lastRate+'%). '+(model.detail||'Refreshed from up to 500 results.');if(model.weak||(gate&&gate.cautious)){if(v)v.textContent=predicted||'WAIT';if(t){t.textContent=gate&&gate.cautious?'LOW CONFIDENCE · LAST 25 BELOW 55%':'LOW CONFIDENCE · NO PROVEN EDGE';t.className='tag weak';}if(el)el.textContent+=' Showing the model top-ranked colour/size as an estimate only; no validated edge is established.';}}
 
  });
  safeStorageSet(SCORE_KEY,JSON.stringify(predictionScore));
@@ -935,10 +935,14 @@ function render(){
  put('currentSizeTime',ls?'Period '+(ls.period||'—')+' · '+fmtTime(ls.t):'Size result ka wait.');
  put('currentNumber',latest?String(latest.number):'—');
  put('currentNumberTime',latest?'Period '+(latest.period||'—')+' · '+fmtTime(Number(latest.capturedAt)||Number(latest.t)||Date.now()):'Number result ka wait.');
- try{setTrend('size',advancedSizeForecast().forecast);}catch(e){setTrend('size',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Size estimate update ho raha hai.',weak:true});}
- try{setTrend('color',trend(colors.map(x=>({v:x.v,t:x.t,period:x.period})).reverse(),['RED','GREEN','VIOLET']));}catch(e){setTrend('color',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Colour estimate update ho raha hai.',weak:true});}
- ensurePendingPredictions();
- renderNumberGuess();
+ // Paint the live dashboard first; run heavier model/backtest work after the first screen is visible.
+ const refreshForecasts=()=>{
+  try{setTrend('size',advancedSizeForecast().forecast);}catch(e){setTrend('size',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Size estimate update ho raha hai.',weak:true});}
+  try{setTrend('color',trend(colors.map(x=>({v:x.v,t:x.t,period:x.period})).reverse(),['RED','GREEN','VIOLET']));}catch(e){setTrend('color',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Colour estimate update ho raha hai.',weak:true});}
+  ensurePendingPredictions();
+  renderNumberGuess();
+ };
+ if(typeof requestIdleCallback==='function')requestIdleCallback(refreshForecasts,{timeout:900});else setTimeout(refreshForecasts,40);
  const historyMap=new Map();
  const addHistory=(period,t,fields)=>{
   const key=period?'p:'+String(period):'t:'+String(t||0);
