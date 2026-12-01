@@ -218,7 +218,22 @@ async function syncDatabase(){
 }
 
 function copyPairKey(){const status=document.getElementById('readerTime');if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){navigator.clipboard.writeText(pairKey).then(()=>{if(status)status.textContent='Pairing key copied.'}).catch(()=>{if(status)status.textContent='Key ko press karke copy karein: '+pairKey});}else if(status){status.textContent='Key ko press karke copy karein: '+pairKey;}}
-async function syncNow(){try{const r=await fetch('/api/wingo/results?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('Server sync unavailable');const payload=await r.json();let changed=false;for(const x of (payload.results||[]).slice().reverse()){if(!x.period)continue;if(data.colors.some(z=>z.period===x.period)||data.sizes.some(z=>z.period===x.period))continue;const t=Number(x.capturedAt)||Date.now();const cr={v:x.color,t,period:x.period,number:x.number},sr={v:x.size,t,period:x.period,number:x.number};recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);data.colors.unshift(cr);data.sizes.unshift(sr);ensurePendingPredictions();data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);changed=true;}if(changed){safeStorageSet(KEY,JSON.stringify(data));render();}document.getElementById('readerTime').textContent=payload.results?.length?'History mein '+payload.results.length+' parsed result(s) available.':'Android app se pehla result aane ka wait.';}catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.'}}
+async function syncNow(){
+ try{
+  const r=await fetch('/api/wingo/results?key='+encodeURIComponent(pairKey)+'&timer='+encodeURIComponent(selectedTimer),{cache:'no-store'});
+  if(!r.ok)throw new Error('Server sync unavailable');
+  const payload=await r.json();let changed=false;
+  for(const x of (payload.results||[]).slice().reverse()){
+   const period=String(x.period||'');if(!period)continue;
+   const t=Number(x.capturedAt)||Date.now(),color=String(x.color||'').toUpperCase(),size=String(x.size||'').toUpperCase();
+   const hasColor=data.colors.some(z=>String(z.period||'')===period),hasSize=data.sizes.some(z=>String(z.period||'')===period);
+   if(!hasColor&&['RED','GREEN','VIOLET'].includes(color)){const cr={v:color,t,period,number:x.number,source:'android-ocr'};recordPredictionOutcome('color',cr);data.colors.unshift(cr);changed=true;}
+   if(!hasSize&&['BIG','SMALL'].includes(size)){const sr={v:size,t,period,number:x.number,source:'android-ocr'};recordPredictionOutcome('size',sr);data.sizes.unshift(sr);changed=true;}
+  }
+  if(changed){data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);safeStorageSet(KEY,JSON.stringify(data));render();}
+  document.getElementById('readerTime').textContent=payload.results?.length?'History mein '+payload.results.length+' parsed result(s) available.':'Android app se pehla result aane ka wait.';
+ }catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.';}
+}
 setInterval(syncNow,3000);syncNow();
 async function syncExternalSource(){
  const status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
@@ -240,7 +255,7 @@ async function syncExternalSource(){
   rowsToSave.forEach(x=>numberMap.set(x.period,x));
   if(rowsToSave.length)numberHistory=[...numberMap.values()].sort((a,b)=>String(b.period||'').localeCompare(String(a.period||''),'en',{numeric:true})).slice(0,500);
   if(changed){data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);safeStorageSet(KEY,JSON.stringify(data));}
-  if(rowsToSave.length){render();saveHistoryToDatabase(rowsToSave);syncDatabase();}
+  if(rowsToSave.length){render();await saveHistoryToDatabase(rowsToSave);await syncDatabase();}
   status.textContent='SOURCE ONLINE · '+p.game;
   document.getElementById('sourcePeriod').textContent=p.latest.period;
   document.getElementById('sourceLatest').textContent='Number '+p.latest.number+' · '+p.latest.color+' · '+p.latest.size;
