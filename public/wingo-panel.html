@@ -681,7 +681,12 @@ function renderFusionPatternLab(){
  document.getElementById('fpFinalTag').className='tag weak';
  const agreement=nums.length&&sizes.length?(numberSizePick===sizeModel.pick?'Both pattern tracks agree.':'Number-derived and direct size patterns differ.'):'One pattern track is missing; fusion is provisional.';
  document.getElementById('fpFinalInfo').textContent=agreement+' Combined share: BIG '+(fusion.BIG*100).toFixed(1)+'% / SMALL '+(fusion.SMALL*100).toFixed(1)+'%.';
- document.getElementById('fpMatches').innerHTML='<span class="chip">NUMBER: '+numberModel.historyCount+' records · '+numberModel.ordersUsed+' pattern lengths+'</span><span class="chip">SIZE: '+sizeModel.historyCount+' records · '+sizeModel.ordersUsed+' pattern lengths+'</span><span class="chip">Number-derived size: '+(nums.length?numberSizePick:'unavailable')+'</span><span class="chip">Direct size pattern: '+(sizes.length?sizeModel.pick:'unavailable')+'</span>';
+ document.getElementById('fpMatches').innerHTML=[
+  '<span class="chip">NUMBER: '+numberModel.historyCount+' records · '+numberModel.ordersUsed+' pattern lengths</span>',
+  '<span class="chip">SIZE: '+sizeModel.historyCount+' records · '+sizeModel.ordersUsed+' pattern lengths</span>',
+  '<span class="chip">Number-derived size: '+(nums.length?numberSizePick:'unavailable')+'</span>',
+  '<span class="chip">Direct size pattern: '+(sizes.length?sizeModel.pick:'unavailable')+'</span>'
+ ].join('');
  document.getElementById('fpBreakdown').textContent='Number-derived BIG/SMALL = '+(digitSize.BIG*100).toFixed(1)+'% / '+(digitSize.SMALL*100).toFixed(1)+'% · Direct size-pattern share = '+(sizeModel.probs.BIG*100).toFixed(1)+'% / '+(sizeModel.probs.SMALL*100).toFixed(1)+'% · Fusion = 50% number model + 50% size pattern. A tie means no clear top rank.';
 }
 
