@@ -261,10 +261,14 @@ async function syncNow(){
  }catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.'}
 }
 setInterval(syncNow,3000);syncNow();
+let sourceSyncBusy=false;
 async function syncExternalSource(){
+ if(sourceSyncBusy)return;
+ sourceSyncBusy=true;
  const requestTimer=selectedTimer,status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
+ status.textContent='SYNCING…';time.textContent='30S history feed se response ka wait.';
  try{
-  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(requestTimer),{cache:'no-store'});
+  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(requestTimer),{cache:'no-store',signal:AbortSignal.timeout(18000)});
   const p=await r.json();
   if(requestTimer!==selectedTimer)return;
   if(!r.ok||!p.ok)throw new Error(p.error||'Source unavailable');
@@ -291,7 +295,8 @@ async function syncExternalSource(){
   document.getElementById('sourcePeriod').textContent=p.latest.period;
   document.getElementById('sourceLatest').textContent='Number '+p.latest.number+' · '+p.latest.color+' · '+p.latest.size;
   time.textContent=p.count+' settled records received · '+new Date(p.fetchedAt).toLocaleTimeString('en-IN')+(p.verifiedAgainstDhaniWin?' · DhaniWin verified':' · provider match pending');
- }catch(e){if(requestTimer!==selectedTimer)return;status.textContent='SOURCE OFFLINE';time.textContent=e.message+' · Last local history remains unchanged.';}
+ }catch(e){if(requestTimer===selectedTimer){status.textContent='SOURCE OFFLINE';time.textContent=(e.name==='TimeoutError'?'Feed timeout · 18 seconds':e.message)+' · Last local history remains unchanged.';}}
+ finally{sourceSyncBusy=false;}
 }
 setInterval(syncExternalSource,30000);syncExternalSource();
 setInterval(syncDatabase,15000);syncDatabase();
@@ -927,6 +932,22 @@ function renderLast500Analysis(nums,numberModel,sizeModel,digitSize){
  set('p500Counts','NUMBER '+nums.length+'/500 · SIZE '+sizeModel.historyCount+'/500 · COLOUR '+colors.length+'/500 · Colour support '+colorModel.support+' · Number support '+numberModel.support+' · Size support '+sizeModel.support);
 }
 
+function renderHistoryStatistics(){
+ const colors=cleanHistory(data.colors,['RED','GREEN','VIOLET']).slice(-500);
+ const sizes=cleanHistory(data.sizes,['BIG','SMALL']).slice(-500);
+ const paint=(rows,keys,leadId,countId,totalId,barsId)=>{
+  const counts=tally(rows,keys),total=rows.length;
+  const max=Math.max(...keys.map(k=>counts[k]),0);
+  const leader=total?keys.filter(k=>counts[k]===max).join(' / '):'—';
+  const lead=document.getElementById(leadId),count=document.getElementById(countId),sum=document.getElementById(totalId),bars=document.getElementById(barsId);
+  if(lead)lead.textContent=leader;
+  if(count)count.textContent=total+' records';
+  if(sum)sum.textContent=String(total);
+  if(bars)bars.innerHTML=keys.map(k=>'<div class="small" style="display:flex;justify-content:space-between"><span>'+k+'</span><b>'+counts[k]+' / '+total+' · '+(total?(counts[k]/total*100).toFixed(1):'0.0')+'%</b></div><div class="bar"><i style="width:'+(total?counts[k]/total*100:0)+'%"></i></div>').join('');
+ };
+ paint(colors,['RED','GREEN','VIOLET'],'leadC','countC','totalColors','colorBars');
+ paint(sizes,['BIG','SMALL'],'leadS','countS','totalSizes','sizeBars');
+}
 function renderPredictionTriptych(){
  const el=document.getElementById('predictionTriptychRows');if(!el)return;
  const nums=chronologicalNumberRecords(numberHistory),latestNumber=nums[nums.length-1]||null;
@@ -976,6 +997,7 @@ function render(){
    ['pattern lab',renderPatternLab],
    ['prediction score',renderPredictionScore],
    ['model audit',renderModelAssistant],
+   ['history statistics',renderHistoryStatistics],
    ['number/size fusion',renderFusionPatternLab]
   ];
   panels.forEach(([name,fn])=>{try{fn();}catch(e){console.warn(name+' render failed',e);}});
