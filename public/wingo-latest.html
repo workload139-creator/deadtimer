@@ -305,7 +305,7 @@ function renderLiveTimer(){
  const seconds=Math.floor(Date.now()/1000),remain=duration-(seconds%duration);
  const mm=String(Math.floor(remain/60)).padStart(2,"0"),ss=String(remain%60).padStart(2,"0");
  document.getElementById("liveTimerName").textContent=({"30S":"30 SECOND TIMER","1M":"1 MINUTE TIMER","3M":"3 MINUTE TIMER","5M":"5 MINUTE TIMER"})[selectedTimer]+" · LOCAL CLOCK";
- document.querySelectorAll("#timerTabs button").forEach(btn=>{const on=btn.textContent.replace(/\\s/g,"").toUpperCase().startsWith(selectedTimer);btn.style.outline=on?"2px solid #55e4d4":"none";});
+ document.querySelectorAll("#timerTabs button").forEach(btn=>{const on=btn.textContent.replaceAll(" ","").toUpperCase().startsWith(selectedTimer);btn.style.outline=on?"2px solid #55e4d4":"none";});
  document.getElementById("liveCountdown").textContent=mm+":"+ss;
  const state=document.getElementById("liveState");state.textContent="LOCAL ROUND CLOCK · RUNNING";state.className="tag weak";
  document.getElementById("livePeriod").textContent="Selected "+selectedTimer+" interval · next local boundary "+new Date((Math.floor(seconds/duration)+1)*duration*1000).toLocaleTimeString("en-IN")+". Yeh local countdown hai, DhaniWin server timer nahi.";
