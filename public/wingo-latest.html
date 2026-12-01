@@ -281,8 +281,11 @@ async function syncExternalSource(){
     data.colors.unshift(cr);data.sizes.unshift(sr);
    }
    data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);
-   safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render();await saveHistoryToDatabase(p.results||[],requestTimer);await syncDatabase();
+   safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render();
   }
+  // Always backfill the complete provider snapshot into SQLite, even when browser-local
+  // history already contains those periods. INSERT OR IGNORE makes this idempotent.
+  if(incoming.length){await saveHistoryToDatabase(incoming,requestTimer);await syncDatabase();}
   status.textContent='SOURCE ONLINE · '+p.game;
   document.getElementById('sourcePeriod').textContent=p.latest.period;
   document.getElementById('sourceLatest').textContent='Number '+p.latest.number+' · '+p.latest.color+' · '+p.latest.size;
@@ -309,13 +312,15 @@ function renderLiveTimer(){
  const age=capturedAt?Math.max(0,now-capturedAt):Infinity;
  const fresh=!!snapshot&&age<=8000;
  const elapsed=fresh?Math.floor(age/1000):0;
- const remain=fresh?Math.max(0,Number(snapshot.secondsRemaining)-elapsed):null;
- const mm=remain===null?'--':String(Math.floor(remain/60)).padStart(2,"0"),ss=remain===null?'--':String(remain%60).padStart(2,"0");
+ const interval=selectedTimer==='30S'?30:selectedTimer==='1M'?60:selectedTimer==='3M'?180:300;
+ const localRemain=interval-(Math.floor(now/1000)%interval);
+ const remain=fresh?Math.max(0,Number(snapshot.secondsRemaining)-elapsed):localRemain;
+ const mm=String(Math.floor(remain/60)).padStart(2,"0"),ss=String(remain%60).padStart(2,"0");
  document.getElementById("liveTimerName").textContent=({"30S":"30 SECOND TIMER","1M":"1 MINUTE TIMER","3M":"3 MINUTE TIMER","5M":"5 MINUTE TIMER"})[selectedTimer];
  document.querySelectorAll("#timerTabs button").forEach(btn=>{const on=btn.textContent.replace(/\\s/g,"").toUpperCase().startsWith(selectedTimer);btn.style.outline=on?"2px solid #55e4d4":"none";});
- document.getElementById("liveCountdown").textContent=remain===null?'--:--':mm+":"+ss;
- const state=document.getElementById("liveState");state.textContent=fresh?'ANDROID OCR · TIMER LIVE':'WAITING FOR ANDROID TIMER';state.className='tag'+(fresh?'':' weak');
- document.getElementById("livePeriod").textContent=fresh?'Reader timer · '+(snapshot.period||'period unavailable')+' · OCR updated '+Math.floor(age/1000)+'s ago':'Android Reader se '+selectedTimer+' timer reading aane ka wait. Local clock ko actual game timer ke roop mein nahi dikhaya ja raha.';
+ document.getElementById("liveCountdown").textContent=mm+":"+ss;
+ const state=document.getElementById("liveState");state.textContent=fresh?'ANDROID OCR · TIMER LIVE':'LOCAL CLOCK · NOT DHANIWIN VERIFIED';state.className='tag'+(fresh?'':' weak');
+ document.getElementById("livePeriod").textContent=fresh?'Reader timer · '+(snapshot.period||'period unavailable')+' · OCR updated '+Math.floor(age/1000)+'s ago':'Local '+selectedTimer+' countdown · Android Reader connect hone par OCR timer isse replace karega. Yeh DhaniWin server time ki confirmation nahi hai.';
 }
 function advancePredictionGate(kind){const g=predictionScore.gates[kind];if(g&&g.remaining>0){g.remaining--;if(g.remaining<=0){g.remaining=0;g.paused=false;g.reason='Recheck after 25 actual rounds';}}}
 function addColor(v){advancePredictionGate('color');const rec={v,t:Date.now()};recordPredictionOutcome('color',rec);data.colors.unshift(rec);data.colors=data.colors.slice(0,10000);persist()}
@@ -675,7 +680,7 @@ function ensurePendingPredictions(){
   const anchor=latest.period||String(latest.t);
   const old=predictionScore.pending[kind],gate=predictionScore.gates[kind];
   const model=gate&&gate.strategy==='pattern-refresh'?(revised25Forecast(arr,keys,gate)||(kind==='size'?advancedSizeForecast().forecast:trend(arr,keys))):(kind==='size'?advancedSizeForecast().forecast:trend(arr,keys));
-  const predicted=model.pick.startsWith('WATCH: ')?model.pick.slice(7):model.pick.startsWith('PICK: ')?model.pick.slice(6):null;
+  const predicted=model.pick.startsWith('WATCH: ')?model.pick.slice(7):model.pick.startsWith('PICK: ')?model.pick.slice(6):(keys.includes(model.pick)?model.pick:null);
   if(old&&old.anchor===anchor){if(!predicted)predictionScore.pending[kind]=null;return;}
   const features=predictionFeatures(h,keys,model);
   predictionScore.pending[kind]=predicted?{anchor,predicted,createdAt:Date.now(),features,modelRevision:gate&&gate.revision||0}:null;
@@ -799,11 +804,11 @@ function renderNumberAudit(valid){
  const sizeShares={BIG:0,SMALL:0};const probs=numberDistribution(valid);probs.forEach((p,i)=>sizeShares[numberSize(i)]+=p);
  const pick=sizeShares.BIG===sizeShares.SMALL?'TIE':sizeShares.BIG>sizeShares.SMALL?'BIG':'SMALL';
  const sizeGap=Math.abs(sizeShares.BIG-sizeShares.SMALL);
- document.getElementById('numberSizePick').textContent=valid.length>=60&&sizeGap>=0.10?pick:'WAIT · LOW EDGE';
- document.getElementById('numberSizeTag').textContent=valid.length<30?'LOW DATA · NUMBER MODEL':sizeGap>=0.10?'TOP RANK · NOT GUARANTEED':'LOW CONFIDENCE · SHADOW ONLY';
+ document.getElementById('numberSizePick').textContent=valid.length?pick:'WAIT';
+ document.getElementById('numberSizeTag').textContent=valid.length<30?'LOW DATA · TOP RANK ONLY':sizeGap>=0.10?'TOP RANK · NOT GUARANTEED':'LOW CONFIDENCE · TOP RANK ONLY';
  document.getElementById('numberSizeTag').className='tag weak';
  document.getElementById('numberSizeDetail').textContent='Number model share: BIG '+(sizeShares.BIG*100).toFixed(1)+'% / SMALL '+(sizeShares.SMALL*100).toFixed(1)+'% · 0–4 SMALL, 5–9 BIG. Statistical ranking only.';
- const topPick=valid.length>=60&&sizeGap>=0.10?pick:'WAIT';
+ const topPick=valid.length?pick:'WAIT';
  const topSize=document.getElementById('topNumberSize');if(topSize)topSize.textContent=topPick;
  const topSizeTag=document.getElementById('topNumberSizeTag');if(topSizeTag){topSizeTag.textContent=valid.length<30?'LOW DATA':topPick==='WAIT'?'LOW CONFIDENCE':'NUMBER MODEL · ESTIMATE';topSizeTag.className='tag weak';}
  const topSizeDetail=document.getElementById('topNumberSizeDetail');if(topSizeDetail)topSizeDetail.textContent='BIG '+(sizeShares.BIG*100).toFixed(1)+'% / SMALL '+(sizeShares.SMALL*100).toFixed(1)+'% · 0–4 SMALL, 5–9 BIG';
@@ -820,10 +825,10 @@ function renderNumberGuess(){
  const ranked=probs.map((n,i)=>({n,i})).sort((a,b)=>b.n-a.n);
  const pick=ranked[0],tag=document.getElementById('numberTag');
  const numberEdge=valid.length>=60&&pick.n>=0.20;
- el.textContent=numberEdge?String(pick.i):'WAIT · LOW EDGE';
- tag.textContent=numberEdge?'TOP RANK · NOT GUARANTEED':valid.length<30?'LOW DATA · SHADOW ONLY':'LOW CONFIDENCE · SHADOW ONLY';tag.className='tag weak';
+ el.textContent=valid.length?String(pick.i):'WAIT';
+ tag.textContent=numberEdge?'TOP RANK · NOT GUARANTEED':valid.length<30?'LOW DATA · TOP RANK ONLY':'LOW CONFIDENCE · TOP RANK ONLY';tag.className='tag weak';
  const share=valid.length?pick.n*100:0;
- const topNumber=document.getElementById('topNextNumber');if(topNumber)topNumber.textContent=numberEdge?String(pick.i):'WAIT';
+ const topNumber=document.getElementById('topNextNumber');if(topNumber)topNumber.textContent=valid.length?String(pick.i):'WAIT';
  const topNumberTag=document.getElementById('topNumberTag');if(topNumberTag){topNumberTag.textContent=numberEdge?'TOP RANK · ESTIMATE':valid.length<30?'LOW DATA':'LOW CONFIDENCE';topNumberTag.className='tag weak';}
  const topNumberDetail=document.getElementById('topNumberDetail');if(topNumberDetail)topNumberDetail.textContent=valid.length+' results · top share '+share.toFixed(1)+'% · top 3 '+ranked.slice(0,3).map(x=>x.i).join(', ');
  document.getElementById('numberDetail').textContent=databaseStatus+' · '+valid.length+' saved number results · model rank share '+share.toFixed(1)+'%. Top 3: '+ranked.slice(0,3).map(x=>x.i).join(', ')+'. Ranking only, not reliable odds.';
