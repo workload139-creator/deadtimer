@@ -432,8 +432,8 @@ function mergeTrack(local,source,keys){
  return [...map.values()].sort((a,b)=>(Number(b.t)||0)-(Number(a.t)||0)).slice(0,500);
 }
 function advancedSizeForecast(){
- const fromNumbers=chronologicalNumberRecords(numberHistory).filter(x=>['BIG','SMALL'].includes(String(x.size||'').toUpperCase())).map(x=>({v:String(x.size).toUpperCase(),t:Number(x.capturedAt)||Number(x.t)||0,period:x.period,source:'number-feed'}));
- const manual=cleanHistory(mergeTrack(data.sizes,fromNumbers,['BIG','SMALL']),['BIG','SMALL']);
+ const fromSizeRecords=chronologicalNumberRecords(numberHistory).filter(x=>['BIG','SMALL'].includes(String(x.size||'').toUpperCase())).map(x=>({v:String(x.size).toUpperCase(),t:Number(x.capturedAt)||Number(x.t)||0,period:x.period,source:'number-feed'}));
+ const manual=cleanHistory(mergeTrack(data.sizes,fromSizeRecords,['BIG','SMALL']),['BIG','SMALL']);
  // If the manual size track is empty, derive a clearly-labelled fallback from saved digits (0-4 SMALL, 5-9 BIG).
  const fromNumbers=chronologicalNumberRecords(numberHistory).map(x=>({v:numberSize(x.number),t:Number(x.capturedAt)||Number(x.t)||0,period:x.period,source:'number-derived'}));
  const usingNumberFallback=manual.length===0&&fromNumbers.length>0;
