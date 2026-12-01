@@ -304,12 +304,29 @@ function adaptiveDecay(history,keys){
  return{decay:scores[0].decay,score:scores[0].rate,tested:scores[0].tested,candidates:scores};
 }
 
+
+function deepSequenceModel(history,keys){
+ const seq=history.slice(-500).map(x=>x.v),K=keys.length,L=8;
+ if(seq.length<45)return{ready:false,reason:'Need 45+ clean results',validation:null,probs:null};
+ const idx=Object.fromEntries(keys.map((k,i)=>[k,i]));
+ const feature=t=>{const x=[];for(let lag=L;lag>=1;lag--)for(let j=0;j<K;j++)x.push(seq[t-lag]===keys[j]?1:0);for(const win of [10,30,100]){const start=Math.max(0,t-win),c=Array(K).fill(0);for(let z=start;z<t;z++){const q=idx[seq[z]];if(q!==undefined)c[q]++;}for(let j=0;j<K;j++)x.push(c[j]/Math.max(1,t-start));}let run=0;for(let z=t-1;z>=0&&seq[z]===seq[t-1];z--)run++;x.push(Math.min(run,10)/10);return x;};
+ const ex=[];for(let t=L;t<seq.length;t++){const y=idx[seq[t]];if(y!==undefined)ex.push({x:feature(t),y});}
+ const D=ex[0].x.length,H1=16,H2=10;
+ const create=()=>{let seed=20261201;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return(seed/4294967296-.5)*.24;};const mat=(r,c)=>Array.from({length:r},()=>Array.from({length:c},rnd));return{w1:mat(D,H1),b1:Array(H1).fill(0),w2:mat(H1,H2),b2:Array(H2).fill(0),w3:mat(H2,K),b3:Array(K).fill(0)};};
+ const fw=(m,x)=>{const a=m.b1.map((v,j)=>Math.tanh(v+x.reduce((s,q,i)=>s+q*m.w1[i][j],0))),b=m.b2.map((v,j)=>Math.tanh(v+a.reduce((s,q,i)=>s+q*m.w2[i][j],0))),z=m.b3.map((v,j)=>v+b.reduce((s,q,i)=>s+q*m.w3[i][j],0)),mx=Math.max(...z),e=z.map(v=>Math.exp(v-mx)),sum=e.reduce((s,v)=>s+v,0);return{a,b,p:e.map(v=>v/sum)};};
+ const fit=(m,items,epochs)=>{const lr=.018;for(let ep=0;ep<epochs;ep++)for(let n=0;n<items.length;n++){const {x,y}=items[(n*37+ep*13)%items.length],o=fw(m,x),dz=o.p.map((v,j)=>v-(j===y?1:0)),g2=Array(H2).fill(0),g1=Array(H1).fill(0);for(let j=0;j<K;j++)for(let q=0;q<H2;q++){g2[q]+=dz[j]*m.w3[q][j];m.w3[q][j]-=lr*dz[j]*o.b[q];}for(let q=0;q<H2;q++){g2[q]*=1-o.b[q]*o.b[q];for(let r=0;r<H1;r++){g1[r]+=g2[q]*m.w2[r][q];m.w2[r][q]-=lr*g2[q]*o.a[r];}m.b2[q]-=lr*g2[q];}for(let r=0;r<H1;r++){g1[r]*=1-o.a[r]*o.a[r];for(let c=0;c<D;c++)m.w1[c][r]-=lr*g1[r]*x[c];m.b1[r]-=lr*g1[r];}for(let j=0;j<K;j++)m.b3[j]-=lr*dz[j];}};
+ const cut=Math.max(20,Math.floor(ex.length*.8)),valid=ex.slice(cut),vm=create();fit(vm,ex.slice(0,cut),35);let hits=0;valid.forEach(e=>{const p=fw(vm,e.x).p;if(p.indexOf(Math.max(...p))===e.y)hits++;});const final=create();fit(final,ex,45);const p=fw(final,feature(seq.length)).p;
+ return{ready:true,probs:Object.fromEntries(keys.map((k,i)=>[k,p[i]])),validation:valid.length?hits/valid.length:null,hits,count:valid.length,architecture:'8-step · 16-node tanh · 10-node tanh · softmax'};
+}
+
 function trend(arr,keys){
   if(!arr.length)return{pick:"WAIT",tag:"NO DATA",detail:"Actual results collect hone ka wait. Model abhi train nahi hua.",weak:true};
   const chronological=cleanHistory(arr,keys);
   const analysisHistory=chronological.slice(-500);
   const learning=adaptiveDecay(analysisHistory,keys);
-  const probs=modelDistribution(analysisHistory.slice(-500),keys,learning.decay);
+  const statistical=modelDistribution(analysisHistory.slice(-500),keys,learning.decay);
+  const deep=deepSequenceModel(analysisHistory,keys);
+  const probs=deep.ready?Object.fromEntries(keys.map(k=>[k,statistical[k]*0.55+deep.probs[k]*0.45])):statistical;
   const ranked=keys.slice().sort((a,b)=>probs[b]-probs[a]);
   const lead=ranked[0],gap=probs[lead]-probs[ranked[1]];
   // Walk-forward backtest: every test prediction sees past data only.
@@ -347,7 +364,7 @@ function trend(arr,keys){
   const recent=chronological.slice(-10);
   const recentCounts=tally(recent,keys);
   const recentText=keys.map(k=>k+" "+(recent.length?Math.round(recentCounts[k]/recent.length*100):0)+"%").join(" / ");
-  const detail="Clean unique records: "+sample+" · Adaptive decay selected: "+learning.decay+" (recent validation "+(learning.score===null?"not enough data":(learning.score*100).toFixed(1)+"% over "+learning.tested+" tests")+"). Recency-weighted share (not outcome odds): "+pct+". Recent 10: "+recentText+". Walk-forward model: "+(accuracy===null?"not enough tests":accuracy+"% ("+correct+"/"+tested+")")+" · past-majority baseline: "+(baselineAccuracy===null?"—":baselineAccuracy+"%")+" · random baseline: "+chanceBaseline.toFixed(1)+"%. "+(validated?"Backtest mein kuch advantage dikha, lekin future result uncertain hai.":"No dependable advantage is established. PICK sirf model ka top-ranked option hai, reliable signal nahi. 95% Wilson lower bound: "+(tested?lowerBound.toFixed(1):"—")+"%.");
+  const detail="Deep neural sequence model: "+(deep.ready?deep.architecture+" · holdout validation "+(deep.validation===null?"—":(deep.validation*100).toFixed(1)+"% ("+deep.hits+"/"+deep.count+")"):"not trained: "+deep.reason)+". Adaptive decay "+learning.decay+". Ensemble share (not outcome odds): "+pct+". Recent 10: "+recentText+". Walk-forward model: "+(accuracy===null?"not enough tests":accuracy+"% ("+correct+"/"+tested+")")+" · past-majority baseline: "+(baselineAccuracy===null?"—":baselineAccuracy+"%")+" · random baseline: "+chanceBaseline.toFixed(1)+"%. "+(validated?"Backtest mein kuch advantage dikha, lekin future result uncertain hai.":"No dependable advantage is established. PICK sirf model ka top-ranked option hai, reliable signal nahi. 95% Wilson lower bound: "+(tested?lowerBound.toFixed(1):"—")+"%.");
   return{pick,tag:confidence,detail,weak:!validated};
 }
 function patternExpert(history,keys){
@@ -370,7 +387,8 @@ function patternExpert(history,keys){
 function advancedSizeDistribution(sizeHistory,numberRecords,decay=0.972){
  const keys=['BIG','SMALL'],clean=cleanHistory(sizeHistory,keys).slice(-500);
  const selectedDecay=adaptiveDecay(clean,keys);
- const sizeP=modelDistribution(clean,keys,selectedDecay.decay);
+ const sizeStat=modelDistribution(clean,keys,selectedDecay.decay),sizeDeep=deepSequenceModel(clean,keys);
+ const sizeP=sizeDeep.ready?Object.fromEntries(keys.map(k=>[k,sizeStat[k]*0.55+sizeDeep.probs[k]*0.45])):sizeStat;
  const pattern=patternExpert(clean,keys);
  const nums=numberRecords.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9)
   .map(x=>({v:numberSize(x.number),period:x.period,t:Number(x.capturedAt)||0}));
@@ -571,7 +589,7 @@ function renderModelAssistant(){
  const performance=document.getElementById('assistantPerformance');if(performance)performance.innerHTML='SIZE saved forecasts: '+sr.hit+'/'+sr.total+' ('+sr.pct+'%) · walk-forward '+(sb.tested?sb.accuracy.toFixed(1)+'% vs majority '+sb.baseline.toFixed(1)+'%':'not enough data')+'<br>COLOUR saved forecasts: '+cr.hit+'/'+cr.total+' ('+cr.pct+'%) · walk-forward '+(cb.tested?cb.accuracy+'% vs majority '+cb.baselineAccuracy+'%':'not enough data')+'<br>NUMBER exact digit: '+nr.hit+'/'+nr.total+' ('+nr.pct+'%) · NUMBER→SIZE: '+nsr.hit+'/'+nsr.total+' ('+nsr.pct+'%)<br><span class="muted">Saved forecast hit-rate and historical backtest are different measurements.</span>';
  const issues=[];if(sb.tested&&sb.accuracy<sb.baseline)issues.push('Size backtest past-majority baseline se neeche hai');if(cb.tested&&cb.accuracy<cb.baselineAccuracy)issues.push('Colour backtest past-majority baseline se neeche hai');if(sr.total>=10&&Number(sr.pct)<50)issues.push('Saved Size predictions 50% se kam sahi hain');if(cr.total>=10&&Number(cr.pct)<33.3)issues.push('Saved Colour predictions 33.3% se kam sahi hain');if(!sizeH.length||!colorH.length||!nums.length)issues.push('Kuch domains mein history abhi kam hai');
  const recentS=s.slice(-25),recentC=c.slice(-25),missRun=a=>{let n=0;for(let i=a.length-1;i>=0&&!a[i].hit;i--)n++;return n;};
- const training=document.getElementById('assistantTraining'),trainingSub=document.getElementById('assistantTrainingSub');if(training)training.textContent=(sizeH.length>=35&&colorH.length>=35)?'ADAPTIVE':'COLLECTING';if(trainingSub)trainingSub.textContent='Size '+sizeH.length+'/500 · Colour '+colorH.length+'/500 · Number '+nums.length+'/500 · candidate decay backtest';
+ const training=document.getElementById('assistantTraining'),trainingSub=document.getElementById('assistantTrainingSub');if(training)training.textContent=(sizeH.length>=35&&colorH.length>=35)?'ADAPTIVE':'COLLECTING';const sd=deepSequenceModel(sizeH,['BIG','SMALL']),cd=deepSequenceModel(colorH,['RED','GREEN','VIOLET']),nd=deepSequenceModel(nums.map(x=>({v:Number(x.number)})),Array.from({length:10},(_,i)=>i));if(trainingSub)trainingSub.textContent='2-hidden-layer neural net · Size '+(sd.ready?(sd.validation*100).toFixed(1)+'% validation':'need more data')+' · Colour '+(cd.ready?(cd.validation*100).toFixed(1)+'%':'need more data')+' · Number '+(nd.ready?(nd.validation*100).toFixed(1)+'%':'need more data')+' · records '+sizeH.length+'/'+colorH.length+'/'+nums.length+' (max 500 each)';
  const errorEl=document.getElementById('assistantErrorRun'),errorSub=document.getElementById('assistantErrorSub');if(errorEl)errorEl.textContent='Size '+missRun(s)+' · Colour '+missRun(c);if(errorSub)errorSub.textContent='Consecutive saved misses · Size last25 '+(recentS.length?recentS.filter(x=>x.hit).length+'/'+recentS.length:'—')+' · Colour last25 '+(recentC.length?recentC.filter(x=>x.hit).length+'/'+recentC.length:'—');
  const verdict=document.getElementById('assistantVerdict');if(verdict)verdict.textContent=issues.length?'AUDIT: '+issues.join('. ')+'. Abhi model ko reliable mat mano; historical frequency ko future prediction na samjho.':'AUDIT: Abhi available backtest mein clear failure flag nahi mila; phir bhi sample size aur future uncertainty ko dhyan mein rakho. Frequency sirf pichhle results ka distribution hai.';
 }
@@ -617,6 +635,7 @@ function numberDistribution(records){
  const digitKeys=Array.from({length:10},(_,i)=>i),digitHistory=valid.map(x=>({v:Number(x.number)}));
  const digitLearning=adaptiveDecay(digitHistory,digitKeys),digitProbs=modelDistribution(digitHistory,digitKeys,digitLearning.decay);
  let probs=digitKeys.map(k=>digitProbs[k]);
+ const digitDeep=deepSequenceModel(digitHistory,digitKeys);if(digitDeep.ready)probs=probs.map((p,i)=>p*0.55+digitDeep.probs[i]*0.45);
  // A modest transition expert is included only when the same previous digit has enough historical examples.
  if(valid.length>=12){
   const last=Number(valid[valid.length-1].number),next=Array(10).fill(1.25);let support=0;
