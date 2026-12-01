@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d18"><title>DeadTimer · Prediction Accuracy</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:14px;background:#080d18;color:#eef4ff;font:15px system-ui;background-image:radial-gradient(ellipse at top,#1c3150,transparent 58%)}main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 16px}.brand{color:#55e4d4;font-size:11px;letter-spacing:2px}.title{font-size:25px;font-weight:850}.muted,.small{color:#9caec8;font-size:12px}.card{background:#111c2e;border:1px solid #293d59;border-radius:16px;padding:14px;margin:12px 0}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{background:#091423;border:1px solid #293d59;border-radius:12px;padding:12px}.stat strong{display:block;font-size:25px;margin-top:5px}.green{color:#75efbd}.red{color:#ff829b}.cyan{color:#70e6dc}.bar{height:8px;background:#283a52;border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#4de1d2,#829cff)}button,a{border:1px solid #344966;background:#1b2b43;color:#fff;padding:10px 12px;border-radius:10px;font-weight:750;text-decoration:none;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.row{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #293d59;padding:10px 0}.row:last-child{border:0}.pill{font-size:10px;border-radius:7px;padding:4px 7px;background:#173b3a;color:#77f0d7}.miss{background:#3b202b;color:#ff9caf}.empty{padding:18px;text-align:center;color:#9caec8}.note{background:#0b1728;border:1px solid #3b506d;border-radius:10px;padding:10px;color:#c5d4e8;font-size:12px;line-height:1.5}@media(max-width:480px){body{padding:9px}.title{font-size:21px}.card{padding:11px}.stat strong{font-size:22px}}
+</style></head><body><main>
+<header class="top"><div><div class="brand">DEADTIMER · ACCURACY AUDIT</div><div class="title">Prediction Accuracy</div><div class="muted">Actual result ke saath saved forecasts ka milan</div></div><a href="/wingo-panel">← PANEL</a></header>
+<section class="card"><div class="stats">
+<div class="stat"><span class="muted">TOTAL CORRECT</span><strong class="green" id="allHit">0</strong></div>
+<div class="stat"><span class="muted">TOTAL WRONG</span><strong class="red" id="allMiss">0</strong></div>
+<div class="stat"><span class="muted">TOTAL SCORED</span><strong id="allTotal">0</strong></div>
+<div class="stat"><span class="muted">OVERALL HIT-RATE</span><strong class="cyan" id="allRate">—</strong><div class="bar"><i id="allBar" style="width:0%"></i></div></div>
+</div><p class="small" id="updated">Browser ke saved prediction records se read ho raha hai.</p></section>
+<section class="card"><h2>Category-wise result</h2><div id="categoryStats"></div></section>
+<section class="card"><h2>Recent prediction results</h2><div class="actions"><button onclick="setFilter('all')">ALL</button><button onclick="setFilter('size')">BIG/SMALL</button><button onclick="setFilter('color')">COLOUR</button><button onclick="setFilter('number')">NUMBER</button><button onclick="setFilter('numberSize')">NUMBER → SIZE</button><button onclick="refresh()">REFRESH</button></div><div id="records" style="margin-top:10px"></div></section>
+<section class="card"><div class="note">Score tabhi banta hai jab saved pending forecast ke baad naya actual result record hota hai. Purane actual results ke liye missing forecasts invent nahi kiye jaate. Browser ka local storage clear karne ya doosre browser/device par kholne se yahan ka local score alag ya unavailable ho sakta hai. Hit-rate past record hai, future accuracy ya winning guarantee nahi.</div></section>
+</main>
+<script>
+const KEYS={main:'deadtimer_wingo_prediction_score_v1',number:'deadtimer_wingo_number_score_v1'};
+let filter='all';
+function read(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'')}catch(e){return fallback}}
+function esc(s){return String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function stats(items,hit){const h=items.filter(hit).length;return{hit:h,miss:items.length-h,total:items.length,rate:items.length?Math.round(h/items.length*100):0}}
+function card(label,s){return '<div class="row"><div><b>'+label+'</b><div class="small">'+s.hit+' sahi · '+s.miss+' galat · '+s.total+' total</div></div><div style="text-align:right"><b>'+ (s.total?s.rate+'%':'—')+'</b><div class="small">hit-rate</div></div></div>'}
+function refresh(){
+ const p=read(KEYS.main,{size:[],color:[]})||{},n=read(KEYS.number,{results:[]})||{};
+ const size=Array.isArray(p.size)?p.size:[],color=Array.isArray(p.color)?p.color:[],nums=Array.isArray(n.results)?n.results:[];
+ const groups=[
+  {key:'size',name:'BIG / SMALL',items:size,hit:x=>!!x.hit,desc:x=>x.predicted+' → '+x.actual},
+  {key:'color',name:'COLOUR',items:color,hit:x=>!!x.hit,desc:x=>x.predicted+' → '+x.actual},
+  {key:'number',name:'NUMBER exact',items:nums,hit:x=>!!x.numberHit,desc:x=>x.predictedNumber+' → '+x.actualNumber},
+  {key:'numberSize',name:'NUMBER → BIG / SMALL',items:nums,hit:x=>!!x.sizeHit,desc:x=>x.predictedSize+' → '+x.actualSize}
+ ];
+ const totalItems=[...size.map(x=>({hit:!!x.hit})),...color.map(x=>({hit:!!x.hit})),...nums.map(x=>({hit:!!x.numberHit})),...nums.map(x=>({hit:!!x.sizeHit}))];
+ const all=stats(totalItems,x=>x.hit);
+ document.getElementById('allHit').textContent=all.hit;document.getElementById('allMiss').textContent=all.miss;document.getElementById('allTotal').textContent=all.total;document.getElementById('allRate').textContent=all.total?all.rate+'%':'—';document.getElementById('allBar').style.width=all.rate+'%';
+ document.getElementById('categoryStats').innerHTML=groups.map(g=>card(g.name,stats(g.items,g.hit))).join('');
+ const list=[];
+ groups.forEach(g=>g.items.forEach(x=>list.push({key:g.key,name:g.name,pred:g.desc(x),hit:g.hit(x),at:x.at||x.createdAt,period:x.period})));
+ list.sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));
+ const shown=filter==='all'?list:list.filter(x=>x.key===filter);
+ document.getElementById('records').innerHTML=shown.slice(0,120).map(x=>'<div class="row"><div><b>'+esc(x.name)+'</b><div class="small">Guess → Actual: '+esc(x.pred)+'</div><div class="small">'+(x.period?'Period '+esc(x.period)+' · ':'')+(x.at?new Date(Number(x.at)).toLocaleString('en-IN'):'Time unavailable')+'</div></div><span class="pill '+(x.hit?'':'miss')+'">'+(x.hit?'CORRECT':'WRONG')+'</span></div>').join('')||'<div class="empty">Is category mein abhi scored prediction nahi hai.</div>';
+ document.getElementById('updated').textContent='Last refreshed: '+new Date().toLocaleTimeString('en-IN')+' · Saved forecasts: '+(size.length+color.length+nums.length)+' entries (number prediction ke do alag checks).';
+}
+function setFilter(v){filter=v;refresh()}
+window.addEventListener('storage',refresh);refresh();setInterval(refresh,5000);
+</script></body></html>
