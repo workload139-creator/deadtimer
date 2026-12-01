@@ -564,7 +564,22 @@ function predictionFeatures(h,keys,model){
  const gap=sorted.length>1?probs[sorted[0]]-probs[sorted[1]]:0;
  return{last,streak,streakBand:streak>=3?'3+':String(streak),last3,recentLeader,confidenceBand:gap>=0.15?'HIGH GAP':gap>=0.07?'MEDIUM GAP':'LOW GAP',gap:Number(gap.toFixed(4)),sample:h.length};
 }
-function revised25Forecast(arr,keys){\n const h=cleanHistory(arr,keys).slice(-500);if(h.length<20)return null;\n const candidates=[{name:'adaptive-decay',hits:0},{name:'pattern-fusion',hits:0},{name:'recent-80',hits:0}];\n const warmup=Math.min(25,Math.max(12,Math.floor(h.length/3))),start=Math.max(warmup,h.length-100);\n for(let i=start;i<h.length;i++){const past=h.slice(Math.max(0,i-300),i);if(past.length<8)continue;\n  const decay=adaptiveDecay(past,keys).decay,base=modelDistribution(past,keys,decay),pat=patternExpert(past,keys),recent=modelDistribution(past.slice(-80),keys,0.94);\n  const blends=[base,Object.fromEntries(keys.map(k=>[k,base[k]*0.55+pat.p[k]*0.45])),Object.fromEntries(keys.map(k=>[k,base[k]*0.5+recent[k]*0.5]))];\n  blends.forEach((p,j)=>{const guess=keys.slice().sort((a,b)=>p[b]-p[a])[0];if(guess===h[i].v)candidates[j].hits++;});\n }\n const tested=Math.max(0,h.length-start),best=candidates.slice().sort((a,b)=>b.hits-a.hits)[0];\n const full=h.map(x=>({v:x.v})),decay=adaptiveDecay(full,keys).decay,base=modelDistribution(full,keys,decay),pat=patternExpert(full,keys),recent=modelDistribution(full.slice(-80),keys,0.94);\n const probs=best.name==='pattern-fusion'?Object.fromEntries(keys.map(k=>[k,base[k]*0.55+pat.p[k]*0.45])):best.name==='recent-80'?Object.fromEntries(keys.map(k=>[k,base[k]*0.5+recent[k]*0.5])):base;\n const pick=keys.slice().sort((a,b)=>probs[b]-probs[a])[0];\n return{pick:'PICK: '+pick,tag:'RE-ANALYSED · '+best.name,weak:true,detail:'25-match review selected '+best.name+' after walk-forward comparison: '+best.hits+'/'+tested+' correct on up to 500 historical results. Revision is a model adjustment, not proof of future accuracy.'};\n}\nfunction ensurePendingPredictions(){
+function revised25Forecast(arr,keys){
+ const h=cleanHistory(arr,keys).slice(-500);if(h.length<20)return null;
+ const candidates=[{name:'adaptive-decay',hits:0},{name:'pattern-fusion',hits:0},{name:'recent-80',hits:0}];
+ const warmup=Math.min(25,Math.max(12,Math.floor(h.length/3))),start=Math.max(warmup,h.length-100);
+ for(let i=start;i<h.length;i++){const past=h.slice(Math.max(0,i-300),i);if(past.length<8)continue;
+  const decay=adaptiveDecay(past,keys).decay,base=modelDistribution(past,keys,decay),pat=patternExpert(past,keys),recent=modelDistribution(past.slice(-80),keys,0.94);
+  const blends=[base,Object.fromEntries(keys.map(k=>[k,base[k]*0.55+pat.p[k]*0.45])),Object.fromEntries(keys.map(k=>[k,base[k]*0.5+recent[k]*0.5]))];
+  blends.forEach((p,j)=>{const guess=keys.slice().sort((a,b)=>p[b]-p[a])[0];if(guess===h[i].v)candidates[j].hits++;});
+ }
+ const tested=Math.max(0,h.length-start),best=candidates.slice().sort((a,b)=>b.hits-a.hits)[0];
+ const full=h.map(x=>({v:x.v})),decay=adaptiveDecay(full,keys).decay,base=modelDistribution(full,keys,decay),pat=patternExpert(full,keys),recent=modelDistribution(full.slice(-80),keys,0.94);
+ const probs=best.name==='pattern-fusion'?Object.fromEntries(keys.map(k=>[k,base[k]*0.55+pat.p[k]*0.45])):best.name==='recent-80'?Object.fromEntries(keys.map(k=>[k,base[k]*0.5+recent[k]*0.5])):base;
+ const pick=keys.slice().sort((a,b)=>probs[b]-probs[a])[0];
+ return{pick:'PICK: '+pick,tag:'RE-ANALYSED · '+best.name,weak:true,detail:'25-match review selected '+best.name+' after walk-forward comparison: '+best.hits+'/'+tested+' correct on up to 500 historical results. Revision is a model adjustment, not proof of future accuracy.'};
+}
+function ensurePendingPredictions(){
  [['size',data.sizes,['BIG','SMALL']],['color',data.colors,['RED','GREEN','VIOLET']]].forEach(([kind,arr,keys])=>{
   const h=cleanHistory(arr,keys),latest=h[h.length-1];
   if(!latest){predictionScore.pending[kind]=null;return;}
