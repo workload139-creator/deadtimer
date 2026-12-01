@@ -547,8 +547,8 @@ function recordPredictionOutcome(kind,record){
   if(results.length-g.lastEvalCount>=25){
    const recent=results.slice(-25),hits=recent.filter(x=>x.hit).length,rate=hits/25*100;
    g.lastEvalCount=results.length;g.lastRate=Number(rate.toFixed(1));g.lastHits=hits;g.lastCheckedAt=Date.now();
-   if(rate<55){g.revision=(g.revision||0)+1;g.lowStreak=(g.lowStreak||0)+1;g.strategy='pattern-refresh';g.cautious=g.lowStreak>=2;g.reanalyzedAt=Date.now();g.reason='Last 25 hit-rate below 55%; refreshed strategy using up to 500 results';}
-   else{g.lowStreak=0;g.cautious=false;g.strategy='adaptive';g.reason='Last 25 hit-rate at/above 55%; continue monitoring';}
+   if(rate<55){g.revision=(g.revision||0)+1;g.lowStreak=(g.lowStreak||0)+1;g.strategy='pattern-refresh';g.selectedStrategy=null;g.selectedHits=null;g.selectedTested=null;g.cautious=g.lowStreak>=2;g.reanalyzedAt=Date.now();g.reason='Last 25 hit-rate below 55%; refreshed strategy using up to 500 results';}
+   else{g.lowStreak=0;g.cautious=false;g.strategy='adaptive';g.selectedStrategy=null;g.reason='Last 25 hit-rate at/above 55%; continue monitoring';}
   }
  }
  predictionScore.pending[kind]=null;
@@ -564,20 +564,26 @@ function predictionFeatures(h,keys,model){
  const gap=sorted.length>1?probs[sorted[0]]-probs[sorted[1]]:0;
  return{last,streak,streakBand:streak>=3?'3+':String(streak),last3,recentLeader,confidenceBand:gap>=0.15?'HIGH GAP':gap>=0.07?'MEDIUM GAP':'LOW GAP',gap:Number(gap.toFixed(4)),sample:h.length};
 }
-function revised25Forecast(arr,keys){
+function revised25Forecast(arr,keys,gate){
  const h=cleanHistory(arr,keys).slice(-500);if(h.length<20)return null;
- const candidates=[{name:'adaptive-decay',hits:0},{name:'pattern-fusion',hits:0},{name:'recent-80',hits:0}];
- const warmup=Math.min(25,Math.max(12,Math.floor(h.length/3))),start=Math.max(warmup,h.length-100);
- for(let i=start;i<h.length;i++){const past=h.slice(Math.max(0,i-300),i);if(past.length<8)continue;
-  const decay=adaptiveDecay(past,keys).decay,base=modelDistribution(past,keys,decay),pat=patternExpert(past,keys),recent=modelDistribution(past.slice(-80),keys,0.94);
-  const blends=[base,Object.fromEntries(keys.map(k=>[k,base[k]*0.55+pat.p[k]*0.45])),Object.fromEntries(keys.map(k=>[k,base[k]*0.5+recent[k]*0.5]))];
-  blends.forEach((p,j)=>{const guess=keys.slice().sort((a,b)=>p[b]-p[a])[0];if(guess===h[i].v)candidates[j].hits++;});
+ const full=h.map(x=>({v:x.v}));
+ const decay=adaptiveDecay(full,keys).decay,base=modelDistribution(full,keys,decay),pat=patternExpert(full,keys),recent=modelDistribution(full.slice(-80),keys,0.94);
+ if(!gate.selectedStrategy){
+  const candidates=[{name:'adaptive-decay',hits:0},{name:'pattern-fusion',hits:0},{name:'recent-80',hits:0}];
+  const warmup=Math.min(25,Math.max(12,Math.floor(h.length/3))),start=Math.max(warmup,h.length-100);
+  for(let i=start;i<h.length;i++){
+   const past=h.slice(Math.max(0,i-300),i);if(past.length<8)continue;
+   const d=adaptiveDecay(past,keys).decay,b=modelDistribution(past,keys,d),p=patternExpert(past,keys),r=modelDistribution(past.slice(-80),keys,0.94);
+   const blends=[b,Object.fromEntries(keys.map(k=>[k,b[k]*0.55+p.p[k]*0.45])),Object.fromEntries(keys.map(k=>[k,b[k]*0.5+r[k]*0.5]))];
+   blends.forEach((q,j)=>{const guess=keys.slice().sort((a,z)=>q[z]-q[a])[0];if(guess===h[i].v)candidates[j].hits++;});
+  }
+  const best=candidates.sort((a,b)=>b.hits-a.hits)[0];
+  gate.selectedStrategy=best.name;gate.selectedHits=best.hits;gate.selectedTested=Math.max(0,h.length-Math.max(warmup,h.length-100));
  }
- const tested=Math.max(0,h.length-start),best=candidates.slice().sort((a,b)=>b.hits-a.hits)[0];
- const full=h.map(x=>({v:x.v})),decay=adaptiveDecay(full,keys).decay,base=modelDistribution(full,keys,decay),pat=patternExpert(full,keys),recent=modelDistribution(full.slice(-80),keys,0.94);
- const probs=best.name==='pattern-fusion'?Object.fromEntries(keys.map(k=>[k,base[k]*0.55+pat.p[k]*0.45])):best.name==='recent-80'?Object.fromEntries(keys.map(k=>[k,base[k]*0.5+recent[k]*0.5])):base;
+ const strategy=gate.selectedStrategy;
+ const probs=strategy==='pattern-fusion'?Object.fromEntries(keys.map(k=>[k,base[k]*0.55+pat.p[k]*0.45])):strategy==='recent-80'?Object.fromEntries(keys.map(k=>[k,base[k]*0.5+recent[k]*0.5])):base;
  const pick=keys.slice().sort((a,b)=>probs[b]-probs[a])[0];
- return{pick:'PICK: '+pick,tag:'RE-ANALYSED · '+best.name,weak:true,detail:'25-match review selected '+best.name+' after walk-forward comparison: '+best.hits+'/'+tested+' correct on up to 500 historical results. Revision is a model adjustment, not proof of future accuracy.'};
+ return{pick:'PICK: '+pick,tag:'RE-ANALYSED · '+strategy,weak:true,detail:'25-match review selected '+strategy+' after walk-forward comparison: '+gate.selectedHits+'/'+gate.selectedTested+' correct on up to 500 historical results. Strategy is held for the next 25 checks; this is not a guarantee.'};
 }
 function ensurePendingPredictions(){
  [['size',data.sizes,['BIG','SMALL']],['color',data.colors,['RED','GREEN','VIOLET']]].forEach(([kind,arr,keys])=>{
@@ -585,7 +591,7 @@ function ensurePendingPredictions(){
   if(!latest){predictionScore.pending[kind]=null;return;}
   const anchor=latest.period||String(latest.t);
   const old=predictionScore.pending[kind],gate=predictionScore.gates[kind];
-  const model=gate&&gate.strategy==='pattern-refresh'?(revised25Forecast(arr,keys)||(kind==='size'?advancedSizeForecast().forecast:trend(arr,keys))):(kind==='size'?advancedSizeForecast().forecast:trend(arr,keys));
+  const model=gate&&gate.strategy==='pattern-refresh'?(revised25Forecast(arr,keys,gate)||(kind==='size'?advancedSizeForecast().forecast:trend(arr,keys))):(kind==='size'?advancedSizeForecast().forecast:trend(arr,keys));
   const predicted=model.pick.startsWith('WATCH: ')?model.pick.slice(7):model.pick.startsWith('PICK: ')?model.pick.slice(6):null;
   if(old&&old.anchor===anchor){if(!predicted)predictionScore.pending[kind]=null;return;}
   const features=predictionFeatures(h,keys,model);
