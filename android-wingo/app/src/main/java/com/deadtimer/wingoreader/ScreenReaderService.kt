@@ -247,7 +247,8 @@ class ScreenReaderService : Service() {
             val size = if (number >= 5) "BIG" else "SMALL"
             pendingPeriod = period
             return JSONObject().put("period", period).put("number", number)
-                .put("color", color).put("size", size).put("capturedAt", System.currentTimeMillis())
+                .put("color", color).put("size", size).put("timer", selectedTimer)
+                .put("capturedAt", System.currentTimeMillis())
         }
         return null
     }
