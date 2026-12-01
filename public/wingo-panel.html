@@ -239,8 +239,9 @@ function renderLiveTimer(){
  const state=document.getElementById("liveState");state.textContent="LOCAL CLOCK RUNNING · OCR SEPARATE";state.className="tag";
  document.getElementById("livePeriod").textContent="Next clock boundary · "+new Date((Math.floor(now/1000/seconds)+1)*seconds*1000).toLocaleTimeString("en-IN")+" · DhaniWin server confirmation nahi.";
 }
-function addColor(v){const rec={v,t:Date.now()};recordPredictionOutcome('color',rec);data.colors.unshift(rec);data.colors=data.colors.slice(0,10000);persist()}
-function addSize(v){const rec={v,t:Date.now()};recordPredictionOutcome('size',rec);data.sizes.unshift(rec);data.sizes=data.sizes.slice(0,10000);persist()}
+function advancePredictionGate(kind){const g=predictionScore.gates[kind];if(g&&g.remaining>0){g.remaining--;if(g.remaining<=0){g.remaining=0;g.paused=false;g.reason='Recheck after 25 actual rounds';}}}
+function addColor(v){advancePredictionGate('color');const rec={v,t:Date.now()};recordPredictionOutcome('color',rec);data.colors.unshift(rec);data.colors=data.colors.slice(0,10000);persist()}
+function addSize(v){advancePredictionGate('size');const rec={v,t:Date.now()};recordPredictionOutcome('size',rec);data.sizes.unshift(rec);data.sizes=data.sizes.slice(0,10000);persist()}
 function undo(){let c=data.colors[0],s=data.sizes[0];if(c&&(!s||c.t>=s.t))data.colors.shift();else if(s)data.sizes.shift();persist()}
 function clearHistory(){if(confirm('Saved history clear kar dein?')){data={colors:[],sizes:[]};persist()}}
 function tally(arr,keys){return Object.fromEntries(keys.map(k=>[k,arr.filter(x=>x.v===k).length]))}
@@ -365,7 +366,7 @@ function advancedSizeDistribution(sizeHistory,numberRecords){
  const numberP=nums.length?modelDistribution(nums.slice(-300),keys):{BIG:0.5,SMALL:0.5};
  const weights={size:0.50,pattern:pattern.active?0.20:0,number:nums.length>=8?0.30:0};
  const total=weights.size+weights.pattern+weights.number;
- const p=Object.fromEntries(keys.map(k=>((sizeP[k]*weights.size)+(pattern.p[k]*weights.pattern)+(numberP[k]*weights.number))/total));
+ const p=Object.fromEntries(keys.map(k=>[k,((sizeP[k]*weights.size)+(pattern.p[k]*weights.pattern)+(numberP[k]*weights.number))/total]));
  const ranked=keys.slice().sort((a,b)=>p[b]-p[a]);
  return{p,pick:ranked[0],gap:p[ranked[0]]-p[ranked[1]],sizeP,pattern,numberP,numberCount:nums.length,weights};
 }
@@ -491,11 +492,14 @@ let predictionScore;try{predictionScore=JSON.parse(safeStorageGet(SCORE_KEY)||'{
 predictionScore.size=Array.isArray(predictionScore.size)?predictionScore.size:[];
 predictionScore.color=Array.isArray(predictionScore.color)?predictionScore.color:[];
 predictionScore.pending=predictionScore.pending||{};
+predictionScore.gates=predictionScore.gates||{};
 function recordPredictionOutcome(kind,record){
  const pending=predictionScore.pending[kind];
  if(pending&&pending.anchor!==record.period&&pending.anchor!==String(record.t)){
   predictionScore[kind].push({kind,predicted:pending.predicted,actual:record.v,hit:pending.predicted===record.v,at:Date.now(),period:record.period||null,features:pending.features||null});
   predictionScore[kind]=predictionScore[kind].slice(-1000);
+  const recent=predictionScore[kind].slice(-50),rate=recent.length?recent.filter(x=>x.hit).length/recent.length*100:100;
+  if(recent.length===50&&rate<55){predictionScore.gates[kind]={paused:true,remaining:25,rate:Number(rate.toFixed(1)),triggeredAt:Date.now(),reason:'Last 50 hit-rate below 55%'};predictionScore.pending[kind]=null;}
  }
  predictionScore.pending[kind]=null;
  safeStorageSet(SCORE_KEY,JSON.stringify(predictionScore));
@@ -515,7 +519,8 @@ function ensurePendingPredictions(){
   const h=cleanHistory(arr,keys),latest=h[h.length-1];
   if(!latest){predictionScore.pending[kind]=null;return;}
   const anchor=latest.period||String(latest.t);
-  const old=predictionScore.pending[kind];
+  const old=predictionScore.pending[kind],gate=predictionScore.gates[kind];
+  if(gate&&gate.paused&&gate.remaining>0){predictionScore.pending[kind]=null;const label=kind==='size'?'nextSize':'nextColor',tag=kind==='size'?'sizeTag':'colorTag',detail=kind==='size'?'sizeDetail':'colorDetail';document.getElementById(label).textContent='PAUSED';document.getElementById(tag).textContent='RECHECK IN '+gate.remaining+' ROUNDS';document.getElementById(tag).className='tag weak';document.getElementById(detail).textContent='Last 50 scored predictions hit-rate '+gate.rate+'% (<55%). New actual rounds ke '+gate.remaining+' baad model recheck hoga.';return;}
   const model=kind==='size'?advancedSizeForecast().forecast:trend(arr,keys);
   const predicted=model.pick.startsWith('WATCH: ')?model.pick.slice(7):model.pick.startsWith('PICK: ')?model.pick.slice(6):null;
   if(old&&old.anchor===anchor){if(!predicted)predictionScore.pending[kind]=null;return;}
