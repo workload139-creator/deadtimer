@@ -147,7 +147,7 @@ app.get("/api/wingo/source", async (req,res) => {
   const game=WINGO_SOURCE_CODES[timer];
   if(!game) return res.status(400).json({ok:false,error:"Unsupported WinGo interval."});
   const cached=wingoSourceCache.get(timer);
-  if(cached && Date.now()-cached.fetchedAt<5000) {
+  if(cached && Date.now()-cached.fetchedAt<25000) {
     res.set("Cache-Control","no-store");
     return res.json({...cached,cacheHit:true});
   }
