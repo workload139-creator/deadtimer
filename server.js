@@ -165,16 +165,24 @@ app.get("/api/wingo/source", async (req,res) => {
     return res.json({...cached,cacheHit:true});
   }
   try {
-    const pages=await Promise.all([1,2,3,4,5].map(async pageNo=>{
+    // Fetch the newest page first. Older pages are best-effort: one throttled page
+    // must not make the entire live source appear offline.
+    const pageResults=await Promise.allSettled([1,2,3,4,5].map(async pageNo=>{
       const url="https://draw.ar-lottery01.com/WinGo/"+game+"/GetHistoryIssuePage.json?pageNo="+pageNo+"&pageSize=100&_="+Date.now();
-      const upstream=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"Mozilla/5.0 DeadTimer/1.0"},signal:AbortSignal.timeout(9000)});
-      if(!upstream.ok) throw new Error("Upstream HTTP "+upstream.status);
+      const upstream=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"Mozilla/5.0 DeadTimer/1.0"},signal:AbortSignal.timeout(6000)});
+      if(!upstream.ok) throw new Error("Page "+pageNo+" HTTP "+upstream.status);
       const payload=await upstream.json();
       const list=payload?.data?.list;
-      if(!Array.isArray(list)) throw new Error("Unexpected upstream history format.");
-      return list;
+      if(!Array.isArray(list)) throw new Error("Page "+pageNo+" returned unexpected history format.");
+      return {pageNo,list};
     }));
-    const list=pages.flat();
+    const goodPages=pageResults.filter(x=>x.status==="fulfilled").map(x=>x.value);
+    if(!goodPages.length){
+      const firstFailure=pageResults.find(x=>x.status==="rejected");
+      throw new Error(firstFailure?.reason?.message||"All upstream history pages failed.");
+    }
+    const list=goodPages.flatMap(x=>x.list);
+    const partialPages=pageResults.filter(x=>x.status==="rejected").length;
     const uniqueByPeriod=new Map();
     list.forEach(item=>{
       const period=String(item?.issueNumber||"").trim();
@@ -185,7 +193,7 @@ app.get("/api/wingo/source", async (req,res) => {
     });
     const results=[...uniqueByPeriod.values()].sort((a,b)=>b.period.localeCompare(a.period));
     if(!results.length) throw new Error("No valid settled rounds in upstream response.");
-    const out={ok:true,source:"draw.ar-lottery01.com",game:timer,verifiedAgainstDhaniWin:false,fetchedAt:Date.now(),count:results.length,latest:results[0],results};
+    const out={ok:true,source:"draw.ar-lottery01.com",game:timer,verifiedAgainstDhaniWin:false,fetchedAt:Date.now(),count:results.length,pagesFetched:goodPages.length,partialPages,latest:results[0],results};
     wingoSourceCache.set(timer,out);
     res.set("Cache-Control","no-store");
     res.json(out);
