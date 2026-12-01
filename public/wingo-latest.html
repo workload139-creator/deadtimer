@@ -400,7 +400,8 @@ function trend(arr,keys){
   const warmup=Math.min(20,Math.max(5,Math.floor(chronological.length/3)));
   for(let i=warmup;i<analysisHistory.length;i++){
     const past=analysisHistory.slice(Math.max(0,i-300),i);
-    const p=modelDistribution(past,keys);
+    const foldDecay=adaptiveDecay(past,keys).decay;
+    const p=modelDistribution(past,keys,foldDecay);
     const guess=keys.slice().sort((a,b)=>p[b]-p[a])[0];
     const counts=tally(past,keys);
     const majority=keys.slice().sort((a,b)=>counts[b]-counts[a])[0];
@@ -481,6 +482,9 @@ function advancedSizeForecast(){
   const past=h.slice(Math.max(0,i-300),i);
   const cutoff=Number(h[i].t)||0;
   const pastNumbers=usingNumberFallback?[]:numberHistory.filter(x=>!cutoff||!Number(x.capturedAt)||Number(x.capturedAt)<cutoff);
+  const pastPeriods=new Set(past.map(x=>String(x.period||'')).filter(Boolean));
+  const chronologicalNumbers=chronologicalNumberRecords(numberHistory);
+  const pastNumbers=usingNumberFallback?[]:chronologicalNumbers.filter(x=>x.period&&pastPeriods.has(String(x.period)));
   const m=advancedSizeDistribution(past.slice().reverse(),pastNumbers);
   const guess=m.pick,counts=tally(past,['BIG','SMALL']);
   const majority=counts.BIG>=counts.SMALL?'BIG':'SMALL';
@@ -645,7 +649,7 @@ function revised25Forecast(arr,keys,gate){
  const probs=strategy==='pattern-fusion'?Object.fromEntries(keys.map(k=>[k,base[k]*0.55+pat.p[k]*0.45])):strategy==='recent-80'?Object.fromEntries(keys.map(k=>[k,base[k]*0.5+recent[k]*0.5])):base;
  const ranked=keys.slice().sort((a,b)=>probs[b]-probs[a]),pick=ranked[0],gap=probs[pick]-probs[ranked[1]];
  const validated=gate.selectedTested>=30&&gate.selectedHits>=Number(gate.selectedBaselineHits||0)+Math.ceil(gate.selectedTested*0.03)&&gap>=0.05;
- gate.cautious=!validated;
+ gate.cautious=!validated||(gate.lastRate!==undefined&&gate.lastRate<55);
  return{pick:'PICK: '+pick,tag:validated?'RE-ANALYSED · HISTORICAL EDGE':'WAIT · NO VALIDATED EDGE',weak:!validated,detail:'25-match review selected '+strategy+': '+gate.selectedHits+'/'+gate.selectedTested+' correct; past-majority '+(gate.selectedBaselineHits||0)+'/'+gate.selectedTested+'. '+(validated?'It passed a limited historical comparison, not a future guarantee.':'No tested strategy beat the past-majority baseline enough; showing WAIT while shadow predictions continue.')};
 }
 function ensurePendingPredictions(){
