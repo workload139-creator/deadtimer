@@ -586,7 +586,7 @@ function renderPatternLab(){
  activeInfo.textContent='Current trailing streak: '+last+' × '+streak+'. Active labels can overlap.';
  cards.innerHTML=html;
 }
-function scoreKeyForTimer(timer){return timer==="30S"?"deadtimer_wingo_prediction_score_v1":"deadtimer_wingo_prediction_score_"+timer.toLowerCase()+"_v1";}
+function scoreKeyForTimer(timer){return "deadtimer_wingo_prediction_score_"+timer.toLowerCase()+"_v2";}
 function loadPredictionScore(key){let p;try{p=JSON.parse(safeStorageGet(key)||'{"size":[],"color":[],"pending":{}}')}catch(e){p={size:[],color:[],pending:{}}}p.size=Array.isArray(p.size)?p.size:[];p.color=Array.isArray(p.color)?p.color:[];p.pending=p.pending||{};p.gates=p.gates||{};["size","color"].forEach(k=>{const g=p.gates[k];if(g&&g.revision>0&&g.lastRate<55&&!g.strategy){g.strategy="pattern-refresh";g.lowStreak=Math.max(1,g.lowStreak||1);g.cautious=true;g.selectedStrategy=null;}});return p;}
 let SCORE_KEY=scoreKeyForTimer(selectedTimer);
 let predictionScore=loadPredictionScore(SCORE_KEY);
@@ -721,7 +721,7 @@ function renderMissLab(){
 function setTrend(prefix,x){document.getElementById(prefix==='size'?'nextSize':'nextColor').textContent=x.pick;let tag=document.getElementById(prefix+'Tag');tag.textContent=x.tag;tag.className='tag'+(x.weak?' weak':'');document.getElementById(prefix+'Detail').textContent=x.detail}
 function fmtTime(t){return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
 
-function numberScoreKeyForTimer(timer){return timer==="30S"?"deadtimer_wingo_number_score_v1":"deadtimer_wingo_number_score_"+timer.toLowerCase()+"_v1";}
+function numberScoreKeyForTimer(timer){return "deadtimer_wingo_number_score_"+timer.toLowerCase()+"_v2";}
 function loadNumberPrediction(key){let p;try{p=JSON.parse(safeStorageGet(key)||'{"results":[],"pending":null}')}catch(e){p={results:[],pending:null}}p.results=Array.isArray(p.results)?p.results:[];return p;}
 let NUMBER_SCORE_KEY=numberScoreKeyForTimer(selectedTimer);
 let numberPrediction=loadNumberPrediction(NUMBER_SCORE_KEY);
