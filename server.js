@@ -143,7 +143,7 @@ app.get("/api/wingo/history", async (req,res) => {
   if(!validWingoKey(key)) return res.status(400).json({error:"Invalid pairing key."});
   const timer=VALID_WINGO_TIMERS.has(String(req.query.timer||"").toUpperCase())?String(req.query.timer).toUpperCase():"30S";
   try {
-    const results=await dbAll("SELECT period,number,color,size,source,captured_at AS capturedAt FROM wingo_history WHERE pair_key=? AND timer=? ORDER BY captured_at DESC,id DESC LIMIT 10000",[key,timer]);
+    const results=await dbAll("SELECT period,number,color,size,source,captured_at AS capturedAt FROM wingo_history WHERE pair_key=? AND timer=? ORDER BY period DESC,id DESC LIMIT 10000",[key,timer]);
     res.set("Cache-Control","no-store");res.json({ok:true,count:results.length,results});
   } catch(error) { console.error("WinGo SQLite read failed:",error);res.status(500).json({error:"Database read failed."}); }
 });
@@ -175,13 +175,15 @@ app.get("/api/wingo/source", async (req,res) => {
       return list;
     }));
     const list=pages.flat();
-    const results=list.map(item=>{
+    const uniqueByPeriod=new Map();
+    list.forEach(item=>{
       const period=String(item?.issueNumber||"").trim();
       const raw=String(item?.number??"").trim();
-      if(!/^\d{6,30}$/.test(period) || !/^\d$/.test(raw)) return null;
+      if(!/^\d{6,30}$/.test(period) || !/^\d$/.test(raw) || uniqueByPeriod.has(period)) return;
       const number=Number(raw), mapped=classifyWingoNumber(number);
-      return {period,number,...mapped,sourceColor:String(item?.color||""),capturedAt:Date.now()};
-    }).filter(Boolean);
+      uniqueByPeriod.set(period,{period,number,...mapped,sourceColor:String(item?.color||""),capturedAt:Date.now()});
+    });
+    const results=[...uniqueByPeriod.values()].sort((a,b)=>b.period.localeCompare(a.period));
     if(!results.length) throw new Error("No valid settled rounds in upstream response.");
     const out={ok:true,source:"draw.ar-lottery01.com",game:timer,verifiedAgainstDhaniWin:false,fetchedAt:Date.now(),count:results.length,latest:results[0],results};
     wingoSourceCache.set(timer,out);
