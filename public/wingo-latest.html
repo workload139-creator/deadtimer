@@ -58,7 +58,7 @@ body[data-theme="crimson"] .brand,body[data-theme="crimson"] a{color:#ff829b}
 \n/* Focused live screen: timer + connections + 3 estimates + latest history. */
 main > .card{display:block!important}
 #timerConnection,#sourceConnection,#readerConnection,#currentActual,#nextForecast,#numberGuess,#latestHistory{display:block!important}
-#timerConnection{order:1}\n#readerConnection{display:none!important}
+#timerConnection{order:1}
 #sourceConnection{order:2}
 #readerConnection{order:3}
 #currentActual{order:4}
@@ -83,12 +83,16 @@ main > .card{display:block!important}
 </style></head><body><main>
 <header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">WinGo Live Prediction</div><div class="muted">4 separate estimates: Colour · Direct Big/Small · Number · Number-to-Size</div></div><div style="text-align:right"><div class="muted">v3.4</div><a href="/wingo-accuracy.html" style="display:inline-block;margin-top:6px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">ACCURACY ↗</a></div></header>
 <div class="themebar" aria-label="Choose theme"><button onclick="setTheme('neon')">NEON</button><button onclick="setTheme('purple')">PURPLE</button><button onclick="setTheme('green')">CYBER GREEN</button><button onclick="setTheme('light')">LIGHT</button><button onclick="setTheme('amoled')">AMOLED</button><button onclick="setTheme('ocean')">OCEAN</button><button onclick="setTheme('gold')">GOLD</button><button onclick="setTheme('sunset')">SUNSET</button><button onclick="setTheme('matrix')">MATRIX</button><button onclick="setTheme('crimson')">CRIMSON</button></div>
-<section class="card" id="timerConnection"><h2>WINGO · LIVE ROUND TIMER</h2><div class="chips" id="timerTabs"><button onclick="selectTimer('30S')">30 SEC</button><button onclick="selectTimer('1M')">1 MIN</button><button onclick="selectTimer('3M')">3 MIN</button><button onclick="selectTimer('5M')">5 MIN</button></div><div class="pick" style="margin-top:12px;text-align:center"><span class="muted" id="liveTimerName">30 SECOND TIMER</span><strong id="liveCountdown" style="font-size:48px;font-variant-numeric:tabular-nums">--:--</strong><span class="tag weak" id="liveState">WAITING FOR LIVE SCREEN</span><p class="small" id="livePeriod">DhaniWin screen par selected WinGo timer visible rakhein.</p></div><p class="small">30S / 1M / 3M / 5M interval select karein. Countdown website panel ke local clock se chalega; yeh DhaniWin server timer ki official reading nahi hai.</p></section><section class="card"><h2>Latest result add karein</h2><div class="grid"><button class="r" onclick="addColor('RED')">RED</button><button class="g" onclick="addColor('GREEN')">GREEN</button><button class="v" onclick="addColor('VIOLET')">VIOLET</button></div><div class="grid two" style="margin-top:9px"><button class="b" onclick="addSize('BIG')">BIG</button><button class="s" onclick="addSize('SMALL')">SMALL</button></div><div class="row"><button onclick="undo()">UNDO LAST</button><button onclick="clearHistory()">CLEAR ALL</button></div><p class="small">DhaniWin par jo actual colour aur size dikhe, unhe yahan enter karein. Latest values upar alag dikhengi.</p></section>
-<section class="card" id="sourceConnection"><h2>WEBSITE RESULT FEED · AUTO SYNC</h2>
+<section class="card" id="timerConnection"><h2>DHANIWIN · LIVE TIMER SYNC</h2><div class="chips" id="timerTabs"><button onclick="selectTimer('30S')">30 SEC</button><button onclick="selectTimer('1M')">1 MIN</button><button onclick="selectTimer('3M')">3 MIN</button><button onclick="selectTimer('5M')">5 MIN</button></div><div class="pick" style="margin-top:12px;text-align:center"><span class="muted" id="liveTimerName">30 SECOND TIMER</span><strong id="liveCountdown" style="font-size:48px;font-variant-numeric:tabular-nums">--:--</strong><span class="tag weak" id="liveState">WAITING FOR LIVE SCREEN</span><p class="small" id="livePeriod">DhaniWin screen par selected WinGo timer visible rakhein.</p></div><p class="small">LIVE TIMER CONNECTION: Android Reader se OCR timer reading aate hi countdown chalega. 30S / 1M / 3M / 5M alag-alag select karein. Reader offline ho to WAITING FOR ANDROID TIMER dikhega; galat local countdown nahi dikhaya jayega.</p></section><section class="card"><h2>Latest result add karein</h2><div class="grid"><button class="r" onclick="addColor('RED')">RED</button><button class="g" onclick="addColor('GREEN')">GREEN</button><button class="v" onclick="addColor('VIOLET')">VIOLET</button></div><div class="grid two" style="margin-top:9px"><button class="b" onclick="addSize('BIG')">BIG</button><button class="s" onclick="addSize('SMALL')">SMALL</button></div><div class="row"><button onclick="undo()">UNDO LAST</button><button onclick="clearHistory()">CLEAR ALL</button></div><p class="small">DhaniWin par jo actual colour aur size dikhe, unhe yahan enter karein. Latest values upar alag dikhengi.</p></section>
+<section class="card" id="sourceConnection"><h2>AUTO RESULT SOURCE · SERVER SYNC</h2>
 <div class="stats"><div class="pick"><span class="muted">SOURCE STATUS</span><strong id="sourceStatus">CHECKING…</strong><span class="small" id="sourceTime">30S history feed checking.</span></div><div class="pick"><span class="muted">LATEST SOURCE PERIOD</span><strong id="sourcePeriod">—</strong><span class="small" id="sourceLatest">No source result received.</span></div></div>
 <div class="row"><button onclick="syncExternalSource()">SYNC SOURCE NOW</button></div>
-<p class="small">Website result feed se settled rounds auto-import hote hain aur isi history par estimates update hote hain. Feed DhaniWin ke official backend ke roop mein independently verify nahi hai; period match check karein.</p></section>
-<section class="card" id="currentActual"><h2>AA CHUKE RESULTS · Latest actual · Colour + Big/Small + Number</h2><div class="stats"><div class="pick"><span class="muted">LATEST COLOUR</span><strong id="currentColor">—</strong><span class="small" id="currentColorTime">Abhi koi colour enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST SIZE</span><strong id="currentSize">—</strong><span class="small" id="currentSizeTime">Abhi koi size enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST NUMBER</span><strong id="currentNumber">—</strong><span class="small" id="currentNumberTime">Number result ka wait.</span></div></div><p class="small">Yeh website feed se aaye ya manually entered settled results hain. Countdown selected interval ka local clock hai.</p></section><section class="card" id="nextForecast"><h2>AGLA ROUND · 4 ALAG PREDICTIONS</h2><div class="stats"><div class="pick"><span class="muted">COLOUR</span><strong class="prediction-value" id="nextColor">WAIT</strong><span class="tag weak" id="colorTag">DATA NEEDED</span><p class="small" id="colorDetail">Colour history ka wait.</p></div><div class="pick"><span class="muted">DIRECT BIG / SMALL</span><strong class="prediction-value" id="nextSize">WAIT</strong><span class="tag weak" id="sizeTag">DATA NEEDED</span><p class="small" id="sizeDetail">BIG/SMALL history ka wait.</p></div><div class="pick"><span class="muted">NUMBER · 0–9</span><strong class="prediction-value" id="topNextNumber">WAIT</strong><span class="tag weak" id="topNumberTag">DATA NEEDED</span><p class="small" id="topNumberDetail">Number history ka wait.</p></div><div class="pick"><span class="muted">NUMBER SE BIG / SMALL</span><strong class="prediction-value" id="topNumberSize">WAIT</strong><span class="tag weak" id="topNumberSizeTag">DATA NEEDED</span><p class="small" id="topNumberSizeDetail">0–4 SMALL · 5–9 BIG.</p></div></div><p class="small" style="margin-top:12px">Bada text hamesha model ka top-ranked option dikhata hai. LOW CONFIDENCE ka matlab hai ki data se bharosemand edge sabit nahi hua. Yeh winning probability ya guaranteed result nahi hai.</p><div class="notice">Is panel mein ab chhota 2-hidden-layer neural-network sequence model + adaptive statistical model ka ensemble hai. Model history milne par browser mein train hota hai; kam se kam 45 clean records per category chahiye. Holdout validation aur walk-forward backtest alag se dikhte hain. Random/server-controlled outcomes mein past data future result guarantee nahi karta. Backtest accuracy bhi future accuracy ka proof nahi hai; betting ke liye signal na samjhein.</div></section>
+<p class="small">Server 30S history feed se settled rounds auto-import karta hai. Source: draw.ar-lottery01.com. DhaniWin ke page ke saath period match verify hone tak ise DhaniWin ka official feed na samjhein. Feed fail ho to stale data ko naya result nahi dikhaya jayega.</p></section>
+<section class="card" id="readerConnection"><h2>AUTO SCREEN READER · Android pairing</h2>
+<div class="stats"><div class="pick"><span class="muted">PAIRING KEY</span><strong id="pairKey" style="font-size:13px;word-break:break-all">Connecting…</strong><span class="small">Is key ko Android reader app mein enter karein.</span></div><div class="pick"><span class="muted">READER STATUS</span><strong id="readerStatus">WAITING</strong><span class="small" id="readerTime">Android companion connect hone ka wait.</span><span class="small" id="readerDiag">Connection details loading…</span></div></div>
+<div class="row"><button onclick="copyPairKey()">COPY PAIRING KEY</button><button onclick="syncNow()">SYNC NOW</button></div>
+<p class="small">Pairing ke baad Android app ko screen-capture permission deni hogi. Panel Android OCR results aur external history feed ko alag source labels ke saath dikhata hai. Low-resolution JPEG preview pairing key ke through temporary server memory mein relay hota hai aur 8 seconds mein expire hota hai; full recording save nahi hoti.</p></section>
+<section class="card" id="currentActual"><h2>AA CHUKE RESULTS · Latest actual · Colour + Big/Small + Number</h2><div class="stats"><div class="pick"><span class="muted">LATEST COLOUR</span><strong id="currentColor">—</strong><span class="small" id="currentColorTime">Abhi koi colour enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST SIZE</span><strong id="currentSize">—</strong><span class="small" id="currentSizeTime">Abhi koi size enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST NUMBER</span><strong id="currentNumber">—</strong><span class="small" id="currentNumberTime">Number result ka wait.</span></div></div><p class="small">Yeh latest imported ya manually entered actual values hain. Live countdown alag se Android OCR reader se aata hai.</p></section><section class="card" id="nextForecast"><h2>AGLA ROUND · 4 ALAG PREDICTIONS</h2><div class="stats"><div class="pick"><span class="muted">COLOUR</span><strong class="prediction-value" id="nextColor">WAIT</strong><span class="tag weak" id="colorTag">DATA NEEDED</span><p class="small" id="colorDetail">Colour history ka wait.</p></div><div class="pick"><span class="muted">DIRECT BIG / SMALL</span><strong class="prediction-value" id="nextSize">WAIT</strong><span class="tag weak" id="sizeTag">DATA NEEDED</span><p class="small" id="sizeDetail">BIG/SMALL history ka wait.</p></div><div class="pick"><span class="muted">NUMBER · 0–9</span><strong class="prediction-value" id="topNextNumber">WAIT</strong><span class="tag weak" id="topNumberTag">DATA NEEDED</span><p class="small" id="topNumberDetail">Number history ka wait.</p></div><div class="pick"><span class="muted">NUMBER SE BIG / SMALL</span><strong class="prediction-value" id="topNumberSize">WAIT</strong><span class="tag weak" id="topNumberSizeTag">DATA NEEDED</span><p class="small" id="topNumberSizeDetail">0–4 SMALL · 5–9 BIG.</p></div></div><p class="small" style="margin-top:12px">Bada text hamesha model ka top-ranked option dikhata hai. LOW CONFIDENCE ka matlab hai ki data se bharosemand edge sabit nahi hua. Yeh winning probability ya guaranteed result nahi hai.</p><div class="notice">Is panel mein ab chhota 2-hidden-layer neural-network sequence model + adaptive statistical model ka ensemble hai. Model history milne par browser mein train hota hai; kam se kam 45 clean records per category chahiye. Holdout validation aur walk-forward backtest alag se dikhte hain. Random/server-controlled outcomes mein past data future result guarantee nahi karta. Backtest accuracy bhi future accuracy ka proof nahi hai; betting ke liye signal na samjhein.</div></section>
 <section class="card" id="numberGuess"><h2>NUMBER · AGLA DIGIT (0–9)</h2><div class="pick"><span class="muted">NUMBER HISTORY SE TOP GUESS</span><strong id="nextNumber" style="font-size:42px">WAIT</strong><span class="tag weak" id="numberTag">DATABASE LOADING</span><p class="small" id="numberDetail">Saved number history load ho rahi hai.</p></div><p class="small">Yeh 0–9 ka statistical top guess hai, confirmed result nahi. Isse colour ya BIG/SMALL ke saath alag estimate samjhein; koi result guaranteed nahi.</p></section>
 <section class="card" id="numberAudit"><h2>NUMBER + NUMBER-BASED BIG/SMALL · ALAG TRACKING</h2>
 <div class="stats">
@@ -155,8 +159,6 @@ const KEY='deadtimer_wingo30_v1';
 function historyKeyForTimer(timer){return timer==="30S"?KEY:"deadtimer_wingo_"+timer.toLowerCase()+"_v1";}
 function loadHistoryForTimer(timer){let d;try{d=JSON.parse(safeStorageGet(historyKeyForTimer(timer))||'{"colors":[],"sizes":[]}')}catch(e){d={colors:[],sizes:[]}};d.colors=Array.isArray(d.colors)?d.colors:[];d.sizes=Array.isArray(d.sizes)?d.sizes:[];return d;}
 let data=loadHistoryForTimer(selectedTimer);
-// Remove records imported from the unrelated third-party feed; preserve OCR and user-entered history.
-data.colors=data.colors.filter(x=>x.source!=='draw.ar-lottery01.com');data.sizes=data.sizes.filter(x=>x.source!=='draw.ar-lottery01.com');
 function persist(){safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render()}
 const PAIR_KEY_STORE='deadtimer_wingo_pair_key_v1';
 let numberHistory=[];let databaseStatus='CONNECTING';let lastMigrationSignature='';
@@ -235,11 +237,11 @@ async function pollLiveTimer(){
  }catch(e){liveSnapshot=null;renderLiveTimer();}
  finally{liveTimerPollBusy=false;}
 }
-/* Website feed mode: no Android timer polling. */
+setInterval(pollLiveTimer,1200);pollLiveTimer();
 async function syncNow(){
  if(selectedTimer!=="30S")return;
  try{
-  const r=await fetch('/api/wingo/results?key='+encodeURIComponent(pairKey)+'&timer='+encodeURIComponent(requestTimer),{cache:'no-store'});if(!r.ok)throw new Error('Server sync unavailable');
+  const r=await fetch('/api/wingo/results?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('Server sync unavailable');
   const payload=await r.json(),incoming=payload.results||[],known=new Set([...data.colors,...data.sizes].map(x=>String(x.period||'')));
   const fresh=incoming.filter(x=>x.period&&!known.has(String(x.period)));
   const previousLatest=data.colors[0]?.period||data.sizes[0]?.period||'';
@@ -257,40 +259,44 @@ async function syncNow(){
   document.getElementById('readerTime').textContent=incoming.length?'History mein '+incoming.length+' parsed result(s) available.':'Android app se pehla result aane ka wait.';
  }catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.'}
 }
-setInterval(syncExternalSource,15000);syncExternalSource();
-let sourceFeedBusy=false;
+setInterval(syncNow,3000);syncNow();
 async function syncExternalSource(){
- if(sourceFeedBusy)return;sourceFeedBusy=true;
- const status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
- const period=document.getElementById('sourcePeriod'),latest=document.getElementById('sourceLatest');
+ const requestTimer=selectedTimer,status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
  try{
-  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(selectedTimer),{cache:'no-store'});
-  if(!r.ok)throw new Error('Feed HTTP '+r.status);
-  const p=await r.json();if(!p.ok||!Array.isArray(p.results))throw new Error('Invalid feed response');
-  const incoming=p.results.map(x=>{const n=Number(x.number);if(!x.period||!Number.isInteger(n)||n<0||n>9)return null;return {...x,number:n,color:String(x.color||'').toUpperCase(),size:String(x.size||'').toUpperCase(),source:p.source||'website-result-feed',capturedAt:Number(x.capturedAt)||Number(p.fetchedAt)||Date.now()};}).filter(x=>x&&['RED','GREEN','VIOLET'].includes(x.color)&&['BIG','SMALL'].includes(x.size));
-  if(!incoming.length)throw new Error('No valid settled rounds returned');
-  const merged=new Map();[...numberHistory,...incoming].forEach(x=>{if(x.period)merged.set(String(x.period),x);});
-  numberHistory=[...merged.values()].sort((x,y)=>String(x.period).localeCompare(String(y.period),'en',{numeric:true})).slice(-10000);
-  if(status)status.textContent='ONLINE · '+selectedTimer;
-  if(time)time.textContent=numberHistory.length+' actual history records · refreshed '+new Date(Number(p.fetchedAt)||Date.now()).toLocaleTimeString('en-IN')+' · source: '+(p.source||'website feed')+'. DhaniWin period match independently verified nahi hai.';
-  const top=incoming[0];if(period)period.textContent=top.period||'—';
-  if(latest)latest.textContent='#'+top.number+' · '+top.color+' · '+top.size;
-  databaseStatus='LIVE FEED · '+numberHistory.length+' RECORDS';render();
- }catch(e){
-  if(status)status.textContent='FEED OFFLINE';
-  if(time)time.textContent='Website result feed unavailable: '+e.message+'. Last saved history is being kept.';
-  if(period&&!numberHistory.length)period.textContent='—';
-  if(latest&&!numberHistory.length)latest.textContent='No results received yet.';
-  if(numberHistory.length)render();
- }finally{sourceFeedBusy=false;}
+  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(requestTimer),{cache:'no-store'});
+  const p=await r.json();
+  if(requestTimer!==selectedTimer)return;
+  if(!r.ok||!p.ok)throw new Error(p.error||'Source unavailable');
+  const incoming=p.results||[],known=new Set([...data.colors,...data.sizes,...numberHistory].map(x=>String(x.period||'')));
+  const fresh=incoming.filter(x=>x.period&&!known.has(String(x.period)));
+  const previousLatest=data.colors[0]?.period||data.sizes[0]?.period||chronologicalNumberRecords(numberHistory).slice(-1)[0]?.period||'';
+  const oldIndex=incoming.findIndex(x=>String(x.period)===String(previousLatest));
+  const scoreable=fresh.length===1&&incoming[0]?.period===fresh[0].period&&oldIndex===1;
+  if(fresh.length){
+   if(scoreable){const x=fresh[0],t=Number(x.capturedAt)||Date.now(),cr={v:x.color,t,period:x.period,scoreable:true},sr={v:x.size,t,period:x.period,scoreable:true},nr={...x,scoreable:true};recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);recordNumberPredictionOutcome(nr);}
+   else discardPendingForecasts();
+   for(const x of fresh.slice().reverse()){
+    if(!Number.isInteger(x.number)||!['RED','GREEN','VIOLET'].includes(x.color)||!['BIG','SMALL'].includes(x.size))continue;
+    const t=Number(x.capturedAt)||Date.now(),cr={v:x.color,t,period:x.period,number:x.number,source:p.source},sr={v:x.size,t,period:x.period,number:x.number,source:p.source};
+    data.colors.unshift(cr);data.sizes.unshift(sr);
+   }
+   data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);
+   safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render();
+  }
+  // Always backfill the complete provider snapshot into SQLite, even when browser-local
+  // history already contains those periods. INSERT OR IGNORE makes this idempotent.
+  if(incoming.length){await saveHistoryToDatabase(incoming,requestTimer);await syncDatabase();}
+  status.textContent='SOURCE ONLINE · '+p.game;
+  document.getElementById('sourcePeriod').textContent=p.latest.period;
+  document.getElementById('sourceLatest').textContent='Number '+p.latest.number+' · '+p.latest.color+' · '+p.latest.size;
+  time.textContent=p.count+' settled records received · '+new Date(p.fetchedAt).toLocaleTimeString('en-IN')+(p.verifiedAgainstDhaniWin?' · DhaniWin verified':' · provider match pending');
+ }catch(e){if(requestTimer!==selectedTimer)return;status.textContent='SOURCE OFFLINE';time.textContent=e.message+' · Last local history remains unchanged.';}
 }
-syncExternalSource();
+setInterval(syncExternalSource,30000);syncExternalSource();
 setInterval(syncDatabase,15000);syncDatabase();
 setInterval(renderLiveTimer,1000);renderLiveTimer();
 async function pollReaderStatus(){try{const r=await fetch('/api/wingo/status?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('status unavailable');const x=await r.json();const age=x.lastSeenAgeMs;const frame=x.lastFrameAgeMs;const timer=x.lastTimerAgeMs;const result=x.lastResultAgeMs;const online=age!==null&&age<10000;const frameLive=frame!==null&&frame<8000;const timerLive=timer!==null&&timer<8000;const status=document.getElementById('readerStatus');if(online){status.textContent=frameLive?'ANDROID ONLINE · LIVE PREVIEW':timerLive?'ANDROID ONLINE · TIMER LIVE':'ANDROID ONLINE · NO FRESH SCREEN';}else{status.textContent='ANDROID NOT CONNECTED';}const fmt=v=>v===null?'never':Math.floor(v/1000)+'s ago';document.getElementById('readerDiag').textContent='Reader: '+fmt(age)+' · Frame: '+fmt(frame)+' · Timer: '+fmt(timer)+' · New result: '+fmt(result)+' · Server history: '+x.resultsCount;}catch(e){document.getElementById('readerStatus').textContent='STATUS CHECK FAILED';document.getElementById('readerDiag').textContent='Server diagnostics unavailable.'}}
-/* Android Reader disabled: website feed is the data source. */
-async function pollReaderFrame(){try{const r=await fetch('/api/wingo/frame?key='+encodeURIComponent(pairKey),{cache:'no-store'});const p=await r.json();const img=document.getElementById('readerPreview'),st=document.getElementById('readerPreviewStatus'),tm=document.getElementById('readerPreviewTime');if(p.frame){if(img&&img.src!==p.frame)img.src=p.frame;if(img)img.style.display='block';if(st)st.textContent='LIVE SCREEN RECEIVED';if(tm)tm.textContent='Last frame '+new Date(p.receivedAt).toLocaleTimeString('en-IN');}else{if(img)img.style.display='none';if(st)st.textContent='WAITING FOR ANDROID SCREEN';}}catch(e){}}
-/* No APK or screen capture required. */
+setInterval(pollReaderStatus,3000);pollReaderStatus();
 function selectTimer(t){
  if(!["30S","1M","3M","5M"].includes(t)||t===selectedTimer)return;
  safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));
@@ -298,17 +304,23 @@ function selectTimer(t){
  data=loadHistoryForTimer(t);numberHistory=[];databaseStatus="CONNECTING";
  SCORE_KEY=scoreKeyForTimer(t);predictionScore=loadPredictionScore(SCORE_KEY);
  NUMBER_SCORE_KEY=numberScoreKeyForTimer(t);numberPrediction=loadNumberPrediction(NUMBER_SCORE_KEY);
- render();renderLiveTimer();syncDatabase();syncExternalSource();
+ render();renderLiveTimer();pollLiveTimer();syncDatabase();syncExternalSource();if(t==="30S")syncNow();
 }
 function renderLiveTimer(){
- const duration=({ "30S":30,"1M":60,"3M":180,"5M":300 })[selectedTimer]||30;
- const seconds=Math.floor(Date.now()/1000),remain=duration-(seconds%duration);
+ const now=Date.now(),snapshot=liveSnapshot&&liveSnapshot.timer===selectedTimer?liveSnapshot:null;
+ const capturedAt=snapshot?(Number(snapshot.capturedAt)||0):0;
+ const age=capturedAt?Math.max(0,now-capturedAt):Infinity;
+ const fresh=!!snapshot&&age<=8000;
+ const elapsed=fresh?Math.floor(age/1000):0;
+ const interval=selectedTimer==='30S'?30:selectedTimer==='1M'?60:selectedTimer==='3M'?180:300;
+ const localRemain=interval-(Math.floor(now/1000)%interval);
+ const remain=fresh?Math.max(0,Number(snapshot.secondsRemaining)-elapsed):localRemain;
  const mm=String(Math.floor(remain/60)).padStart(2,"0"),ss=String(remain%60).padStart(2,"0");
- document.getElementById("liveTimerName").textContent=({"30S":"30 SECOND TIMER","1M":"1 MINUTE TIMER","3M":"3 MINUTE TIMER","5M":"5 MINUTE TIMER"})[selectedTimer]+" · LOCAL CLOCK";
- document.querySelectorAll("#timerTabs button").forEach(btn=>{const on=btn.textContent.replaceAll(" ","").toUpperCase().startsWith(selectedTimer);btn.style.outline=on?"2px solid #55e4d4":"none";});
+ document.getElementById("liveTimerName").textContent=({"30S":"30 SECOND TIMER","1M":"1 MINUTE TIMER","3M":"3 MINUTE TIMER","5M":"5 MINUTE TIMER"})[selectedTimer];
+ document.querySelectorAll("#timerTabs button").forEach(btn=>{const on=btn.textContent.replace(/\\s/g,"").toUpperCase().startsWith(selectedTimer);btn.style.outline=on?"2px solid #55e4d4":"none";});
  document.getElementById("liveCountdown").textContent=mm+":"+ss;
- const state=document.getElementById("liveState");state.textContent="LOCAL ROUND CLOCK · RUNNING";state.className="tag weak";
- document.getElementById("livePeriod").textContent="Selected "+selectedTimer+" interval · next local boundary "+new Date((Math.floor(seconds/duration)+1)*duration*1000).toLocaleTimeString("en-IN")+". Yeh local countdown hai, DhaniWin server timer nahi.";
+ const state=document.getElementById("liveState");state.textContent=fresh?'ANDROID OCR · TIMER LIVE':'LOCAL CLOCK · NOT DHANIWIN VERIFIED';state.className='tag'+(fresh?'':' weak');
+ document.getElementById("livePeriod").textContent=fresh?'Reader timer · '+(snapshot.period||'period unavailable')+' · OCR updated '+Math.floor(age/1000)+'s ago':'Local '+selectedTimer+' countdown · Android Reader connect hone par OCR timer isse replace karega. Yeh DhaniWin server time ki confirmation nahi hai.';
 }
 function advancePredictionGate(kind){const g=predictionScore.gates[kind];if(g&&g.remaining>0){g.remaining--;if(g.remaining<=0){g.remaining=0;g.paused=false;g.reason='Recheck after 25 actual rounds';}}}
 function addColor(v){advancePredictionGate('color');const rec={v,t:Date.now()};recordPredictionOutcome('color',rec);data.colors.unshift(rec);data.colors=data.colors.slice(0,10000);persist()}
