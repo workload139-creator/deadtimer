@@ -59,9 +59,9 @@ body[data-theme="crimson"] .brand,body[data-theme="crimson"] a{color:#ff829b}
 main > .card{display:none!important}
 #nextForecast,#numberGuess,#timerConnection{display:block!important;visibility:visible!important;opacity:1!important}
 #sourceConnection,#readerConnection,#currentActual,#latestHistory{display:block!important}
-#nextForecast{order:1}
-#numberGuess{order:2}
-#timerConnection{order:3}
+#nextForecast{order:2}
+#numberGuess{order:3}
+#timerConnection{order:4}
 #sourceConnection{order:4}
 #readerConnection{order:5}
 #currentActual{order:6}
@@ -82,7 +82,13 @@ main > .card{display:none!important}
 .themebar{display:none}
 @media(max-width:620px){#nextForecast .stats{grid-template-columns:1fr!important}}
 </style></head><body><main>
-<header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">AI Assistant · WinGo Live</div><div class="muted">Live actuals + next estimates: Colour · Big/Small · Number</div></div><div style="text-align:right"><div class="muted">v3.4</div><a href="/wingo-accuracy.html" style="display:inline-block;margin-top:6px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">ACCURACY ↗</a><a href="/wingo-analysis.html" style="display:inline-block;margin-top:6px;margin-left:5px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">MORE ANALYSIS ↗</a></div></header>
+<header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">AI Assistant · WinGo Live</div><div class="muted">Live actuals + next estimates: Colour · Big/Small · Number</div></div><div style="text-align:right"><div class="muted">v3.4</div><a href="/wingo-accuracy.html" style="display:inline-block;margin-top:6px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">ACCURACY ↗</a><a href="/wingo-analysis.html" style="display:inline-block;margin-top:6px;margin-left:5px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">MORE ANALYSIS ↗</a></div></header><section class="card" id="predictionBoard" style="display:block!important;order:1;width:100%;border:2px solid #55e4d4;background:#101f33">
+<h2 style="font-size:19px">LIVE AI PREDICTIONS · NEXT ROUND</h2>
+<div class="pick" style="margin:10px 0;border-color:#55e4d4"><span class="muted">1 · COLOUR PREDICTION</span><strong id="boardColor" style="font-size:34px">WAIT</strong><span class="tag weak" id="boardColorTag">LOADING HISTORY</span><p class="small" id="boardColorTime">Prediction time will appear here.</p></div>
+<div class="pick" style="margin:10px 0;border-color:#55e4d4"><span class="muted">2 · NUMBER PREDICTION (0–9)</span><strong id="boardNumber" style="font-size:42px">WAIT</strong><span class="tag weak" id="boardNumberTag">LOADING HISTORY</span><p class="small" id="boardNumberTime">Prediction time will appear here.</p></div>
+<div class="pick" style="margin:10px 0"><span class="muted">3 · BIG / SMALL PREDICTION</span><strong id="boardSize" style="font-size:30px">WAIT</strong><span class="tag weak" id="boardSizeTag">LOADING HISTORY</span><p class="small" id="boardSizeTime">Prediction time will appear here.</p></div>
+<div class="pick" style="margin:10px 0;text-align:center;border-color:#55e4d4"><span class="muted">LIVE ROUND COUNTDOWN</span><strong id="boardCountdown" style="font-size:48px;font-variant-numeric:tabular-nums">--:--</strong><span class="tag" id="boardTimerLabel">30 SECOND TIMER</span><p class="small" id="boardTimerTime">Timer follows the selected local round interval.</p></div>
+<p class="small">Estimates are statistical rankings, not guaranteed outcomes. Countdown uses your device clock; it is not verified against DhaniWin server time.</p></section>
 <div class="themebar" aria-label="Choose theme"><button onclick="setTheme('neon')">NEON</button><button onclick="setTheme('purple')">PURPLE</button><button onclick="setTheme('green')">CYBER GREEN</button><button onclick="setTheme('light')">LIGHT</button><button onclick="setTheme('amoled')">AMOLED</button><button onclick="setTheme('ocean')">OCEAN</button><button onclick="setTheme('gold')">GOLD</button><button onclick="setTheme('sunset')">SUNSET</button><button onclick="setTheme('matrix')">MATRIX</button><button onclick="setTheme('crimson')">CRIMSON</button></div>
 <section class="card" id="timerConnection"><h2>LIVE ROUND TIMER · DHANIWIN</h2><div class="chips" id="timerTabs"><button onclick="selectTimer('30S')">30 SEC</button><button onclick="selectTimer('1M')">1 MIN</button><button onclick="selectTimer('3M')">3 MIN</button><button onclick="selectTimer('5M')">5 MIN</button></div><div class="pick" style="margin-top:12px;text-align:center"><span class="muted" id="liveTimerName">30 SECOND TIMER</span><strong id="liveCountdown" style="font-size:48px;font-variant-numeric:tabular-nums">--:--</strong><span class="tag weak" id="liveState">WAITING FOR LIVE SCREEN</span><p class="small" id="livePeriod">DhaniWin screen par selected WinGo timer visible rakhein.</p></div><p class="small">Timer device ki local clock se automatically chalta hai; live video ya screen sharing ki zaroorat nahi. Round boundary countdown hai, DhaniWin server se confirmed timer nahi.</p></section><section class="card"><h2>Latest result add karein</h2><div class="grid"><button class="r" onclick="addColor('RED')">RED</button><button class="g" onclick="addColor('GREEN')">GREEN</button><button class="v" onclick="addColor('VIOLET')">VIOLET</button></div><div class="grid two" style="margin-top:9px"><button class="b" onclick="addSize('BIG')">BIG</button><button class="s" onclick="addSize('SMALL')">SMALL</button></div><div class="row"><button onclick="undo()">UNDO LAST</button><button onclick="clearHistory()">CLEAR ALL</button></div><p class="small">DhaniWin par jo actual colour aur size dikhe, unhe yahan enter karein. Latest values upar alag dikhengi.</p></section>
 <section class="card" id="sourceConnection"><h2>AUTO RESULT SOURCE · SERVER SYNC</h2>
@@ -276,7 +282,7 @@ function renderLiveTimer(){
  document.querySelectorAll("#timerTabs button").forEach(btn=>{const on=btn.textContent.replace(/\\s/g,"").toUpperCase().startsWith(selectedTimer);btn.style.outline=on?"2px solid #55e4d4":"none";});
  document.getElementById("liveCountdown").textContent=mm+":"+ss;
  const state=document.getElementById("liveState");state.textContent="LOCAL CLOCK RUNNING · OCR SEPARATE";state.className="tag";
- document.getElementById("livePeriod").textContent="Next clock boundary · "+new Date((Math.floor(now/1000/seconds)+1)*seconds*1000).toLocaleTimeString("en-IN")+" · DhaniWin server confirmation nahi.";
+ document.getElementById("livePeriod").textContent="Next clock boundary · "+new Date((Math.floor(now/1000/seconds)+1)*seconds*1000).toLocaleTimeString("en-IN")+" · DhaniWin server confirmation nahi.";const bc=document.getElementById('boardCountdown'),bl=document.getElementById('boardTimerLabel'),bm=document.getElementById('boardTimerTime');if(bc)bc.textContent=mm+':'+ss;if(bl)bl.textContent=({"30S":"30 SECOND TIMER","1M":"1 MINUTE TIMER","3M":"3 MINUTE TIMER","5M":"5 MINUTE TIMER"})[selectedTimer];if(bm)bm.textContent='Next round boundary: '+new Date((Math.floor(now/1000/seconds)+1)*seconds*1000).toLocaleTimeString('en-IN')+' · Local device time';
 }
 function advancePredictionGate(kind){const g=predictionScore.gates[kind];if(g&&g.remaining>0){g.remaining--;if(g.remaining<=0){g.remaining=0;g.paused=false;g.reason='Recheck after 25 actual rounds';}}}
 function addColor(v){advancePredictionGate('color');const rec={v,t:Date.now()};recordPredictionOutcome('color',rec);data.colors.unshift(rec);data.colors=data.colors.slice(0,10000);persist()}
@@ -698,7 +704,7 @@ function setTrend(prefix,x){
  const detail=document.getElementById(prefix+'Detail');
  const ranking=(x.ranking||[]).map((r,i)=>(i+1)+'. '+r.label+' '+(r.share*100).toFixed(1)+'%').join(' · ');
  const pending=predictionScore.pending[prefix],issued=pending&&pending.createdAt?new Date(pending.createdAt).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'not recorded';
- detail.textContent=x.detail+(ranking?' · Ranked estimates (model shares, not odds): '+ranking:'')+' · Prediction generated: '+issued+'. Actual arrival time is shown separately in Latest Actuals after the round settles.';
+ detail.textContent=x.detail+(ranking?' · Ranked estimates (model shares, not odds): '+ranking:'')+' · Prediction generated: '+issued+'. Actual arrival time is shown separately in Latest Actuals after the round settles.';const boardId=prefix==='color'?'boardColor':'boardSize',boardTag=prefix==='color'?'boardColorTag':'boardSizeTag',boardTime=prefix==='color'?'boardColorTime':'boardSizeTime';const be=document.getElementById(boardId),bt=document.getElementById(boardTag),bm=document.getElementById(boardTime);if(be)be.textContent=x.pick.replace(/^(PICK: |WATCH: )/,'');if(bt){bt.textContent=x.tag;bt.className='tag'+(x.weak?' weak':'')}if(bm)bm.textContent=x.detail+(ranking?' · Ranked: '+ranking:'')+' · Prediction generated: '+issued;
 }
 function fmtTime(t){return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
 
@@ -782,6 +788,12 @@ function renderNumberGuess(){
  const share=valid.length?pick.n*100:0;
  document.getElementById('numberDetail').textContent=databaseStatus+' · '+valid.length+' saved number results · Top ranked digit '+pick.i+' ('+share.toFixed(1)+'% model share). Ranked top 3: '+ranked.slice(0,3).map((x,n)=>(n+1)+') '+x.i+' '+(x.n*100).toFixed(1)+'%').join(' · ')+'. Prediction generated: '+numberIssued+'. Exact-digit history score '+numberPrediction.results.filter(x=>x.numberHit).length+'/'+numberPrediction.results.length+' ('+(numberPrediction.results.length?Math.round(numberPrediction.results.filter(x=>x.numberHit).length/numberPrediction.results.length*100):0)+'%). This is a statistical ranking, not reliable odds or a guaranteed result.';
  ensureNumberPrediction(valid,ranked);
+ const bn=document.getElementById('boardNumber'),bnt=document.getElementById('boardNumberTag'),bnm=document.getElementById('boardNumberTime');
+ if(bn)bn.textContent=valid.length?String(pick.i):'WAIT';
+ if(bnt){bnt.textContent=valid.length<30?'LOW DATA · TOP GUESS':'LOW CONFIDENCE · TOP GUESS';bnt.className='tag weak'}
+ if(bnm)bnm.textContent=valid.length+' settled number records · Top 3: '+ranked.slice(0,3).map((x,n)=>(n+1)+') '+x.i+' ('+(x.n*100).toFixed(1)+'%)').join(' · ')+' · Prediction generated: '+(numberPrediction.pending&&numberPrediction.pending.createdAt?fmtTime(numberPrediction.pending.createdAt):'waiting for first settled record');
+ const sizeEl=document.getElementById('boardSize');if(sizeEl)sizeEl.textContent=numberPrediction.pending&&numberPrediction.pending.size?numberPrediction.pending.size:'WAIT';
+ const sizeMeta=document.getElementById('boardSizeTime');if(sizeMeta&&numberPrediction.pending&&numberPrediction.pending.createdAt)sizeMeta.textContent='Number-derived BIG/SMALL estimate · Generated: '+fmtTime(numberPrediction.pending.createdAt)+' · 0–4 SMALL, 5–9 BIG';
  renderNumberAudit(valid);
 }
 
