@@ -55,29 +55,37 @@ body[data-theme="crimson"] .brand,body[data-theme="crimson"] a{color:#ff829b}
 .card{transition:transform .18s ease,border-color .18s ease}.card:hover{transform:translateY(-1px)}
 .themebar button{cursor:pointer;transition:filter .15s ease,transform .15s ease}.themebar button:hover{filter:brightness(1.25);transform:translateY(-1px)}
 @media(max-width:480px){body{padding:10px}.title{font-size:21px}.card{padding:12px}.stats{gap:7px}.pick{padding:10px}.pick strong{font-size:19px}.themebar button{flex:1 1 calc(25% - 7px)}}
-\n/* Lightweight main screen: keep only the three live estimates and actual results. */
+\n/* Focused live screen: timer + connections + 3 estimates + latest history. */
 main > .card{display:none!important}
-#currentActual,#nextForecast,#numberGuess{display:block!important}
-#currentActual{order:1}
-#nextForecast{order:2}
-#numberGuess{order:3}
+#timerConnection,#sourceConnection,#readerConnection,#currentActual,#nextForecast,#numberGuess,#latestHistory{display:block!important}
+#timerConnection{order:1}
+#sourceConnection{order:2}
+#readerConnection{order:3}
+#currentActual{order:4}
+#nextForecast{order:5}
+#numberGuess{order:6}
+#latestHistory{order:7}
+#timerConnection .small,#sourceConnection .small,#readerConnection .small{line-height:1.45}
 #currentActual .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 #nextForecast .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 #numberGuess .pick strong{font-size:clamp(34px,9vw,48px)!important;line-height:1.1}
 #numberGuess .small{line-height:1.45}
 #nextForecast .notice{display:none}
 #nextForecast>p.small{margin-top:9px!important}
+#latestHistory .chips{display:flex;flex-direction:column;gap:6px}
+#latestHistory .chip{display:block;width:100%;font-size:12px}
 .themebar{display:none}
 @media(max-width:390px){#currentActual .stats,#nextForecast .stats{grid-template-columns:1fr}}
+
 </style></head><body><main>
 <header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">WinGo Live Prediction</div><div class="muted">3 estimates: Colour · Big/Small · Number</div></div><div style="text-align:right"><div class="muted">v3.4</div><a href="/wingo-accuracy.html" style="display:inline-block;margin-top:6px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">ACCURACY ↗</a></div></header>
 <div class="themebar" aria-label="Choose theme"><button onclick="setTheme('neon')">NEON</button><button onclick="setTheme('purple')">PURPLE</button><button onclick="setTheme('green')">CYBER GREEN</button><button onclick="setTheme('light')">LIGHT</button><button onclick="setTheme('amoled')">AMOLED</button><button onclick="setTheme('ocean')">OCEAN</button><button onclick="setTheme('gold')">GOLD</button><button onclick="setTheme('sunset')">SUNSET</button><button onclick="setTheme('matrix')">MATRIX</button><button onclick="setTheme('crimson')">CRIMSON</button></div>
-<section class="card"><h2>DHANIWIN · LIVE TIMER SYNC</h2><div class="chips" id="timerTabs"><button onclick="selectTimer('30S')">30 SEC</button><button onclick="selectTimer('1M')">1 MIN</button><button onclick="selectTimer('3M')">3 MIN</button><button onclick="selectTimer('5M')">5 MIN</button></div><div class="pick" style="margin-top:12px;text-align:center"><span class="muted" id="liveTimerName">30 SECOND TIMER</span><strong id="liveCountdown" style="font-size:48px;font-variant-numeric:tabular-nums">--:--</strong><span class="tag weak" id="liveState">WAITING FOR LIVE SCREEN</span><p class="small" id="livePeriod">DhaniWin screen par selected WinGo timer visible rakhein.</p></div><p class="small">Timer device ki local clock se automatically chalta hai; live video ya screen sharing ki zaroorat nahi. Round boundary countdown hai, DhaniWin server se confirmed timer nahi.</p></section><section class="card"><h2>Latest result add karein</h2><div class="grid"><button class="r" onclick="addColor('RED')">RED</button><button class="g" onclick="addColor('GREEN')">GREEN</button><button class="v" onclick="addColor('VIOLET')">VIOLET</button></div><div class="grid two" style="margin-top:9px"><button class="b" onclick="addSize('BIG')">BIG</button><button class="s" onclick="addSize('SMALL')">SMALL</button></div><div class="row"><button onclick="undo()">UNDO LAST</button><button onclick="clearHistory()">CLEAR ALL</button></div><p class="small">DhaniWin par jo actual colour aur size dikhe, unhe yahan enter karein. Latest values upar alag dikhengi.</p></section>
-<section class="card"><h2>AUTO RESULT SOURCE · SERVER SYNC</h2>
+<section class="card" id="timerConnection"><h2>DHANIWIN · LIVE TIMER SYNC</h2><div class="chips" id="timerTabs"><button onclick="selectTimer('30S')">30 SEC</button><button onclick="selectTimer('1M')">1 MIN</button><button onclick="selectTimer('3M')">3 MIN</button><button onclick="selectTimer('5M')">5 MIN</button></div><div class="pick" style="margin-top:12px;text-align:center"><span class="muted" id="liveTimerName">30 SECOND TIMER</span><strong id="liveCountdown" style="font-size:48px;font-variant-numeric:tabular-nums">--:--</strong><span class="tag weak" id="liveState">WAITING FOR LIVE SCREEN</span><p class="small" id="livePeriod">DhaniWin screen par selected WinGo timer visible rakhein.</p></div><p class="small">Timer device ki local clock se automatically chalta hai; live video ya screen sharing ki zaroorat nahi. Round boundary countdown hai, DhaniWin server se confirmed timer nahi.</p></section><section class="card"><h2>Latest result add karein</h2><div class="grid"><button class="r" onclick="addColor('RED')">RED</button><button class="g" onclick="addColor('GREEN')">GREEN</button><button class="v" onclick="addColor('VIOLET')">VIOLET</button></div><div class="grid two" style="margin-top:9px"><button class="b" onclick="addSize('BIG')">BIG</button><button class="s" onclick="addSize('SMALL')">SMALL</button></div><div class="row"><button onclick="undo()">UNDO LAST</button><button onclick="clearHistory()">CLEAR ALL</button></div><p class="small">DhaniWin par jo actual colour aur size dikhe, unhe yahan enter karein. Latest values upar alag dikhengi.</p></section>
+<section class="card" id="sourceConnection"><h2>AUTO RESULT SOURCE · SERVER SYNC</h2>
 <div class="stats"><div class="pick"><span class="muted">SOURCE STATUS</span><strong id="sourceStatus">CHECKING…</strong><span class="small" id="sourceTime">30S history feed checking.</span></div><div class="pick"><span class="muted">LATEST SOURCE PERIOD</span><strong id="sourcePeriod">—</strong><span class="small" id="sourceLatest">No source result received.</span></div></div>
 <div class="row"><button onclick="syncExternalSource()">SYNC SOURCE NOW</button></div>
 <p class="small">Server 30S history feed se settled rounds auto-import karta hai. Source: draw.ar-lottery01.com. DhaniWin ke page ke saath period match verify hone tak ise DhaniWin ka official feed na samjhein. Feed fail ho to stale data ko naya result nahi dikhaya jayega.</p></section>
-<section class="card"><h2>AUTO SCREEN READER · Android pairing</h2>
+<section class="card" id="readerConnection"><h2>AUTO SCREEN READER · Android pairing</h2>
 <div class="stats"><div class="pick"><span class="muted">PAIRING KEY</span><strong id="pairKey" style="font-size:13px;word-break:break-all">Connecting…</strong><span class="small">Is key ko Android reader app mein enter karein.</span></div><div class="pick"><span class="muted">READER STATUS</span><strong id="readerStatus">WAITING</strong><span class="small" id="readerTime">Android companion connect hone ka wait.</span><span class="small" id="readerDiag">Connection details loading…</span></div></div>
 <div class="row"><button onclick="copyPairKey()">COPY PAIRING KEY</button><button onclick="syncNow()">SYNC NOW</button></div>
 <p class="small">Pairing ke baad Android app ko screen-capture permission deni hogi. Panel Android OCR results aur external history feed ko alag source labels ke saath dikhata hai. Low-resolution JPEG preview pairing key ke through temporary server memory mein relay hota hai aur 8 seconds mein expire hota hai; full recording save nahi hoti.</p></section>
@@ -126,7 +134,7 @@ main > .card{display:none!important}
 <div class="pick" style="margin-top:10px"><b>BIG / SMALL PATTERN MATCH</b><div id="advPatternRows" class="small" style="margin-top:8px">Pattern analysis will appear after results.</div></div>
 <div class="pick" style="margin-top:10px"><b>NUMBER SE BANA PATTERN · 0–4 SMALL / 5–9 BIG</b><div id="advNumberSequence" class="chips" style="margin-top:8px">Number history load hone ka wait.</div><p class="small" id="advNumberCompare">Number aur entered BIG/SMALL history ka comparison yahan dikhega.</p></div>
 <p class="small" style="margin-top:10px">Combined model actual BIG/SMALL sequence, recent transition pattern aur number-to-size sequence ko alag experts ki tarah compare karta hai. Walk-forward test mein har purane round ka guess sirf usse pehle ke data se banta hai. Agar models disagree karein ya sample chhota ho, low confidence dikhaya jayega. Yeh random result ko reliably predict karne ya win guarantee karne ka tareeka nahi hai.</p></section>
-<section class="card"><h2>AA CHUKE RESULTS · Recent history (time order)</h2><div class="chips" id="history"><span class="small">Abhi records nahi hain.</span></div><p class="small">Data isi device ke browser local storage mein rahega. Browser data clear karne par history mit sakti hai.</p></section>
+<section class="card" id="latestHistory"><h2>LATEST HISTORY · Recent results</h2><div class="chips" id="history"><span class="small">Abhi records nahi hain.</span></div><p class="small">Data isi device ke browser local storage mein rahega. Browser data clear karne par history mit sakti hai.</p></section>
 <section class="card"><a href="https://dhaniwin.org/WinGo/WinGo_30S" target="_blank" rel="noopener">DhaniWin WinGo 30S open karein ↗</a></section>
 </main><script>
 function safeStorageGet(key,fallback=null){try{const value=localStorage.getItem(key);return value===null?fallback:value;}catch(e){return fallback;}}
@@ -837,16 +845,25 @@ function renderLast500Analysis(nums,numberModel,sizeModel,digitSize){
 }
 
 function render(){
- const lc=data.colors[0],ls=data.sizes[0];
  const put=(id,value)=>{const e=document.getElementById(id);if(e)e.textContent=value;};
+ const db=chronologicalNumberRecords(numberHistory);
+ const localColors=data.colors.slice(),localSizes=data.sizes.slice();
+ const sourceColors=db.filter(x=>['RED','GREEN','VIOLET'].includes(String(x.color||'').toUpperCase())).map(x=>({v:String(x.color).toUpperCase(),t:Number(x.capturedAt)||Number(x.t)||0,period:x.period,number:x.number}));
+ const sourceSizes=db.filter(x=>['BIG','SMALL'].includes(String(x.size||'').toUpperCase())).map(x=>({v:String(x.size).toUpperCase(),t:Number(x.capturedAt)||Number(x.t)||0,period:x.period,number:x.number}));
+ const merge=(local,source)=>{const m=new Map();[...local,...source].forEach(x=>{const k=x.period?String(x.period):String(x.t)+'|'+x.v;if(!m.has(k)||Number(x.t)>Number(m.get(k).t))m.set(k,x);});return [...m.values()].sort((a,b)=>(Number(b.t)||0)-(Number(a.t)||0)).slice(0,500);};
+ const colors=merge(localColors,sourceColors),sizes=merge(localSizes,sourceSizes);
+ const lc=colors[0],ls=sizes[0],latest=db[db.length-1];
  put('currentColor',lc?lc.v:'—');put('currentSize',ls?ls.v:'—');
- put('currentColorTime',lc?'Entered: '+fmtTime(lc.t)+(Date.now()-lc.t>300000?' · OLD DATA':' · RECENT'):'Abhi koi colour enter nahi hua.');
- put('currentSizeTime',ls?'Entered: '+fmtTime(ls.t)+(Date.now()-ls.t>300000?' · OLD DATA':' · RECENT'):'Abhi koi size enter nahi hua.');
- const dbColorHistory=chronologicalNumberRecords(numberHistory).filter(x=>['RED','GREEN','VIOLET'].includes(String(x.color||'').toUpperCase())).map(x=>({v:String(x.color).toUpperCase(),t:Number(x.capturedAt)||0,period:x.period}));
+ put('currentColorTime',lc?'Period '+(lc.period||'—')+' · '+fmtTime(lc.t):'Colour result ka wait.');
+ put('currentSizeTime',ls?'Period '+(ls.period||'—')+' · '+fmtTime(ls.t):'Size result ka wait.');
+ put('currentNumber',latest?String(latest.number):'—');
+ put('currentNumberTime',latest?'Period '+(latest.period||'—')+' · '+fmtTime(Number(latest.capturedAt)||Number(latest.t)||Date.now()):'Number result ka wait.');
  try{setTrend('size',advancedSizeForecast().forecast);}catch(e){setTrend('size',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Size estimate update ho raha hai.',weak:true});}
- try{setTrend('color',trend(data.colors.length?data.colors:dbColorHistory.slice().reverse(),['RED','GREEN','VIOLET']));}catch(e){setTrend('color',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Colour estimate update ho raha hai.',weak:true});}
- ensurePendingPredictions();
+ try{setTrend('color',trend(colors.map(x=>({v:x.v,t:x.t,period:x.period})).reverse(),['RED','GREEN','VIOLET']));}catch(e){setTrend('color',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Colour estimate update ho raha hai.',weak:true});}
  renderNumberGuess();
+ const rows=db.slice(-20).reverse();
+ const hist=document.getElementById('history');
+ if(hist)hist.innerHTML=rows.map(x=>'<span class="chip">#'+String(x.number)+' · '+String(x.color||'—').toUpperCase()+' · '+String(x.size||'—').toUpperCase()+' · '+(x.period?'Period '+x.period:'')+'</span>').join('')||'<span class="small">Abhi records nahi hain.</span>';
 }
 render();
 </script></body></html>
