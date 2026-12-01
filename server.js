@@ -18,6 +18,7 @@ let activeAdminId = null;
 
 app.use(express.json({ limit: "900kb" }));
 app.use(express.static("public"));
+app.get("/wingo-panel", (_req, res) => res.sendFile(__dirname + "/public/wingo-panel.html"));
 
 // DeadTimer's own SQLite database. Render Free storage is ephemeral; mount a disk for durability.
 const databasePath = process.env.DEADTIMER_DB_PATH || path.join(__dirname, "data", "deadtimer.sqlite");
