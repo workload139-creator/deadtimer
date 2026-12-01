@@ -131,7 +131,7 @@ app.post("/api/wingo/history", async (req,res) => {
       const number=Number(x?.number), color=String(x?.color||"").toUpperCase(), size=String(x?.size||"").toUpperCase();
       if(!period||!Number.isInteger(number)||number<0||number>9||!["RED","GREEN","VIOLET"].includes(color)||!["BIG","SMALL"].includes(size)) continue;
       const capturedAt=Number.isFinite(Number(x.capturedAt))?Number(x.capturedAt):Date.now();
-      const source=typeof x.source==="string"?x.source.slice(0,80):"unknown";
+      const source=typeof x.source==="string"?x.source.slice(0,80):"external-feed";
       const result=await dbRun("INSERT OR IGNORE INTO wingo_history(pair_key,timer,period,number,color,size,source,captured_at) VALUES(?,?,?,?,?,?,?,?)",[key,timer,period,number,color,size,source,capturedAt]);
       saved+=result.changes;
     }
@@ -143,7 +143,7 @@ app.get("/api/wingo/history", async (req,res) => {
   if(!validWingoKey(key)) return res.status(400).json({error:"Invalid pairing key."});
   const timer=VALID_WINGO_TIMERS.has(String(req.query.timer||"").toUpperCase())?String(req.query.timer).toUpperCase():"30S";
   try {
-    const results=await dbAll("SELECT period,number,color,size,source,captured_at AS capturedAt FROM wingo_history WHERE pair_key=? AND timer=? AND source='android-ocr' ORDER BY captured_at DESC,id DESC LIMIT 10000",[key,timer]);
+    const results=await dbAll("SELECT period,number,color,size,source,captured_at AS capturedAt FROM wingo_history WHERE pair_key=? AND timer=? ORDER BY captured_at DESC,id DESC LIMIT 10000",[key,timer]);
     res.set("Cache-Control","no-store");res.json({ok:true,count:results.length,results});
   } catch(error) { console.error("WinGo SQLite read failed:",error);res.status(500).json({error:"Database read failed."}); }
 });
