@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d18"><title>DeadTimer · WinGo Full Analysis</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080d18;color:#eef4ff;font:15px system-ui;padding:16px;background-image:radial-gradient(ellipse at top,#1c3150,transparent 55%)}main{max-width:650px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 18px}.muted{color:#9caec8;font-size:12px}.brand{color:#55e4d4;font-size:11px;letter-spacing:2px}.title{font-size:25px;font-weight:850}.card{background:#111c2e;border:1px solid #293d59;border-radius:17px;padding:15px;margin:12px 0;box-shadow:0 12px 30px #0004}h2{font-size:16px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid.two{grid-template-columns:repeat(2,1fr)}button{border:1px solid #344966;background:#1b2b43;color:white;padding:12px 8px;border-radius:11px;font-weight:750;font-size:14px}button:active{transform:scale(.98)}.r{background:#4a2032;border-color:#a94b67}.g{background:#123d35;border-color:#2c8b70}.v{background:#30234e;border-color:#765bb4}.b{background:#49351e;border-color:#a77b3e}.s{background:#1c3452;border-color:#4b78a8}.row{display:flex;gap:8px;margin-top:9px}.row button{flex:1}.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat{background:#091423;border:1px solid #293d59;border-radius:12px;padding:12px}.stat strong{display:block;font-size:20px;margin-top:4px}.bar{height:8px;background:#283a52;border-radius:10px;overflow:hidden;margin:5px 0 11px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#4de1d2,#829cff)}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:#091423;border:1px solid #2a3c55;border-radius:8px;padding:7px 9px;font-size:11px}.notice{background:#0b1728;border:1px solid #3b506d;border-radius:11px;padding:11px;font-size:12px;line-height:1.5;color:#c5d4e8}.pick{background:#091423;border:1px solid #314762;border-radius:12px;padding:12px}.pick strong{display:block;font-size:21px;margin:5px 0}.tag{display:inline-block;padding:5px 8px;border-radius:7px;background:#173b3a;color:#77f0d7;font-size:11px;font-weight:800}.weak{background:#3b3020;color:#ffd38a}a{color:#55e4d4}.small{font-size:11px;color:#9caec8;line-height:1.5}
+/* Theme presets */
+.themebar{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}
+.themebar button{font-size:11px;padding:8px 10px}
+body[data-theme="purple"]{background:#100a1c;color:#f3eaff;background-image:radial-gradient(ellipse at top,#42235f,transparent 58%)}
+body[data-theme="purple"] .card{background:#1c1230;border-color:#51356d}
+body[data-theme="purple"] .pick,body[data-theme="purple"] .stat,body[data-theme="purple"] .chip{background:#120d20;border-color:#49315f}
+body[data-theme="purple"] button{background:#38204f;border-color:#76509a}
+body[data-theme="purple"] .brand,body[data-theme="purple"] a{color:#d6a8ff}
+body[data-theme="green"]{background:#061510;color:#e5fff1;background-image:radial-gradient(ellipse at top,#164b37,transparent 58%)}
+body[data-theme="green"] .card{background:#0d241b;border-color:#286147}
+body[data-theme="green"] .pick,body[data-theme="green"] .stat,body[data-theme="green"] .chip{background:#071a12;border-color:#24533d}
+body[data-theme="green"] button{background:#16432e;border-color:#3b8c62}
+body[data-theme="green"] .brand,body[data-theme="green"] a{color:#70f0ac}
+body[data-theme="light"]{background:#eef3fa;color:#172337;background-image:radial-gradient(ellipse at top,#d6e6ff,transparent 60%)}
+body[data-theme="light"] .card{background:#fff;border-color:#cbd7e6;box-shadow:0 8px 22px #20334a12}
+body[data-theme="light"] .pick,body[data-theme="light"] .stat,body[data-theme="light"] .chip{background:#f4f7fb;border-color:#d4deeb}
+body[data-theme="light"] button{background:#e5edf7;color:#172337;border-color:#bdcde0}
+body[data-theme="light"] .muted,body[data-theme="light"] .small{color:#53657c}
+body[data-theme="light"] .notice{background:#edf3fb;color:#34465e;border-color:#cbd8e8}
+body[data-theme="light"] .brand,body[data-theme="light"] a{color:#087f8c}
+body[data-theme="amoled"]{background:#000;color:#f4f4f5;background-image:radial-gradient(ellipse at top,#202027,transparent 60%)}
+body[data-theme="amoled"] .card{background:#09090b;border-color:#34343b}
+body[data-theme="amoled"] .pick,body[data-theme="amoled"] .stat,body[data-theme="amoled"] .chip{background:#030304;border-color:#303038}
+body[data-theme="amoled"] button{background:#24242b;border-color:#555560}
+body[data-theme="amoled"] .brand,body[data-theme="amoled"] a{color:#f5f5f5}
+body[data-theme="ocean"]{background:#061624;color:#e8f8ff;background-image:radial-gradient(ellipse at top,#07506b,transparent 60%)}
+body[data-theme="ocean"] .card{background:#0b2638;border-color:#17617b}
+body[data-theme="ocean"] .pick,body[data-theme="ocean"] .stat,body[data-theme="ocean"] .chip{background:#071c2b;border-color:#1c5971}
+body[data-theme="ocean"] button{background:#10415a;border-color:#2584a4}
+body[data-theme="ocean"] .brand,body[data-theme="ocean"] a{color:#67ddff}
+body[data-theme="gold"]{background:#1b1407;color:#fff5d8;background-image:radial-gradient(ellipse at top,#594014,transparent 60%)}
+body[data-theme="gold"] .card{background:#2a200e;border-color:#80602a}
+body[data-theme="gold"] .pick,body[data-theme="gold"] .stat,body[data-theme="gold"] .chip{background:#1c1509;border-color:#715526}
+body[data-theme="gold"] button{background:#4a3514;border-color:#a47c32}
+body[data-theme="gold"] .brand,body[data-theme="gold"] a{color:#ffd77b}
+body[data-theme="sunset"]{background:#1b0b16;color:#fff0e8;background-image:radial-gradient(ellipse at top,#783044,transparent 62%)}
+body[data-theme="sunset"] .card{background:#2b1423;border-color:#85435a}
+body[data-theme="sunset"] .pick,body[data-theme="sunset"] .stat,body[data-theme="sunset"] .chip{background:#1b0e19;border-color:#70364f}
+body[data-theme="sunset"] button{background:#54243a;border-color:#a64f68}
+body[data-theme="sunset"] .brand,body[data-theme="sunset"] a{color:#ffb5a7}
+body[data-theme="matrix"]{background:#020c07;color:#d9ffe5;background-image:radial-gradient(ellipse at top,#064b27,transparent 62%)}
+body[data-theme="matrix"] .card{background:#06170d;border-color:#176337}
+body[data-theme="matrix"] .pick,body[data-theme="matrix"] .stat,body[data-theme="matrix"] .chip{background:#020d07;border-color:#14552e}
+body[data-theme="matrix"] button{background:#0b3b20;border-color:#26934d}
+body[data-theme="matrix"] .brand,body[data-theme="matrix"] a{color:#66ff9b}
+body[data-theme="crimson"]{background:#160608;color:#ffecef;background-image:radial-gradient(ellipse at top,#651526,transparent 62%)}
+body[data-theme="crimson"] .card{background:#260c12;border-color:#7c293b}
+body[data-theme="crimson"] .pick,body[data-theme="crimson"] .stat,body[data-theme="crimson"] .chip{background:#16070b;border-color:#6a2334}
+body[data-theme="crimson"] button{background:#4a1725;border-color:#a83c55}
+body[data-theme="crimson"] .brand,body[data-theme="crimson"] a{color:#ff829b}
+.card{transition:transform .18s ease,border-color .18s ease}.card:hover{transform:translateY(-1px)}
+.themebar button{cursor:pointer;transition:filter .15s ease,transform .15s ease}.themebar button:hover{filter:brightness(1.25);transform:translateY(-1px)}
+@media(max-width:480px){body{padding:10px}.title{font-size:21px}.card{padding:12px}.stats{gap:7px}.pick{padding:10px}.pick strong{font-size:19px}.themebar button{flex:1 1 calc(25% - 7px)}}
+\n/* Full analysis page: compact live summary is available on the main page. */\n#currentActual,#nextForecast,#predictionScore{display:none}\n</style></head><body><main>
+<header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">WinGo Full Analysis</div><div class="muted">Patterns · History · Number · Model audit</div></div><div style="text-align:right"><div class="muted">v3.4</div><a href="/wingo-panel" style="display:inline-block;margin-top:6px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">MAIN PANEL ↗</a><a href="/wingo-accuracy.html" style="display:inline-block;margin-top:6px;margin-left:5px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">ACCURACY ↗</a></div></header>
+<div class="themebar" aria-label="Choose theme"><button onclick="setTheme('neon')">NEON</button><button onclick="setTheme('purple')">PURPLE</button><button onclick="setTheme('green')">CYBER GREEN</button><button onclick="setTheme('light')">LIGHT</button><button onclick="setTheme('amoled')">AMOLED</button><button onclick="setTheme('ocean')">OCEAN</button><button onclick="setTheme('gold')">GOLD</button><button onclick="setTheme('sunset')">SUNSET</button><button onclick="setTheme('matrix')">MATRIX</button><button onclick="setTheme('crimson')">CRIMSON</button></div>
+<section class="card"><h2>DHANIWIN · LIVE TIMER SYNC</h2><div class="chips" id="timerTabs"><button onclick="selectTimer('30S')">30 SEC</button><button onclick="selectTimer('1M')">1 MIN</button><button onclick="selectTimer('3M')">3 MIN</button><button onclick="selectTimer('5M')">5 MIN</button></div><div class="pick" style="margin-top:12px;text-align:center"><span class="muted" id="liveTimerName">30 SECOND TIMER</span><strong id="liveCountdown" style="font-size:48px;font-variant-numeric:tabular-nums">--:--</strong><span class="tag weak" id="liveState">WAITING FOR LIVE SCREEN</span><p class="small" id="livePeriod">DhaniWin screen par selected WinGo timer visible rakhein.</p></div><p class="small">Timer device ki local clock se automatically chalta hai; live video ya screen sharing ki zaroorat nahi. Round boundary countdown hai, DhaniWin server se confirmed timer nahi.</p></section><section class="card"><h2>Latest result add karein</h2><div class="grid"><button class="r" onclick="addColor('RED')">RED</button><button class="g" onclick="addColor('GREEN')">GREEN</button><button class="v" onclick="addColor('VIOLET')">VIOLET</button></div><div class="grid two" style="margin-top:9px"><button class="b" onclick="addSize('BIG')">BIG</button><button class="s" onclick="addSize('SMALL')">SMALL</button></div><div class="row"><button onclick="undo()">UNDO LAST</button><button onclick="clearHistory()">CLEAR ALL</button></div><p class="small">DhaniWin par jo actual colour aur size dikhe, unhe yahan enter karein. Latest values upar alag dikhengi.</p></section>
+<section class="card"><h2>AUTO RESULT SOURCE · SERVER SYNC</h2>
+<div class="stats"><div class="pick"><span class="muted">SOURCE STATUS</span><strong id="sourceStatus">CHECKING…</strong><span class="small" id="sourceTime">30S history feed checking.</span></div><div class="pick"><span class="muted">LATEST SOURCE PERIOD</span><strong id="sourcePeriod">—</strong><span class="small" id="sourceLatest">No source result received.</span></div></div>
+<div class="row"><button onclick="syncExternalSource()">SYNC SOURCE NOW</button></div>
+<p class="small">Server 30S history feed se settled rounds auto-import karta hai. Source: draw.ar-lottery01.com. DhaniWin ke page ke saath period match verify hone tak ise DhaniWin ka official feed na samjhein. Feed fail ho to stale data ko naya result nahi dikhaya jayega.</p></section>
+<section class="card"><h2>AUTO SCREEN READER · Android pairing</h2>
+<div class="stats"><div class="pick"><span class="muted">PAIRING KEY</span><strong id="pairKey" style="font-size:13px;word-break:break-all">Connecting…</strong><span class="small">Is key ko Android reader app mein enter karein.</span></div><div class="pick"><span class="muted">READER STATUS</span><strong id="readerStatus">WAITING</strong><span class="small" id="readerTime">Android companion connect hone ka wait.</span><span class="small" id="readerDiag">Connection details loading…</span></div></div>
+<div class="row"><button onclick="copyPairKey()">COPY PAIRING KEY</button><button onclick="syncNow()">SYNC NOW</button></div>
+<p class="small">Pairing ke baad Android app ko screen-capture permission deni hogi. Panel Android OCR results aur external history feed ko alag source labels ke saath dikhata hai. Low-resolution JPEG preview pairing key ke through temporary server memory mein relay hota hai aur 8 seconds mein expire hota hai; full recording save nahi hoti.</p></section>
+<section class="card" id="currentActual"><h2>AA CHUKE RESULTS · Latest actual</h2><div class="stats"><div class="pick"><span class="muted">LATEST COLOUR</span><strong id="currentColor">—</strong><span class="small" id="currentColorTime">Abhi koi colour enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST SIZE</span><strong id="currentSize">—</strong><span class="small" id="currentSizeTime">Abhi koi size enter nahi hua.</span></div></div><p class="small">Yeh latest imported ya manually entered actual values hain. Live countdown alag se Android OCR reader se aata hai.</p></section><section class="card" id="nextForecast"><h2>AGLE ROUND KA PREDICTION</h2><div class="stats"><div class="pick"><span class="muted">AGLA SIZE · ESTIMATE</span><strong id="nextSize">WAIT</strong><span class="tag weak" id="sizeTag">DATA NEEDED</span><p class="small" id="sizeDetail">Kam se kam 5 size records add karein.</p></div><div class="pick"><span class="muted">AGLA COLOUR · ESTIMATE</span><strong id="nextColor">WAIT</strong><span class="tag weak" id="colorTag">DATA NEEDED</span><p class="small" id="colorDetail">Kam se kam 5 colour records add karein.</p></div></div><p class="small" style="margin-top:12px">Bada text hamesha model ka top-ranked option dikhata hai. LOW CONFIDENCE ka matlab hai ki data se bharosemand edge sabit nahi hua. Yeh winning probability ya guaranteed result nahi hai.</p><div class="notice">Is panel mein ab chhota 2-hidden-layer neural-network sequence model + adaptive statistical model ka ensemble hai. Model history milne par browser mein train hota hai; kam se kam 45 clean records per category chahiye. Holdout validation aur walk-forward backtest alag se dikhte hain. Random/server-controlled outcomes mein past data future result guarantee nahi karta. Backtest accuracy bhi future accuracy ka proof nahi hai; betting ke liye signal na samjhein.</div></section>
+<section class="card" id="numberGuess"><h2>AGLA NUMBER · 0 SE 9 GUESS</h2><div class="pick"><span class="muted">DATABASE HISTORY SE TOP-RANKED NUMBER</span><strong id="nextNumber" style="font-size:42px">WAIT</strong><span class="tag weak" id="numberTag">DATABASE LOADING</span><p class="small" id="numberDetail">Saved number history load ho rahi hai.</p></div><p class="small">Yeh 0–9 mein statistical top guess hai, confirmed result nahi. Random game mein har digit ki chance barabar ho sakti hai; is guess ko guaranteed result ya betting signal na samjhein.</p></section>
+<section class="card" id="numberAudit"><h2>NUMBER + NUMBER-BASED BIG/SMALL · ALAG TRACKING</h2>
+<div class="stats">
+ <div class="stat"><span class="muted">NUMBER · Sahi / Total</span><strong id="numberScoreMain">0 / 0</strong><span class="small" id="numberScoreSub">0 sahi · 0 galat</span></div>
+ <div class="stat"><span class="muted">NUMBER SE BIG/SMALL</span><strong id="numberSizeScoreMain">0 / 0</strong><span class="small" id="numberSizeScoreSub">0 sahi · 0 galat</span></div>
+</div>
+<div class="pick" style="margin-top:10px"><span class="muted">NUMBER MODEL SE AGLA BIG/SMALL</span><strong id="numberSizePick">WAIT</strong><span class="tag weak" id="numberSizeTag">DATABASE LOADING</span><p class="small" id="numberSizeDetail">Number history load hone ka wait.</p></div>
+<div class="pick" style="margin-top:10px"><span class="muted">LATEST ACTUAL NUMBER RESULTS</span><div id="numberRecent" class="chips" style="margin-top:8px">Number history load ho rahi hai.</div></div>
+<div class="pick" style="margin-top:10px"><span class="muted">RECENT NUMBER PREDICTION CHECK</span><div id="numberAuditRecent" class="chips" style="margin-top:8px">Abhi scored number predictions nahi hain.</div></div>
+<p class="small">Number-derived BIG/SMALL ka rule: 0–4 = SMALL, 5–9 = BIG. Number model aur existing BIG/SMALL model ka score alag rakha gaya hai. Score sirf naye tracked rounds ka hai; purane rounds par forecast available na ho to unhe correct/incorrect nahi gina jayega.</p></section>
+<section class="card" id="fusionPatternLab"><h2>ADVANCED PATTERN FUSION · NUMBER + BIG/SMALL</h2>
+<p class="small">Dono tracks ko pehle alag pattern mein analyze kiya jata hai, phir unke signals ko combine karke ek ranked estimate dikhaya jata hai.</p>
+<div class="stats">
+ <div class="pick"><span class="muted">NUMBER PATTERN · NEXT DIGIT</span><strong id="fpNumber">WAIT</strong><span class="tag weak" id="fpNumberTag">NO DATA</span><p class="small" id="fpNumberInfo">Number history ka wait.</p></div>
+ <div class="pick"><span class="muted">NUMBER PATTERN · DERIVED SIZE</span><strong id="fpNumberSize">WAIT</strong><span class="tag weak" id="fpNumberSizeTag">NO DATA</span><p class="small" id="fpNumberSizeInfo">0–4 SMALL · 5–9 BIG</p></div>
+</div>
+<div class="pick" style="margin-top:10px"><span class="muted">BIG/SMALL PATTERN · NEXT SIZE</span><strong id="fpSize">WAIT</strong><span class="tag weak" id="fpSizeTag">NO DATA</span><p class="small" id="fpSizeInfo">Size history ka wait.</p></div>
+<div class="pick" style="margin-top:10px"><span class="muted">FINAL FUSION · NUMBER + SIZE PATTERN</span><strong id="fpFinal" style="font-size:32px">WAIT</strong><span class="tag weak" id="fpFinalTag">WAITING FOR HISTORY</span><p class="small" id="fpFinalInfo">Dono models ka comparison yahan aayega.</p></div>
+<div class="pick" style="margin-top:10px"><b>ACTIVE PATTERN MATCHES</b><div id="fpMatches" class="chips" style="margin-top:8px">No pattern matches yet.</div></div>
+<div class="pick" style="margin-top:10px"><b>FUSION BREAKDOWN</b><div id="fpBreakdown" class="small" style="margin-top:8px">Number share, size pattern aur combined ranking yahan dikhegi.</div></div>
+<p class="small">Pattern match ka matlab past history mein wahi sequence mila tha. Random/server-controlled rounds mein yeh future result ki guarantee nahi hai; low sample ko low confidence mark kiya jayega.</p>
+</section>
+<section class="card" id="last500Analysis"><h2>LAST 500 RESULTS · 3 INDEPENDENT PATTERN TRACKS</h2>
+<div class="stats">
+ <div class="pick"><span class="muted">NUMBER · NEXT DIGIT</span><strong id="p500Number">WAIT</strong><span class="tag weak" id="p500NumberTag">NO DATA</span><p class="small" id="p500NumberInfo">Latest 500 number results ka wait.</p></div>
+ <div class="pick"><span class="muted">SIZE · NEXT BIG/SMALL</span><strong id="p500Size">WAIT</strong><span class="tag weak" id="p500SizeTag">NO DATA</span><p class="small" id="p500SizeInfo">Latest 500 size results ka wait.</p></div>
+ <div class="pick"><span class="muted">COLOUR · NEXT COLOUR</span><strong id="p500Color">WAIT</strong><span class="tag weak" id="p500ColorTag">NO DATA</span><p class="small" id="p500ColorInfo">Latest 500 colour results ka wait.</p></div>
+</div>
+<div class="pick" style="margin-top:10px"><span class="muted">NUMBER + DIRECT SIZE AGREEMENT</span><strong id="p500Agreement">WAIT</strong><p class="small" id="p500AgreementInfo">Number-derived BIG/SMALL aur direct size pattern ka comparison.</p></div>
+<div class="pick" style="margin-top:10px"><span class="muted">LAST 500 PATTERN COUNTS</span><div id="p500Counts" class="chips" style="margin-top:8px">History load ho rahi hai.</div></div>
+<p class="small">Har track mein latest 500 unique saved results tak hi pattern calculation hoti hai. Agar 500 se kam records available hain, actual count dikhaya jayega. Colour, number aur size ko alag-alag analyze kiya jata hai. Combined agreement sirf dono model signals ka comparison hai, guaranteed prediction nahi.</p>
+</section>
+<section class="card" id="predictionScore"><h2>PREDICTION SCORE · Sahi ya galat</h2><div class="stats"><div class="stat"><span class="muted">SIZE · BIG/SMALL</span><strong id="scoreSize">0 / 0</strong><span class="small" id="scoreSizeSub">0 sahi · 0 galat</span></div><div class="stat"><span class="muted">COLOUR</span><strong id="scoreColor">0 / 0</strong><span class="small" id="scoreColorSub">0 sahi · 0 galat</span></div></div><div class="pick" style="margin-top:10px"><span class="muted">COMBINED SCORE</span><strong id="scoreAll">0 sahi · 0 galat</strong><span class="small" id="scoreAllSub">Prediction tracking abhi shuru nahi hua.</span></div><p class="small" style="margin-top:10px">Yeh score purane saved forecasts ka record hai; ise reset ya edit nahi kiya gaya. Ab har round ka top-ranked estimate record hoga, chahe confidence low ho. Isliye score sabhi estimates ka hit-rate dikhayega; ise guaranteed accuracy na samjhein.</p></section><section class="card" id="modelAssistant"><h2>MODEL AUDIT ASSISTANT · DATA SE CHECK</h2><p class="small">Adaptive statistical learner + rule-based AI audit. Har refresh par 500 tak records se decay profiles (0.94 / 0.972 / 0.99) ka walk-forward comparison hota hai. Best historical validation profile select hota hai; score kam ho to ise bhi reliable signal na samjhein. Yeh neural-network deep learning ya external generative AI nahi hai.</p><div class="stats"><div class="stat"><span class="muted">MODEL TRAINING</span><strong id="assistantTraining">WAIT</strong><span class="small" id="assistantTrainingSub">Waiting for enough history</span></div><div class="stat"><span class="muted">RECENT ERRORS</span><strong id="assistantErrorRun">—</strong><span class="small" id="assistantErrorSub">Miss sequence</span></div></div><div class="pick"><b>ACTUAL HISTORY SHARE · COUNT / TOTAL</b><div id="assistantFrequency" class="small" style="margin-top:8px">History calculate ho rahi hai…</div></div><div class="pick" style="margin-top:10px"><b>MODEL PERFORMANCE CHECK</b><div id="assistantPerformance" class="small" style="margin-top:8px">Prediction score calculate ho raha hai…</div></div><div class="notice" id="assistantVerdict" style="margin-top:10px">Audit verdict loading…</div></section><section class="card" id="missLab"><h2>MISS PATTERN LAB · Galti kab hui?</h2><div class="stats"><div class="stat"><span class="muted">TOTAL MISSES</span><strong id="missTotal">0</strong><span class="small">Saved wrong predictions</span></div><div class="stat"><span class="muted">MOST COMMON MISS CONTEXT</span><strong id="missTop">—</strong><span class="small" id="missTopSub">Need scored predictions</span></div></div><div class="pick" style="margin-top:10px"><b>MISS CONDITIONS</b><div id="missPatterns" class="small" style="margin-top:8px">Prediction result aane par yahan analysis dikhega.</div></div><div class="pick" style="margin-top:10px"><b>RECENT WRONG PREDICTIONS</b><div id="missRecent" class="chips" style="margin-top:8px">No misses recorded.</div></div><p class="small" style="margin-top:10px">Yeh panel har saved prediction ke waqt ka context (recent sequence, streak, confidence gap) record karega. Repeated miss context ko identify karega; yeh guarantee nahi ki agla round us pattern se predict ho jayega.</p></section><section class="card" id="historyStats"><h2>HISTORY STATISTICS · Alag-alag records</h2><div class="pick"><span class="tag">COLOUR HISTORY</span><div class="stats" style="margin-top:10px"><div class="stat"><span class="muted">Most frequent colour</span><strong id="leadC">—</strong><span class="muted" id="countC">0 records</span></div><div class="stat"><span class="muted">Total colour records</span><strong id="totalColors">0</strong><span class="muted">RED + GREEN + VIOLET</span></div></div><p class="muted">Colour distribution · RED / GREEN / VIOLET</p><div id="colorBars"></div></div><div class="pick" style="margin-top:12px"><span class="tag">SIZE HISTORY · BIG / SMALL</span><div class="stats" style="margin-top:10px"><div class="stat"><span class="muted">Most frequent size</span><strong id="leadS">—</strong><span class="muted" id="countS">0 records</span></div><div class="stat"><span class="muted">Total size records</span><strong id="totalSizes">0</strong><span class="muted">BIG + SMALL</span></div></div><p class="muted">Size distribution · BIG / SMALL</p><div id="sizeBars"></div></div></section>
+<section class="card"><h2>COLOUR · DEEP ANALYSIS</h2><div class="stats"><div class="stat"><span class="muted">LAST 5 ROUNDS</span><strong id="co5">—</strong><span class="small" id="co5sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 10 ROUNDS</span><strong id="co10">—</strong><span class="small" id="co10sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 20 ROUNDS</span><strong id="co20">—</strong><span class="small" id="co20sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 50 ROUNDS</span><strong id="co50">—</strong><span class="small" id="co50sub">Waiting for records</span></div></div><div class="pick" style="margin-top:10px"><span class="muted">CURRENT COLOUR STREAK</span><strong id="coStreak">—</strong><span class="small" id="coStreakSub">Latest consecutive same colours</span></div><div class="notice" style="margin-top:10px" id="coSummary">Colour analysis will appear after results are collected.</div></section>
+<section class="card"><h2>BIG / SMALL · DEEP ANALYSIS</h2><div class="stats"><div class="stat"><span class="muted">LAST 5 ROUNDS</span><strong id="bs5">—</strong><span class="small" id="bs5sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 10 ROUNDS</span><strong id="bs10">—</strong><span class="small" id="bs10sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 20 ROUNDS</span><strong id="bs20">—</strong><span class="small" id="bs20sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 50 ROUNDS</span><strong id="bs50">—</strong><span class="small" id="bs50sub">Waiting for records</span></div></div><div class="pick" style="margin-top:10px"><span class="muted">CURRENT STREAK</span><strong id="bsStreak">—</strong><span class="small" id="bsStreakSub">Latest consecutive same outcomes</span></div><div class="notice" style="margin-top:10px" id="bsSummary">BIG/SMALL analysis will appear after results are collected. Recent frequency describes past rounds; it does not determine the next result.</div></section><section class="card" id="patternLab"><h2>PATTERN LAB · Pattern samjho aur test karo</h2><p class="small">Yeh lab last BIG/SMALL sequence ko historical records mein dhoondhta hai. Har pattern ke baad kya aaya, uska count aur conditional hit-rate dikhata hai.</p><div class="stats"><div class="stat"><span class="muted">CURRENT SEQUENCE</span><strong id="plSequence">—</strong><span class="small" id="plSample">0 clean records</span></div><div class="stat"><span class="muted">ACTIVE PATTERN</span><strong id="plActive">—</strong><span class="small" id="plActiveInfo">Need more results</span></div></div><div id="patternCards" style="display:grid;gap:9px;margin-top:12px"><div class="notice">BIG/SMALL records aane par pattern analysis yahan dikhega.</div></div><div class="notice" style="margin-top:11px"><b>Hit-rate ka matlab:</b> jitne historical examples mein pattern mila, unmein sabse common next result ka percentage. Yeh historical conditional rate hai, future result ki probability ya guaranteed prediction nahi. Chhote sample ko reliable na samjhein.</div></section><section class="card" id="advancedSizeLab"><h2>ADVANCED BIG / SMALL · PATTERN + NUMBER FUSION</h2>
+<div class="stats">
+ <div class="stat"><span class="muted">PATTERN MODEL</span><strong id="advPatternPick">WAIT</strong><span class="small" id="advPatternInfo">Waiting for history</span></div>
+ <div class="stat"><span class="muted">NUMBER-DERIVED MODEL</span><strong id="advNumberPick">WAIT</strong><span class="small" id="advNumberInfo">Waiting for number history</span></div>
+ <div class="stat"><span class="muted">COMBINED ESTIMATE</span><strong id="advFinalPick">WAIT</strong><span class="small" id="advFinalInfo">Waiting for records</span></div>
+ <div class="stat"><span class="muted">WALK-FORWARD CHECK</span><strong id="advBacktest">—</strong><span class="small" id="advBacktestInfo">Not enough past rounds</span></div>
+</div>
+<div class="pick" style="margin-top:10px"><b>BIG / SMALL PATTERN MATCH</b><div id="advPatternRows" class="small" style="margin-top:8px">Pattern analysis will appear after results.</div></div>
+<div class="pick" style="margin-top:10px"><b>NUMBER SE BANA PATTERN · 0–4 SMALL / 5–9 BIG</b><div id="advNumberSequence" class="chips" style="margin-top:8px">Number history load hone ka wait.</div><p class="small" id="advNumberCompare">Number aur entered BIG/SMALL history ka comparison yahan dikhega.</p></div>
+<p class="small" style="margin-top:10px">Combined model actual BIG/SMALL sequence, recent transition pattern aur number-to-size sequence ko alag experts ki tarah compare karta hai. Walk-forward test mein har purane round ka guess sirf usse pehle ke data se banta hai. Agar models disagree karein ya sample chhota ho, low confidence dikhaya jayega. Yeh random result ko reliably predict karne ya win guarantee karne ka tareeka nahi hai.</p></section>
+<section class="card"><h2>AA CHUKE RESULTS · Recent history (time order)</h2><div class="chips" id="history"><span class="small">Abhi records nahi hain.</span></div><p class="small">Data isi device ke browser local storage mein rahega. Browser data clear karne par history mit sakti hai.</p></section>
+<section class="card"><a href="https://dhaniwin.org/WinGo/WinGo_30S" target="_blank" rel="noopener">DhaniWin WinGo 30S open karein ↗</a></section>
+</main><script>
+function safeStorageGet(key,fallback=null){try{const value=localStorage.getItem(key);return value===null?fallback:value;}catch(e){return fallback;}}
+function safeStorageSet(key,value){try{localStorage.setItem(key,value);return true;}catch(e){return false;}}
+function setTheme(name){
+ const allowed=['neon','purple','green','light','amoled','ocean','gold','sunset','matrix','crimson'];
+ const theme=allowed.includes(name)?name:'neon';
+ document.body.dataset.theme=theme;
+ safeStorageSet('deadtimer_wingo_theme_v1',theme);
+ document.querySelectorAll('.themebar button').forEach(b=>{
+  const active=b.getAttribute('onclick')===("setTheme('"+theme+"')");
+  b.style.outline=active?'2px solid #55e4d4':'none';
+ });
+}
+setTheme(safeStorageGet('deadtimer_wingo_theme_v1')||'neon');
+const KEY='deadtimer_wingo30_v1';let data;try{data=JSON.parse(safeStorageGet(KEY)||'{"colors":[],"sizes":[]}')}catch(e){data={colors:[],sizes:[]}};data.colors=Array.isArray(data.colors)?data.colors:[];data.sizes=Array.isArray(data.sizes)?data.sizes:[];
+function persist(){safeStorageSet(KEY,JSON.stringify(data));render()}
+const PAIR_KEY_STORE='deadtimer_wingo_pair_key_v1';
+let numberHistory=[];let databaseStatus='CONNECTING';let lastMigrationSignature='';
+function createPairingKey(){
+ try{
+  const cryptoApi=window.crypto;
+  if(cryptoApi&&typeof cryptoApi.getRandomValues==='function'){
+   const bytes=new Uint8Array(16);cryptoApi.getRandomValues(bytes);
+   return [...bytes].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+ }catch(e){}
+ // Legacy WebView fallback so the panel UI still initializes on older Android browsers.
+ return Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('');
+}
+let pairKey=safeStorageGet(PAIR_KEY_STORE);
+let selectedTimer=safeStorageGet("deadtimer_selected_wingo_timer")||"30S";
+if(!["30S","1M","3M","5M"].includes(selectedTimer))selectedTimer="30S";
+let liveSnapshot=null;let livePoll=null;
+if(!/^[a-f0-9]{32}$/.test(String(pairKey||''))){pairKey=createPairingKey();safeStorageSet(PAIR_KEY_STORE,pairKey);}
+const pairKeyElement=document.getElementById('pairKey');
+if(pairKeyElement)pairKeyElement.textContent=pairKey;
+
+async function saveHistoryToDatabase(results){
+ try{const r=await fetch('/api/wingo/history',{method:'POST',headers:{'Content-Type':'application/json','x-wingo-key':pairKey},body:JSON.stringify({timer:selectedTimer,results})});if(!r.ok)throw new Error('SQLite save unavailable');databaseStatus='DATABASE SAVED';}
+ catch(e){databaseStatus='READ OK · SAVE OFFLINE';}
+}
+async function syncDatabase(){
+ try{
+  const r=await fetch('/api/wingo/history?key='+encodeURIComponent(pairKey)+'&timer='+encodeURIComponent(selectedTimer),{cache:'no-store'});
+  if(!r.ok)throw new Error('Database read unavailable');
+  const p=await r.json();
+  const incoming=p.results||[];
+  const incomingKey=incoming.map(x=>String(x.period||'')+':'+String(x.number??'')).join('|');
+  const oldHistoryKey=numberHistory.map(x=>String(x.period||'')+':'+String(x.number??'')).join('|');
+  const historyChanged=!!incoming.length&&incomingKey!==oldHistoryKey;
+  const knownPeriods=new Set(numberHistory.map(x=>String(x.period||'')));
+  const fresh=incoming.filter(x=>x.period&&!knownPeriods.has(String(x.period))).sort((a,b)=>(Number(a.capturedAt)||0)-(Number(b.capturedAt)||0));
+  if(fresh.length&&numberPrediction.pending){
+    recordNumberPredictionOutcome(fresh[0]);
+  }
+  // Never let an empty server response hide previously loaded/local history.
+  if(incoming.length){
+   numberHistory=incoming;
+   databaseStatus='SQLITE · '+p.count+' RECORDS';
+  }else if(numberHistory.length){
+   databaseStatus='DATABASE EMPTY · PREVIOUS HISTORY PRESERVED';
+  }else if(data.colors.length||data.sizes.length){
+   databaseStatus='DATABASE EMPTY · LOCAL HISTORY PRESERVED';
+  }else{
+   numberHistory=[];
+   databaseStatus='DATABASE CONNECTED · NO SAVED RECORDS';
+  }
+  // Migrate older browser-stored paired round entries into SQLite without deleting local history.
+  const localByPeriod=new Map();
+  data.colors.forEach(x=>{if(x.period&&Number.isInteger(Number(x.number)))localByPeriod.set(x.period,{period:x.period,number:Number(x.number),color:x.v});});
+  data.sizes.forEach(x=>{if(x.period&&Number.isInteger(Number(x.number))){const item=localByPeriod.get(x.period)||{period:x.period,number:Number(x.number)};item.size=x.v;item.capturedAt=Number(x.t)||Date.now();localByPeriod.set(x.period,item);}});
+  const migration=[...localByPeriod.values()].filter(x=>x.color&&x.size&&Number.isInteger(x.number)).map(x=>({...x,source:'local-history-migration'}));
+  const migrationSignature=migration.map(x=>String(x.period||'')).join('|');
+  if(migration.length&&migrationSignature!==lastMigrationSignature){lastMigrationSignature=migrationSignature;saveHistoryToDatabase(migration);}
+  let changed=false;
+  for(const x of numberHistory.slice().reverse()){
+   if(!x.period)continue;
+   if(!data.colors.some(z=>z.period===x.period)){data.colors.unshift({v:x.color,t:Number(x.capturedAt)||Date.now(),period:x.period,number:x.number,source:x.source});changed=true;}
+   if(!data.sizes.some(z=>z.period===x.period)){data.sizes.unshift({v:x.size,t:Number(x.capturedAt)||Date.now(),period:x.period,number:x.number,source:x.source});changed=true;}
+  }
+  if(changed){data.colors=data.colors.slice(0,10000);data.sizes=data.sizes.slice(0,10000);safeStorageSet(KEY,JSON.stringify(data));}
+  // Recalculate the heavy dashboard only when actual history changed.
+  if(changed||historyChanged)render();
+ }catch(e){databaseStatus='DATABASE OFFLINE';renderNumberGuess();}
+}
+
+function copyPairKey(){const status=document.getElementById('readerTime');if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){navigator.clipboard.writeText(pairKey).then(()=>{if(status)status.textContent='Pairing key copied.'}).catch(()=>{if(status)status.textContent='Key ko press karke copy karein: '+pairKey});}else if(status){status.textContent='Key ko press karke copy karein: '+pairKey;}}
+async function syncNow(){try{const r=await fetch('/api/wingo/results?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('Server sync unavailable');const payload=await r.json();let changed=false;for(const x of (payload.results||[]).slice().reverse()){if(!x.period)continue;if(data.colors.some(z=>z.period===x.period)||data.sizes.some(z=>z.period===x.period))continue;const t=Number(x.capturedAt)||Date.now();const cr={v:x.color,t,period:x.period,number:x.number},sr={v:x.size,t,period:x.period,number:x.number};recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);data.colors.unshift(cr);data.sizes.unshift(sr);ensurePendingPredictions();data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);changed=true;}if(changed){safeStorageSet(KEY,JSON.stringify(data));render();}document.getElementById('readerTime').textContent=payload.results?.length?'History mein '+payload.results.length+' parsed result(s) available.':'Android app se pehla result aane ka wait.';}catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.'}}
+setInterval(syncNow,3000);syncNow();
+async function syncExternalSource(){
+ const status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
+ try{
+  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(selectedTimer),{cache:'no-store'});
+  const p=await r.json();
+  if(!r.ok||!p.ok)throw new Error(p.error||'Source unavailable');
+  let changed=false;
+  for(const x of (p.results||[]).slice().reverse()){
+   if(!x.period||!Number.isInteger(x.number)||!['RED','GREEN','VIOLET'].includes(x.color)||!['BIG','SMALL'].includes(x.size))continue;
+   if(data.colors.some(z=>z.period===x.period)||data.sizes.some(z=>z.period===x.period))continue;
+   const t=Number(x.capturedAt)||Date.now();
+   const cr={v:x.color,t,period:x.period,number:x.number,source:p.source},sr={v:x.size,t,period:x.period,number:x.number,source:p.source};
+   recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);
+   data.colors.unshift(cr);data.sizes.unshift(sr);
+   data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);changed=true;
+  }
+  if(changed){safeStorageSet(KEY,JSON.stringify(data));render();saveHistoryToDatabase(p.results||[]);syncDatabase();}
+  status.textContent='SOURCE ONLINE · '+p.game;
+  document.getElementById('sourcePeriod').textContent=p.latest.period;
+  document.getElementById('sourceLatest').textContent='Number '+p.latest.number+' · '+p.latest.color+' · '+p.latest.size;
+  time.textContent=p.count+' settled records received · '+new Date(p.fetchedAt).toLocaleTimeString('en-IN')+(p.verifiedAgainstDhaniWin?' · DhaniWin verified':' · provider match pending');
+ }catch(e){status.textContent='SOURCE OFFLINE';time.textContent=e.message+' · Last local history remains unchanged.';}
+}
+setInterval(syncExternalSource,30000);syncExternalSource();
+setInterval(syncDatabase,15000);syncDatabase();
+setInterval(renderLiveTimer,1000);renderLiveTimer();
+async function pollReaderStatus(){try{const r=await fetch('/api/wingo/status?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('status unavailable');const x=await r.json();const age=x.lastSeenAgeMs;const frame=x.lastFrameAgeMs;const timer=x.lastTimerAgeMs;const result=x.lastResultAgeMs;const online=age!==null&&age<10000;const frameLive=frame!==null&&frame<8000;const timerLive=timer!==null&&timer<8000;const status=document.getElementById('readerStatus');if(online){status.textContent=frameLive?'ANDROID ONLINE · LIVE PREVIEW':timerLive?'ANDROID ONLINE · TIMER LIVE':'ANDROID ONLINE · NO FRESH SCREEN';}else{status.textContent='ANDROID NOT CONNECTED';}const fmt=v=>v===null?'never':Math.floor(v/1000)+'s ago';document.getElementById('readerDiag').textContent='Reader: '+fmt(age)+' · Frame: '+fmt(frame)+' · Timer: '+fmt(timer)+' · New result: '+fmt(result)+' · Server history: '+x.resultsCount;}catch(e){document.getElementById('readerStatus').textContent='STATUS CHECK FAILED';document.getElementById('readerDiag').textContent='Server diagnostics unavailable.'}}
+setInterval(pollReaderStatus,3000);pollReaderStatus();
+function selectTimer(t){selectedTimer=t;safeStorageSet("deadtimer_selected_wingo_timer",t);renderLiveTimer();syncDatabase();syncExternalSource();}
+function renderLiveTimer(){
+ const seconds={"30S":30,"1M":60,"3M":180,"5M":300}[selectedTimer]||30;
+ const now=Date.now(),remain=seconds-Math.floor((now/1000)%seconds);
+ const mm=String(Math.floor(remain/60)).padStart(2,"0"),ss=String(remain%60).padStart(2,"0");
+ document.getElementById("liveTimerName").textContent=({"30S":"30 SECOND TIMER","1M":"1 MINUTE TIMER","3M":"3 MINUTE TIMER","5M":"5 MINUTE TIMER"})[selectedTimer];
+ document.querySelectorAll("#timerTabs button").forEach(btn=>{const on=btn.textContent.replace(/\\s/g,"").toUpperCase().startsWith(selectedTimer);btn.style.outline=on?"2px solid #55e4d4":"none";});
+ document.getElementById("liveCountdown").textContent=mm+":"+ss;
+ const state=document.getElementById("liveState");state.textContent="LOCAL CLOCK RUNNING · OCR SEPARATE";state.className="tag";
+ document.getElementById("livePeriod").textContent="Next clock boundary · "+new Date((Math.floor(now/1000/seconds)+1)*seconds*1000).toLocaleTimeString("en-IN")+" · DhaniWin server confirmation nahi.";
+}
+function advancePredictionGate(kind){const g=predictionScore.gates[kind];if(g&&g.remaining>0){g.remaining--;if(g.remaining<=0){g.remaining=0;g.paused=false;g.reason='Recheck after 25 actual rounds';}}}
+function addColor(v){advancePredictionGate('color');const rec={v,t:Date.now()};recordPredictionOutcome('color',rec);data.colors.unshift(rec);data.colors=data.colors.slice(0,10000);persist()}
+function addSize(v){advancePredictionGate('size');const rec={v,t:Date.now()};recordPredictionOutcome('size',rec);data.sizes.unshift(rec);data.sizes=data.sizes.slice(0,10000);persist()}
+function undo(){let c=data.colors[0],s=data.sizes[0];if(c&&(!s||c.t>=s.t))data.colors.shift();else if(s)data.sizes.shift();persist()}
+function clearHistory(){if(confirm('Saved history clear kar dein?')){data={colors:[],sizes:[]};persist()}}
+function tally(arr,keys){return Object.fromEntries(keys.map(k=>[k,arr.filter(x=>x.v===k).length]))}
+function bars(id,obj,total){document.getElementById(id).innerHTML=Object.entries(obj).map(([k,n])=>'<div class="muted">'+k+' · '+n+' ('+(total?Math.round(n/total*100):0)+'%)</div><div class="bar"><i style="width:'+(total?n/total*100:0)+'%"></i></div>').join('')}
+function modelDistribution(history,keys,decay=0.972){
+  const n=history.length;
+  const uniform=Object.fromEntries(keys.map(k=>[k,1/keys.length]));
+  if(!n)return uniform;
+  const normalize=counts=>{
+    const total=keys.reduce((sum,k)=>sum+(counts[k]||0),0);
+    return Object.fromEntries(keys.map(k=>[k,((counts[k]||0)+1.25)/(total+1.25*keys.length)]));
+  };
+  // Expert A: exponentially decayed frequency, giving recent observations more weight.
+  const recency=Object.fromEntries(keys.map(k=>[k,0]));
+  history.forEach((x,i)=>{if(recency[x.v]!==undefined)recency[x.v]+=Math.pow(decay,n-1-i)});
+  const experts=[{p:normalize(recency),weight:0.46}];
+  const seq=history.map(x=>x.v);
+  // Experts B-D: conditional transition models with back-off and minimum support.
+  // Sparse contexts are deliberately excluded rather than treated as strong evidence.
+  for(let order=1;order<=3;order++){
+    if(seq.length<=order)continue;
+    const context=seq.slice(-order).join("|");
+    const counts=Object.fromEntries(keys.map(k=>[k,0]));
+    let matches=0;
+    for(let i=order;i<seq.length;i++){
+      if(seq.slice(i-order,i).join("|")===context&&counts[seq[i]]!==undefined){
+        counts[seq[i]]++;matches++;
+      }
+    }
+    const minSupport=order===1?4:order===2?5:7;
+    if(matches>=minSupport){
+      const weight=order===1?0.24:order===2?0.19:0.11;
+      experts.push({p:normalize(counts),weight});
+    }
+  }
+  // Renormalize weights when one or more transition experts lack enough examples.
+  const weightTotal=experts.reduce((sum,e)=>sum+e.weight,0);
+  const out=Object.fromEntries(keys.map(k=>[k,0]));
+  experts.forEach(e=>keys.forEach(k=>out[k]+=e.p[k]*e.weight/weightTotal));
+  const total=keys.reduce((sum,k)=>sum+out[k],0);
+  keys.forEach(k=>out[k]/=total||1);
+  return out;
+}
+function cleanHistory(arr,keys){
+ const ordered=arr.slice().reverse().filter(x=>keys.includes(x.v));
+ const seen=new Set(),out=[];
+ for(const x of ordered){
+  const identity=x.period?'p:'+x.period:'t:'+String(x.t);
+  if(seen.has(identity))continue;
+  seen.add(identity);out.push(x);
+ }
+ return out;
+}
+
+function adaptiveDecay(history,keys){
+ const h=history.slice(-500),candidates=[0.94,0.972,0.99];
+ if(h.length<35)return{decay:0.972,score:null,tested:0,candidates:[]};
+ const start=Math.max(20,h.length-100),scores=candidates.map(decay=>{let hit=0,tested=0;for(let i=start;i<h.length;i++){const past=h.slice(Math.max(0,i-300),i),p=modelDistribution(past,keys,decay),guess=keys.slice().sort((a,b)=>p[b]-p[a])[0];if(guess===h[i].v)hit++;tested++;}return{decay,hit,tested,rate:tested?hit/tested:0};});
+ scores.sort((a,b)=>b.rate-a.rate||Math.abs(a.decay-0.972)-Math.abs(b.decay-0.972));
+ return{decay:scores[0].decay,score:scores[0].rate,tested:scores[0].tested,candidates:scores};
+}
+
+
+const deepSequenceCache=new Map();
+function deepSequenceModel(history,keys){
+  // Keep the mobile dashboard responsive: neural training is temporarily disabled during page rendering.
+  // Statistical/adaptive models remain active; restore neural training only after moving it off the main UI thread.
+  return{ready:false,reason:'Neural training paused for mobile performance',validation:null,probs:null};
+ const seq=history.slice(-500).map(x=>x.v),K=keys.length,L=8,cacheKey=keys.join(',')+'|'+seq.join(',');
+ if(deepSequenceCache.has(cacheKey))return deepSequenceCache.get(cacheKey);
+ if(seq.length<45)return{ready:false,reason:'Need 45+ clean results',validation:null,probs:null};
+ const idx=Object.fromEntries(keys.map((k,i)=>[k,i]));
+ const feature=t=>{const x=[];for(let lag=L;lag>=1;lag--)for(let j=0;j<K;j++)x.push(seq[t-lag]===keys[j]?1:0);for(const win of [10,30,100]){const start=Math.max(0,t-win),c=Array(K).fill(0);for(let z=start;z<t;z++){const q=idx[seq[z]];if(q!==undefined)c[q]++;}for(let j=0;j<K;j++)x.push(c[j]/Math.max(1,t-start));}let run=0;for(let z=t-1;z>=0&&seq[z]===seq[t-1];z--)run++;x.push(Math.min(run,10)/10);return x;};
+ const ex=[];for(let t=L;t<seq.length;t++){const y=idx[seq[t]];if(y!==undefined)ex.push({x:feature(t),y});}
+ const D=ex[0].x.length,H1=16,H2=10;
+ const create=()=>{let seed=20261201;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return(seed/4294967296-.5)*.24;};const mat=(r,c)=>Array.from({length:r},()=>Array.from({length:c},rnd));return{w1:mat(D,H1),b1:Array(H1).fill(0),w2:mat(H1,H2),b2:Array(H2).fill(0),w3:mat(H2,K),b3:Array(K).fill(0)};};
+ const fw=(m,x)=>{const a=m.b1.map((v,j)=>Math.tanh(v+x.reduce((s,q,i)=>s+q*m.w1[i][j],0))),b=m.b2.map((v,j)=>Math.tanh(v+a.reduce((s,q,i)=>s+q*m.w2[i][j],0))),z=m.b3.map((v,j)=>v+b.reduce((s,q,i)=>s+q*m.w3[i][j],0)),mx=Math.max(...z),e=z.map(v=>Math.exp(v-mx)),sum=e.reduce((s,v)=>s+v,0);return{a,b,p:e.map(v=>v/sum)};};
+ const fit=(m,items,epochs)=>{const lr=.018;for(let ep=0;ep<epochs;ep++)for(let n=0;n<items.length;n++){const {x,y}=items[(n*37+ep*13)%items.length],o=fw(m,x),dz=o.p.map((v,j)=>v-(j===y?1:0)),g2=Array(H2).fill(0),g1=Array(H1).fill(0);for(let j=0;j<K;j++)for(let q=0;q<H2;q++){g2[q]+=dz[j]*m.w3[q][j];m.w3[q][j]-=lr*dz[j]*o.b[q];}for(let q=0;q<H2;q++){g2[q]*=1-o.b[q]*o.b[q];for(let r=0;r<H1;r++){g1[r]+=g2[q]*m.w2[r][q];m.w2[r][q]-=lr*g2[q]*o.a[r];}m.b2[q]-=lr*g2[q];}for(let r=0;r<H1;r++){g1[r]*=1-o.a[r]*o.a[r];for(let c=0;c<D;c++)m.w1[c][r]-=lr*g1[r]*x[c];m.b1[r]-=lr*g1[r];}for(let j=0;j<K;j++)m.b3[j]-=lr*dz[j];}};
+ const cut=Math.max(20,Math.floor(ex.length*.8)),valid=ex.slice(cut),vm=create();fit(vm,ex.slice(0,cut),35);let hits=0;valid.forEach(e=>{const p=fw(vm,e.x).p;if(p.indexOf(Math.max(...p))===e.y)hits++;});const final=create();fit(final,ex,45);const p=fw(final,feature(seq.length)).p;
+ const result={ready:true,probs:Object.fromEntries(keys.map((k,i)=>[k,p[i]])),validation:valid.length?hits/valid.length:null,hits,count:valid.length,architecture:'8-step · 16-node tanh · 10-node tanh · softmax'};
+ deepSequenceCache.set(cacheKey,result);if(deepSequenceCache.size>12)deepSequenceCache.delete(deepSequenceCache.keys().next().value);return result;
+}
+
+function trend(arr,keys){
+  if(!arr.length)return{pick:"WAIT",tag:"NO DATA",detail:"Actual results collect hone ka wait. Model abhi train nahi hua.",weak:true};
+  const chronological=cleanHistory(arr,keys);
+  const analysisHistory=chronological.slice(-500);
+  const learning=adaptiveDecay(analysisHistory,keys);
+  const statistical=modelDistribution(analysisHistory.slice(-500),keys,learning.decay);
+  const deep=deepSequenceModel(analysisHistory,keys);
+  const probs=deep.ready?Object.fromEntries(keys.map(k=>[k,statistical[k]*0.55+deep.probs[k]*0.45])):statistical;
+  const ranked=keys.slice().sort((a,b)=>probs[b]-probs[a]);
+  const lead=ranked[0],gap=probs[lead]-probs[ranked[1]];
+  // Walk-forward backtest: every test prediction sees past data only.
+  let tested=0,correct=0,baselineCorrect=0;
+  const warmup=Math.min(20,Math.max(5,Math.floor(chronological.length/3)));
+  for(let i=warmup;i<analysisHistory.length;i++){
+    const past=analysisHistory.slice(Math.max(0,i-300),i);
+    const p=modelDistribution(past,keys);
+    const guess=keys.slice().sort((a,b)=>p[b]-p[a])[0];
+    const counts=tally(past,keys);
+    const majority=keys.slice().sort((a,b)=>counts[b]-counts[a])[0];
+    tested++;
+    if(guess===chronological[i].v)correct++;
+    if(majority===chronological[i].v)baselineCorrect++;
+  }
+  const accuracy=tested?Math.round(correct/tested*100):null;
+  const baselineAccuracy=tested?Math.round(baselineCorrect/tested*100):null;
+  const sample=analysisHistory.length;
+  const chanceBaseline=100/keys.length;
+  const enough=sample>=60&&tested>=50;
+  // Conservative 95% Wilson lower bound: do not expose a signal unless
+  // even the lower confidence bound clears the random-outcome baseline.
+  const z=1.96,phat=tested?correct/tested:0,denom=tested?1+z*z/tested:1;
+  const center=tested?phat+z*z/(2*tested):0;
+  const margin=tested?z*Math.sqrt((phat*(1-phat)+z*z/(4*tested))/tested):0;
+  const lowerBound=tested?((center-margin)/denom)*100:0;
+  const validated=enough&&lowerBound>chanceBaseline&&accuracy!==null&&baselineAccuracy!==null&&accuracy>=baselineAccuracy+3&&gap>=0.05;
+  const pick=sample===0?"WAIT":"PICK: "+lead;
+  let confidence;
+  if(sample<5) confidence="NEED 5 CLEAN RECORDS";
+  else if(!enough) confidence="EARLY TREND · LOW DATA";
+  else if(validated) confidence="BACKTEST EDGE · STILL UNCERTAIN";
+  else confidence="LOW CONFIDENCE · NO PROVEN EDGE";
+  const pct=keys.map(k=>k+" "+(probs[k]*100).toFixed(1)+"%").join(" / ");
+  const recent=chronological.slice(-10);
+  const recentCounts=tally(recent,keys);
+  const recentText=keys.map(k=>k+" "+(recent.length?Math.round(recentCounts[k]/recent.length*100):0)+"%").join(" / ");
+  const detail="Deep neural sequence model: "+(deep.ready?deep.architecture+" · holdout validation "+(deep.validation===null?"—":(deep.validation*100).toFixed(1)+"% ("+deep.hits+"/"+deep.count+")"):"not trained: "+deep.reason)+". Adaptive decay "+learning.decay+". Ensemble share (not outcome odds): "+pct+". Recent 10: "+recentText+". Walk-forward model: "+(accuracy===null?"not enough tests":accuracy+"% ("+correct+"/"+tested+")")+" · past-majority baseline: "+(baselineAccuracy===null?"—":baselineAccuracy+"%")+" · random baseline: "+chanceBaseline.toFixed(1)+"%. "+(validated?"Backtest mein kuch advantage dikha, lekin future result uncertain hai.":"No dependable advantage is established. PICK sirf model ka top-ranked option hai, reliable signal nahi. 95% Wilson lower bound: "+(tested?lowerBound.toFixed(1):"—")+"%.");
+  return{pick,tag:confidence,detail,weak:!validated};
+}
+function patternExpert(history,keys){
+ const seq=history.map(x=>x.v),out=Object.fromEntries(keys.map(k=>[k,1.25]));
+ let support=0,usedOrder=0,usedWeight=0;
+ for(let order=1;order<=3;order++){
+  if(seq.length<=order)continue;
+  const context=seq.slice(-order).join('|'),counts=Object.fromEntries(keys.map(k=>[k,0]));
+  let matches=0;
+  for(let i=order;i<seq.length;i++)if(seq.slice(i-order,i).join('|')===context&&counts[seq[i]]!==undefined){counts[seq[i]]++;matches++;}
+  const min=order===1?4:order===2?5:7;
+  if(matches<min)continue;
+  const w=order===1?1:order===2?1.35:1.7;
+  keys.forEach(k=>out[k]+=(counts[k]/matches)*w);
+  support=Math.max(support,matches);usedOrder=Math.max(usedOrder,order);usedWeight+=w;
+ }
+ const total=keys.reduce((a,k)=>a+out[k],0);
+ return{p:Object.fromEntries(keys.map(k=>[k,out[k]/total])),support,order:usedOrder,active:usedWeight>0};
+}
+function advancedSizeDistribution(sizeHistory,numberRecords,decay=0.972){
+ const keys=['BIG','SMALL'],clean=cleanHistory(sizeHistory,keys).slice(-500);
+ const selectedDecay=adaptiveDecay(clean,keys);
+ const sizeStat=modelDistribution(clean,keys,selectedDecay.decay),sizeDeep=deepSequenceModel(clean,keys);
+ const sizeP=sizeDeep.ready?Object.fromEntries(keys.map(k=>[k,sizeStat[k]*0.55+sizeDeep.probs[k]*0.45])):sizeStat;
+ const pattern=patternExpert(clean,keys);
+ const nums=numberRecords.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9)
+  .map(x=>({v:numberSize(x.number),period:x.period,t:Number(x.capturedAt)||0}));
+ const numberP=nums.length?modelDistribution(nums.slice(-300),keys):{BIG:0.5,SMALL:0.5};
+ const weights={size:0.50,pattern:pattern.active?0.20:0,number:nums.length>=8?0.30:0};
+ const total=weights.size+weights.pattern+weights.number;
+ const p=Object.fromEntries(keys.map(k=>[k,((sizeP[k]*weights.size)+(pattern.p[k]*weights.pattern)+(numberP[k]*weights.number))/total]));
+ const ranked=keys.slice().sort((a,b)=>p[b]-p[a]);
+ return{p,pick:ranked[0],gap:p[ranked[0]]-p[ranked[1]],sizeP,pattern,numberP,numberCount:nums.length,weights};
+}
+function advancedSizeForecast(){
+ const manual=cleanHistory(data.sizes,['BIG','SMALL']);
+ // If the manual size track is empty, derive a clearly-labelled fallback from saved digits (0-4 SMALL, 5-9 BIG).
+ const fromNumbers=chronologicalNumberRecords(numberHistory).map(x=>({v:numberSize(x.number),t:Number(x.capturedAt)||Number(x.t)||0,period:x.period,source:'number-derived'}));
+ const usingNumberFallback=manual.length===0&&fromNumbers.length>0;
+ const h=(manual.length?manual:fromNumbers).slice(-500);
+ if(!h.length)return{forecast:{pick:'WAIT',tag:'NO DATA',detail:'No manual size entries or saved number history available yet.',weak:true},model:null,tested:0,correct:0};
+ // Avoid counting the same digits twice when they are already the fallback size history.
+ const sizeLearning=adaptiveDecay(h,['BIG','SMALL']);
+ const model=advancedSizeDistribution(usingNumberFallback?h.slice().reverse():h,usingNumberFallback?[]:numberHistory,sizeLearning.decay);
+ let tested=0,correct=0,majorityCorrect=0;
+ const warmup=Math.min(25,Math.max(8,Math.floor(h.length/3)));
+ for(let i=warmup;i<h.length;i++){
+  const past=h.slice(Math.max(0,i-300),i);
+  const cutoff=Number(h[i].t)||0;
+  const pastNumbers=usingNumberFallback?[]:numberHistory.filter(x=>!cutoff||!Number(x.capturedAt)||Number(x.capturedAt)<cutoff);
+  const m=advancedSizeDistribution(usingNumberFallback?past.slice().reverse():past,pastNumbers);
+  const guess=m.pick,counts=tally(past,['BIG','SMALL']);
+  const majority=counts.BIG>=counts.SMALL?'BIG':'SMALL';
+  tested++;if(guess===h[i].v)correct++;if(majority===h[i].v)majorityCorrect++;
+ }
+ const accuracy=tested?correct/tested*100:0,baseline=tested?majorityCorrect/tested*100:0;
+ const n=h.length,tag=n<30?'LOW DATA · FUSED MODEL':tested<30?'EARLY BACKTEST · LOW SAMPLE':'LOW CONFIDENCE · CHECK BACKTEST';
+ const confidenceGap=model.gap*100;
+ const detail='Combined model share: BIG '+(model.p.BIG*100).toFixed(0)+'% / SMALL '+(model.p.SMALL*100).toFixed(0)+'%. '+(usingNumberFallback?'Source: saved number history converted to BIG/SMALL; manual size history is empty.':'Source: manual BIG/SMALL history plus number expert.')+' Experts: actual-sequence '+(model.sizeP.BIG*100).toFixed(0)+'% BIG; number-derived '+(model.numberP.BIG*100).toFixed(0)+'% BIG; matching pattern support '+model.pattern.support+' (order '+model.pattern.order+'). '+(model.numberCount>=8?'Number model included.':'Number sample too small; number expert down-weighted.')+' Walk-forward: '+(tested?accuracy.toFixed(1)+'% ('+correct+'/'+tested+') vs past-majority '+baseline.toFixed(1)+'%':'not enough tests')+'. Top-vs-second gap '+confidenceGap.toFixed(1)+' points. No proven future edge.';
+ const forecast={pick:'PICK: '+model.pick,tag,detail,weak:true};
+ return{forecast,model,tested,correct,accuracy,baseline};
+}
+function renderAdvancedSizeLab(){
+ const h=cleanHistory(data.sizes,['BIG','SMALL']),nums=numberHistory.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9);
+ const result=advancedSizeForecast(),m=result.model;
+ const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+ if(!m){['advPatternPick','advNumberPick','advFinalPick'].forEach(id=>set(id,'WAIT'));set('advPatternInfo','Need actual size records');set('advNumberInfo','Need number history');set('advFinalInfo','No model yet');set('advBacktest','—');set('advBacktestInfo','Not enough past rounds');return;}
+ const pp=m.pattern.p.BIG>=m.pattern.p.SMALL?'BIG':'SMALL',np=m.numberP.BIG>=m.numberP.SMALL?'BIG':'SMALL';
+ set('advPatternPick',pp);set('advPatternInfo',m.pattern.active?'Order '+m.pattern.order+' context · '+m.pattern.support+' matches':'No repeated pattern with enough support');
+ set('advNumberPick',np);set('advNumberInfo','Number-derived BIG '+(m.numberP.BIG*100).toFixed(1)+'% / SMALL '+(m.numberP.SMALL*100).toFixed(1)+'% · '+m.numberCount+' numbers');
+ set('advFinalPick',m.pick);set('advFinalInfo','Combined share BIG '+(m.p.BIG*100).toFixed(1)+'% / SMALL '+(m.p.SMALL*100).toFixed(1)+'% · gap '+(m.gap*100).toFixed(1)+' points');
+ set('advBacktest',result.tested?result.accuracy.toFixed(1)+'%':'—');
+ set('advBacktestInfo',result.tested?result.correct+'/'+result.tested+' correct · majority baseline '+result.baseline.toFixed(1)+'%':'Need more historical rounds');
+ const seq=h.map(x=>x.v);
+ const defs=[1,2,3,4].map(order=>{
+  const context=seq.slice(-order);if(context.length<order)return null;
+  let b=0,sm=0;
+  for(let i=order;i<seq.length;i++)if(seq.slice(i-order,i).every((v,j)=>v===context[j])){if(seq[i]==='BIG')b++;else sm++;}
+  const total=b+sm,lead=b===sm?'TIE':b>sm?'BIG':'SMALL';
+  return'<div class="chip">Last '+order+': '+context.join('→')+' · matches '+total+' · next BIG '+b+' / SMALL '+sm+' · leader '+lead+'</div>';
+ }).filter(Boolean);
+ set('advPatternRows',defs.join('')||'Need more BIG/SMALL records.');
+ const derived=nums.slice(-15).map(x=>({number:Number(x.number),size:numberSize(x.number),period:x.period}));
+ const numberSeq=derived.map(x=>'<span class="chip">#'+x.number+' '+x.size+'</span>').join('');
+ document.getElementById('advNumberSequence').innerHTML=numberSeq||'No number records.';
+ const pairs=nums.filter(x=>x.size&&['BIG','SMALL'].includes(x.size));
+ const compare=pairs.filter(x=>numberSize(x.number)===x.size).length,wrong=pairs.length-compare;
+ set('advNumberCompare',pairs.length?'Number-derived size agrees with saved actual size: '+compare+'/'+pairs.length+' ('+Math.round(compare/pairs.length*100)+'%). Mismatch: '+wrong+'. Mismatch source records ko verify karein.':'Number aur actual size ke paired database records abhi available nahi.');
+}
+function renderColorAnalysis(){
+ const h=cleanHistory(data.colors,['RED','GREEN','VIOLET']);
+ const windows=[5,10,20,50];
+ windows.forEach(n=>{
+  const a=h.slice(-n),b=tally(a,['RED','GREEN','VIOLET']),id='co'+n;
+  document.getElementById(id).textContent=a.length?(b.RED+' RED · '+b.GREEN+' GREEN · '+b.VIOLET+' VIOLET'):'—';
+  document.getElementById(id+'sub').textContent=a.length+' of '+n+' latest records · '+(a.length?['RED','GREEN','VIOLET'].map(k=>k+' '+Math.round(b[k]/a.length*100)+'%').join(' / '):'need results');
+ });
+ if(!h.length){document.getElementById('coStreak').textContent='—';document.getElementById('coStreakSub').textContent='No colour results yet';document.getElementById('coSummary').textContent='Colour analysis will appear after results are collected.';return;}
+ const last=h[h.length-1].v;let streak=0;for(let i=h.length-1;i>=0&&h[i].v===last;i--)streak++;
+ document.getElementById('coStreak').textContent=last+' × '+streak;
+ document.getElementById('coStreakSub').textContent='Current consecutive run · '+(h.length<50?'limited sample':'based on '+h.length+' unique records');
+ const a=h.slice(-20),b=tally(a,['RED','GREEN','VIOLET']);
+ document.getElementById('coSummary').textContent='Total unique colour records: '+h.length+'. Last 20: '+b.RED+' RED / '+b.GREEN+' GREEN / '+b.VIOLET+' VIOLET. Percentages describe past records only; no colour is due or guaranteed next.';
+}
+function renderBigSmallAnalysis(){
+ const h=cleanHistory(data.sizes,['BIG','SMALL']);
+ const windows=[5,10,20,50];
+ windows.forEach(n=>{
+  const a=h.slice(-n),b=tally(a,['BIG','SMALL']),id='bs'+n;
+  document.getElementById(id).textContent=a.length?(b.BIG+' BIG · '+b.SMALL+' SMALL'):'—';
+  document.getElementById(id+'sub').textContent=a.length+' of '+n+' latest records · '+(a.length?Math.round(b.BIG/a.length*100)+'% BIG / '+Math.round(b.SMALL/a.length*100)+'% SMALL':'need results');
+ });
+ if(!h.length){document.getElementById('bsStreak').textContent='—';document.getElementById('bsStreakSub').textContent='No size results yet';document.getElementById('bsSummary').textContent='BIG/SMALL analysis will appear after results are collected.';return;}
+ const last=h[h.length-1].v;let streak=0;for(let i=h.length-1;i>=0&&h[i].v===last;i--)streak++;
+ document.getElementById('bsStreak').textContent=last+' × '+streak;
+ document.getElementById('bsStreakSub').textContent='Current consecutive run · '+(h.length<50?'limited sample':'based on '+h.length+' unique records');
+ const a=h.slice(-20),b=tally(a,['BIG','SMALL']),dominant=b.BIG===b.SMALL?'No leader':b.BIG>b.SMALL?'BIG leads':'SMALL leads';
+ document.getElementById('bsSummary').textContent='Total unique size records: '+h.length+'. Last 20: '+b.BIG+' BIG / '+b.SMALL+' SMALL ('+(a.length?Math.round(b.BIG/a.length*100):0)+'% BIG). '+dominant+' in this past window. Streaks and frequency are descriptive only; they do not mean the opposite result is due or that the same result will repeat.';
+}
+function renderPatternLab(){
+ const h=cleanHistory(data.sizes,['BIG','SMALL']);
+ const seq=h.map(x=>x.v),n=seq.length;
+ const seqEl=document.getElementById('plSequence'),sampleEl=document.getElementById('plSample'),activeEl=document.getElementById('plActive'),activeInfo=document.getElementById('plActiveInfo'),cards=document.getElementById('patternCards');
+ if(!seqEl||!cards)return;
+ seqEl.textContent=seq.slice(-6).join(' → ')||'—';
+ sampleEl.textContent=n+' clean unique BIG/SMALL records';
+ if(n<5){activeEl.textContent='WAIT';activeInfo.textContent='At least 5 records needed';cards.innerHTML='<div class="notice">Kam se kam 5 clean BIG/SMALL results add karein. Zyada records se pattern samples badhenge.</div>';return;}
+ const last=seq.slice(-1)[0],last2=seq.slice(-2),last3=seq.slice(-3);
+ const streak=(()=>{let k=0;for(let i=n-1;i>=0&&seq[i]===last;i--)k++;return k;})();
+ const defs=[
+  {name:'1-ROUND TRANSITION',desc:'Pichhla ek result same ho',match:(i)=>i>=1&&seq[i-1]===last,active:true},
+  {name:'2-ROUND TRANSITION',desc:'Aakhri 2 results ka exact order',match:(i)=>i>=2&&seq[i-2]===last2[0]&&seq[i-1]===last2[1],active:n>=2},
+  {name:'3-ROUND TRANSITION',desc:'Aakhri 3 results ka exact order',match:(i)=>i>=3&&seq[i-3]===last3[0]&&seq[i-2]===last3[1]&&seq[i-1]===last3[2],active:n>=3},
+  {name:'ALTERNATING',desc:'BIG-SMALL-BIG ya SMALL-BIG-SMALL jaisa ulta-seedha sequence',match:(i)=>i>=3&&seq[i-3]!==seq[i-2]&&seq[i-2]!==seq[i-1],active:n>=3&&last3[0]!==last3[1]&&last3[1]!==last3[2]},
+  {name:'DOUBLE REPEAT',desc:'Aakhri 2 same: BIG-BIG ya SMALL-SMALL',match:(i)=>i>=2&&seq[i-2]===seq[i-1]&&seq[i-1]===last,active:n>=2&&last2[0]===last2[1]},
+  {name:'STREAK 3+',desc:'3 ya usse zyada same results ki run',match:(i)=>i>=3&&seq[i-1]===seq[i-2]&&seq[i-2]===seq[i-3],active:streak>=3}
+ ];
+ let activeNames=[];
+ const html=defs.map(d=>{
+  const hits=[];for(let i=1;i<n;i++)if(d.match(i))hits.push(seq[i]);
+  const b=hits.filter(x=>x==='BIG').length,s=hits.filter(x=>x==='SMALL').length,total=hits.length;
+  const leader=b===s?'TIE':b>s?'BIG':'SMALL',rate=total?Math.round(Math.max(b,s)/total*100):0;
+  const current=d.active;
+  if(current)activeNames.push(d.name);
+  const quality=total<5?'LOW SAMPLE':total<15?'LIMITED SAMPLE':'HISTORICAL SAMPLE';
+  const estimate=current&&total?leader:'—';
+  return '<div class="pick"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+d.name+'</b><span class="tag'+(total<5?' weak':'')+'">'+(current?'ACTIVE NOW':'NOT ACTIVE')+'</span></div><div class="small" style="margin:5px 0 9px">'+d.desc+'</div><div class="stats"><div class="stat"><span class="muted">MATCHES</span><strong>'+total+'</strong></div><div class="stat"><span class="muted">MOST COMMON NEXT</span><strong>'+estimate+'</strong></div><div class="stat"><span class="muted">NEXT BIG / SMALL</span><strong style="font-size:16px">'+b+' / '+s+'</strong></div><div class="stat"><span class="muted">CONDITIONAL HIT-RATE</span><strong>'+ (total?rate+'%':'—')+'</strong></div></div><div class="small" style="margin-top:7px">'+quality+' · '+(total?'Past matched outcomes only; '+leader+' was the most common.':'No matching historical example yet.')+'</div></div>';
+ }).join('');
+ activeEl.textContent=activeNames.length?activeNames.join(' + '):'NO SPECIAL PATTERN';
+ activeInfo.textContent='Current trailing streak: '+last+' × '+streak+'. Active labels can overlap.';
+ cards.innerHTML=html;
+}
+const SCORE_KEY='deadtimer_wingo_prediction_score_v1';
+let predictionScore;try{predictionScore=JSON.parse(safeStorageGet(SCORE_KEY)||'{"size":[],"color":[],"pending":{}}')}catch(e){predictionScore={size:[],color:[],pending:{}}}
+predictionScore.size=Array.isArray(predictionScore.size)?predictionScore.size:[];
+predictionScore.color=Array.isArray(predictionScore.color)?predictionScore.color:[];
+predictionScore.pending=predictionScore.pending||{};
+predictionScore.gates=predictionScore.gates||{};
+function recordPredictionOutcome(kind,record){
+ const pending=predictionScore.pending[kind];
+ if(pending&&pending.anchor!==record.period&&pending.anchor!==String(record.t)){
+  predictionScore[kind].push({kind,predicted:pending.predicted,actual:record.v,hit:pending.predicted===record.v,at:Date.now(),period:record.period||null,features:pending.features||null,modelRevision:pending.modelRevision||0});
+  predictionScore[kind]=predictionScore[kind].slice(-1000);
+  const results=predictionScore[kind],g=predictionScore.gates[kind]||(predictionScore.gates[kind]={lastEvalCount:0,revision:0});
+  if(results.length-g.lastEvalCount>=25){
+   const recent=results.slice(-25),hits=recent.filter(x=>x.hit).length,rate=hits/25*100;
+   g.lastEvalCount=results.length;g.lastRate=Number(rate.toFixed(1));g.lastHits=hits;g.lastCheckedAt=Date.now();
+   if(rate<55){g.revision=(g.revision||0)+1;g.reanalyzedAt=Date.now();g.reason='Last 25 hit-rate below 55%; recompute from up to 500 historical results';}
+   else{g.reason='Last 25 hit-rate at/above 55%; continue monitoring';}
+  }
+ }
+ predictionScore.pending[kind]=null;
+ safeStorageSet(SCORE_KEY,JSON.stringify(predictionScore));
+}
+function predictionFeatures(h,keys,model){
+ const seq=h.map(x=>x.v),last=seq[seq.length-1]||'—';
+ let streak=0;for(let i=seq.length-1;i>=0&&seq[i]===last;i--)streak++;
+ const last3=seq.slice(-3).join('→')||'—';
+ const recent=tally(h.slice(-10),keys),recentTotal=Math.min(10,h.length);
+ const recentLeader=recentTotal?keys.slice().sort((a,b)=>recent[b]-recent[a])[0]:'—';
+ const probs=modelDistribution(h.slice(-300),keys),sorted=keys.slice().sort((a,b)=>probs[b]-probs[a]);
+ const gap=sorted.length>1?probs[sorted[0]]-probs[sorted[1]]:0;
+ return{last,streak,streakBand:streak>=3?'3+':String(streak),last3,recentLeader,confidenceBand:gap>=0.15?'HIGH GAP':gap>=0.07?'MEDIUM GAP':'LOW GAP',gap:Number(gap.toFixed(4)),sample:h.length};
+}
+function ensurePendingPredictions(){
+ [['size',data.sizes,['BIG','SMALL']],['color',data.colors,['RED','GREEN','VIOLET']]].forEach(([kind,arr,keys])=>{
+  const h=cleanHistory(arr,keys),latest=h[h.length-1];
+  if(!latest){predictionScore.pending[kind]=null;return;}
+  const anchor=latest.period||String(latest.t);
+  const old=predictionScore.pending[kind],gate=predictionScore.gates[kind];
+  const model=kind==='size'?advancedSizeForecast().forecast:trend(arr,keys);
+  const predicted=model.pick.startsWith('WATCH: ')?model.pick.slice(7):model.pick.startsWith('PICK: ')?model.pick.slice(6):null;
+  if(old&&old.anchor===anchor){if(!predicted)predictionScore.pending[kind]=null;return;}
+  const features=predictionFeatures(h,keys,model);
+  predictionScore.pending[kind]=predicted?{anchor,predicted,createdAt:Date.now(),features,modelRevision:gate&&gate.revision||0}:null;
+  if(gate&&gate.lastRate!==undefined){const label=kind==='size'?'sizeDetail':'colorDetail';const el=document.getElementById(label);if(el&&gate.lastRate<55)el.textContent+=' · RE-ANALYSED from up to 500 records after last 25 hit-rate '+gate.lastRate+'% ('+gate.lastHits+'/25). New estimate uses refreshed history; future accuracy is not guaranteed.';}
+
+ });
+ safeStorageSet(SCORE_KEY,JSON.stringify(predictionScore));
+}
+function renderPredictionScore(){
+ const summarize=kind=>{const a=predictionScore[kind],hit=a.filter(x=>x.hit).length,miss=a.length-hit,rate=a.length?Math.round(hit/a.length*100):0;return{hit,miss,total:a.length,rate};};
+ const s=summarize('size'),c=summarize('color'),all={hit:s.hit+c.hit,miss:s.miss+c.miss,total:s.total+c.total};
+ document.getElementById('scoreSize').textContent=s.hit+' / '+s.total;
+ document.getElementById('scoreSizeSub').textContent=s.hit+' sahi · '+s.miss+' galat · '+s.rate+'% hit-rate';
+ document.getElementById('scoreColor').textContent=c.hit+' / '+c.total;
+ document.getElementById('scoreColorSub').textContent=c.hit+' sahi · '+c.miss+' galat · '+c.rate+'% hit-rate';
+ document.getElementById('scoreAll').textContent=all.hit+' sahi · '+all.miss+' galat';
+ document.getElementById('scoreAllSub').textContent=all.total?all.hit+'/'+all.total+' total predictions correct · '+Math.round(all.hit/all.total*100)+'% hit-rate':'Prediction tracking abhi shuru nahi hua.';
+ ['size','color'].forEach(k=>{const g=predictionScore.gates[k];const el=document.getElementById(k==='size'?'scoreSizeSub':'scoreColorSub');if(g&&g.lastRate!==undefined&&el)el.textContent+=' · Last 25: '+g.lastHits+'/25 ('+g.lastRate+'%) · '+(g.lastRate<55?'RE-ANALYSED · model revision '+g.revision:'monitoring');});
+ renderModelAssistant();
+}
+
+function renderModelAssistant(){
+ const freq=(arr,keys)=>{const counts=Object.fromEntries(keys.map(k=>[k,0]));arr.forEach(x=>{if(counts[x.v]!==undefined)counts[x.v]++;});const total=arr.length;return keys.map(k=>k+': '+counts[k]+'/'+total+' ('+(total?(counts[k]/total*100).toFixed(1):'0.0')+'%)').join(' · ');};
+ const sizeH=cleanHistory(data.sizes,['BIG','SMALL']).slice(-500),colorH=cleanHistory(data.colors,['RED','GREEN','VIOLET']).slice(-500),nums=chronologicalNumberRecords(numberHistory).slice(-500);
+ const freqEl=document.getElementById('assistantFrequency');if(freqEl)freqEl.innerHTML='<b>SIZE</b> · '+freq(sizeH,['BIG','SMALL'])+'<br><b>COLOUR</b> · '+freq(colorH,['RED','GREEN','VIOLET'])+'<br><b>NUMBER</b> · '+Array.from({length:10},(_,i)=>i).map(n=>n+': '+nums.filter(x=>Number(x.number)===n).length+'/'+nums.length+' ('+(nums.length?(nums.filter(x=>Number(x.number)===n).length/nums.length*100).toFixed(1):'0.0')+'%)').join(' · ')+'<br><span class="muted">Maximum 500 newest clean records per domain. Percentage = count ÷ total actual records, not win-rate.</span>';
+ const s=predictionScore.size,c=predictionScore.color,n=numberPrediction.results;
+ const rate=a=>{const hit=a.filter(x=>x.hit).length;return{hit,total:a.length,pct:a.length?(hit/a.length*100).toFixed(1):'—'};};
+ const sr=rate(s),cr=rate(c),nr={hit:n.filter(x=>x.numberHit).length,total:n.length,pct:n.length?(n.filter(x=>x.numberHit).length/n.length*100).toFixed(1):'—'},nsr={hit:n.filter(x=>x.sizeHit).length,total:n.length,pct:n.length?(n.filter(x=>x.sizeHit).length/n.length*100).toFixed(1):'—'};
+ const sb=advancedSizeForecast(),cb=trend(data.colors,['RED','GREEN','VIOLET']);
+ const performance=document.getElementById('assistantPerformance');if(performance)performance.innerHTML='SIZE saved forecasts: '+sr.hit+'/'+sr.total+' ('+sr.pct+'%) · walk-forward '+(sb.tested?sb.accuracy.toFixed(1)+'% vs majority '+sb.baseline.toFixed(1)+'%':'not enough data')+'<br>COLOUR saved forecasts: '+cr.hit+'/'+cr.total+' ('+cr.pct+'%) · walk-forward '+(cb.tested?cb.accuracy+'% vs majority '+cb.baselineAccuracy+'%':'not enough data')+'<br>NUMBER exact digit: '+nr.hit+'/'+nr.total+' ('+nr.pct+'%) · NUMBER→SIZE: '+nsr.hit+'/'+nsr.total+' ('+nsr.pct+'%)<br><span class="muted">Saved forecast hit-rate and historical backtest are different measurements.</span>';
+ const issues=[];if(sb.tested&&sb.accuracy<sb.baseline)issues.push('Size backtest past-majority baseline se neeche hai');if(cb.tested&&cb.accuracy<cb.baselineAccuracy)issues.push('Colour backtest past-majority baseline se neeche hai');if(sr.total>=10&&Number(sr.pct)<50)issues.push('Saved Size predictions 50% se kam sahi hain');if(cr.total>=10&&Number(cr.pct)<33.3)issues.push('Saved Colour predictions 33.3% se kam sahi hain');if(!sizeH.length||!colorH.length||!nums.length)issues.push('Kuch domains mein history abhi kam hai');
+ const recentS=s.slice(-25),recentC=c.slice(-25),missRun=a=>{let n=0;for(let i=a.length-1;i>=0&&!a[i].hit;i--)n++;return n;};
+ const training=document.getElementById('assistantTraining'),trainingSub=document.getElementById('assistantTrainingSub');if(training)training.textContent=(sizeH.length>=35&&colorH.length>=35)?'ADAPTIVE':'COLLECTING';const sd=deepSequenceModel(sizeH,['BIG','SMALL']),cd=deepSequenceModel(colorH,['RED','GREEN','VIOLET']),nd=deepSequenceModel(nums.map(x=>({v:Number(x.number)})),Array.from({length:10},(_,i)=>i));if(trainingSub)trainingSub.textContent='2-hidden-layer neural net · Size '+(sd.ready?(sd.validation*100).toFixed(1)+'% validation':'need more data')+' · Colour '+(cd.ready?(cd.validation*100).toFixed(1)+'%':'need more data')+' · Number '+(nd.ready?(nd.validation*100).toFixed(1)+'%':'need more data')+' · records '+sizeH.length+'/'+colorH.length+'/'+nums.length+' (max 500 each)';
+ const errorEl=document.getElementById('assistantErrorRun'),errorSub=document.getElementById('assistantErrorSub');if(errorEl)errorEl.textContent='Size '+missRun(s)+' · Colour '+missRun(c);if(errorSub)errorSub.textContent='Consecutive saved misses · Size last25 '+(recentS.length?recentS.filter(x=>x.hit).length+'/'+recentS.length:'—')+' · Colour last25 '+(recentC.length?recentC.filter(x=>x.hit).length+'/'+recentC.length:'—');
+ const verdict=document.getElementById('assistantVerdict');if(verdict)verdict.textContent=issues.length?'AUDIT: '+issues.join('. ')+'. Abhi model ko reliable mat mano; historical frequency ko future prediction na samjho.':'AUDIT: Abhi available backtest mein clear failure flag nahi mila; phir bhi sample size aur future uncertainty ko dhyan mein rakho. Frequency sirf pichhle results ka distribution hai.';
+}
+function renderMissLab(){
+ const all=[...predictionScore.size,...predictionScore.color],misses=all.filter(x=>!x.hit);
+ const groups={};
+ misses.forEach(x=>{
+  const f=x.features||{},label=(f.streakBand||'?')+' streak · '+(f.confidenceBand||'old data');
+  groups[label]=(groups[label]||0)+1;
+ });
+ const ranked=Object.entries(groups).sort((a,b)=>b[1]-a[1]);
+ document.getElementById('missTotal').textContent=misses.length;
+ document.getElementById('missTop').textContent=ranked[0]?ranked[0][0]:'—';
+ document.getElementById('missTopSub').textContent=ranked[0]?ranked[0][1]+' misses in this context':'No saved misses yet';
+ const byKind=['size','color'].map(k=>{
+  const m=predictionScore[k].filter(x=>!x.hit);
+  const streaks={},gaps={},seqs={};
+  m.forEach(x=>{const f=x.features||{};const sb=f.streakBand||'old / unavailable',gb=f.confidenceBand||'old / unavailable',sq=f.last3||'old / unavailable';streaks[sb]=(streaks[sb]||0)+1;gaps[gb]=(gaps[gb]||0)+1;seqs[sq]=(seqs[sq]||0)+1;});
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0];
+  const a=top(streaks),b=top(gaps),d=top(seqs);
+  return '<b>'+(k==='size'?'BIG/SMALL':'COLOUR')+'</b> · '+m.length+' misses<br>Most miss streak: '+(a?a[0]+' ('+a[1]+')':'—')+'<br>Confidence gap: '+(b?b[0]+' ('+b[1]+')':'—')+'<br>Repeated last-3 context: '+(d?d[0]+' ('+d[1]+')':'—');
+ });
+ document.getElementById('missPatterns').innerHTML=byKind.join('<hr style="border-color:#293d59;margin:9px 0">')+(misses.length<10?'<br><br>Early sample: 10+ misses collect hone par repeated conditions ko zyada meaningful tareeke se compare kar sakenge.':'<br><br>Counts describe only recorded misses; compare against total forecasts before treating a condition as risky.');
+ document.getElementById('missRecent').innerHTML=misses.slice(-8).reverse().map(x=>'<span class="chip">'+(x.kind==='color'?'COLOUR':'SIZE')+' '+x.predicted+' → '+x.actual+' · '+((x.features&&x.features.last3)||'old context')+'</span>').join('')||'No misses recorded.';
+}
+function setTrend(prefix,x){document.getElementById(prefix==='size'?'nextSize':'nextColor').textContent=x.pick;let tag=document.getElementById(prefix+'Tag');tag.textContent=x.tag;tag.className='tag'+(x.weak?' weak':'');document.getElementById(prefix+'Detail').textContent=x.detail}
+function fmtTime(t){return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+
+const NUMBER_SCORE_KEY='deadtimer_wingo_number_score_v1';
+let numberPrediction;
+try{numberPrediction=JSON.parse(safeStorageGet(NUMBER_SCORE_KEY)||'{"results":[],"pending":null}')}catch(e){numberPrediction={results:[],pending:null}}
+numberPrediction.results=Array.isArray(numberPrediction.results)?numberPrediction.results:[];
+function chronologicalNumberRecords(records){
+ return records.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9).slice().sort((a,b)=>{
+  const ta=Number(a.capturedAt)||Number(a.t)||0,tb=Number(b.capturedAt)||Number(b.t)||0;
+  if(ta!==tb)return ta-tb;
+  return String(a.period||'').localeCompare(String(b.period||''),'en',{numeric:true});
+ });
+}
+function numberDistribution(records){
+ // SQLite returns newest-first; trend weighting and transitions must run oldest-to-newest.
+ const valid=chronologicalNumberRecords(records).slice(-500);
+ const digitKeys=Array.from({length:10},(_,i)=>i),digitHistory=valid.map(x=>({v:Number(x.number)}));
+ const digitLearning=adaptiveDecay(digitHistory,digitKeys),digitProbs=modelDistribution(digitHistory,digitKeys,digitLearning.decay);
+ let probs=digitKeys.map(k=>digitProbs[k]);
+ const digitDeep=deepSequenceModel(digitHistory,digitKeys);if(digitDeep.ready)probs=probs.map((p,i)=>p*0.55+digitDeep.probs[i]*0.45);
+ // A modest transition expert is included only when the same previous digit has enough historical examples.
+ if(valid.length>=12){
+  const last=Number(valid[valid.length-1].number),next=Array(10).fill(1.25);let support=0;
+  for(let i=1;i<valid.length;i++)if(Number(valid[i-1].number)===last){next[Number(valid[i].number)]++;support++;}
+  if(support>=4){const total=next.reduce((a,b)=>a+b,0);probs=probs.map((p,i)=>p*0.7+(next[i]/total)*0.3);}
+ }
+ const sum=probs.reduce((a,b)=>a+b,0)||1;
+ return probs.map(x=>x/sum);
+}
+function numberSize(n){return Number(n)>=5?'BIG':'SMALL'}
+function recordNumberPredictionOutcome(record){
+ const pending=numberPrediction.pending;
+ if(!pending||String(pending.anchor)===String(record.period||''))return;
+ const actual=Number(record.number);if(!Number.isInteger(actual)||actual<0||actual>9)return;
+ numberPrediction.results.push({predictedNumber:pending.number,actualNumber:actual,numberHit:pending.number===actual,predictedSize:pending.size,actualSize:numberSize(actual),sizeHit:pending.size===numberSize(actual),period:record.period||null,at:Number(record.capturedAt)||Date.now()});
+ numberPrediction.results=numberPrediction.results.slice(-1000);
+ numberPrediction.pending=null;
+ safeStorageSet(NUMBER_SCORE_KEY,JSON.stringify(numberPrediction));
+}
+function ensureNumberPrediction(valid,ranked){
+ const latest=valid[valid.length-1];if(!latest)return;
+ const anchor=String(latest.period||latest.capturedAt||latest.t||'latest');
+ if(numberPrediction.pending&&String(numberPrediction.pending.anchor)===anchor)return;
+ const probs=numberDistribution(valid),order=probs.map((p,i)=>({p,i})).sort((a,b)=>b.p-a.p);
+ const sizeShares={BIG:0,SMALL:0};probs.forEach((p,i)=>sizeShares[numberSize(i)]+=p);
+ const size=sizeShares.BIG===sizeShares.SMALL?'TIE':sizeShares.BIG>sizeShares.SMALL?'BIG':'SMALL';
+ numberPrediction.pending={anchor,number:order[0].i,size,createdAt:Date.now()};
+ safeStorageSet(NUMBER_SCORE_KEY,JSON.stringify(numberPrediction));
+}
+function renderNumberAudit(valid){
+ const results=numberPrediction.results;
+ const nh=results.filter(x=>x.numberHit).length,ns=results.length-nh;
+ const sh=results.filter(x=>x.sizeHit).length,sm=results.length-sh;
+ document.getElementById('numberScoreMain').textContent=nh+' / '+results.length;
+ document.getElementById('numberScoreSub').textContent=nh+' sahi · '+ns+' galat · '+(results.length?Math.round(nh/results.length*100):0)+'% hit-rate';
+ document.getElementById('numberSizeScoreMain').textContent=sh+' / '+results.length;
+ document.getElementById('numberSizeScoreSub').textContent=sh+' sahi · '+sm+' galat · '+(results.length?Math.round(sh/results.length*100):0)+'% hit-rate';
+ document.getElementById('numberRecent').innerHTML=valid.slice(-12).reverse().map(x=>'<span class="chip">#'+x.number+' · '+(x.period||'period n/a')+'</span>').join('')||'No number results available.';
+ document.getElementById('numberAuditRecent').innerHTML=results.slice(-10).reverse().map(x=>'<span class="chip">Guess '+x.predictedNumber+' → '+x.actualNumber+' '+(x.numberHit?'✓':'✕')+' · Size '+x.predictedSize+' → '+x.actualSize+' '+(x.sizeHit?'✓':'✕')+'</span>').join('')||'Abhi scored number predictions nahi hain.';
+ const sizeShares={BIG:0,SMALL:0};const probs=numberDistribution(valid);probs.forEach((p,i)=>sizeShares[numberSize(i)]+=p);
+ const pick=sizeShares.BIG===sizeShares.SMALL?'TIE':sizeShares.BIG>sizeShares.SMALL?'BIG':'SMALL';
+ document.getElementById('numberSizePick').textContent=valid.length?pick:'WAIT';
+ document.getElementById('numberSizeTag').textContent=valid.length<30?'LOW DATA · NUMBER MODEL':'LOW CONFIDENCE · NUMBER MODEL';
+ document.getElementById('numberSizeTag').className='tag weak';
+ document.getElementById('numberSizeDetail').textContent='Number model share: BIG '+(sizeShares.BIG*100).toFixed(1)+'% / SMALL '+(sizeShares.SMALL*100).toFixed(1)+'% · 0–4 SMALL, 5–9 BIG. Statistical ranking only.';
+}
+function renderNumberGuess(){
+ const el=document.getElementById('nextNumber');if(!el)return;
+ const valid=chronologicalNumberRecords(numberHistory);
+ const probs=numberDistribution(valid);
+ const ranked=probs.map((n,i)=>({n,i})).sort((a,b)=>b.n-a.n);
+ const pick=ranked[0],tag=document.getElementById('numberTag');
+ el.textContent=valid.length?String(pick.i):'WAIT';
+ tag.textContent=valid.length<30?'LOW DATA · TOP GUESS':'LOW CONFIDENCE · TOP GUESS';tag.className='tag weak';
+ const share=valid.length?pick.n*100:0;
+ document.getElementById('numberDetail').textContent=databaseStatus+' · '+valid.length+' saved number results · model rank share '+share.toFixed(1)+'%. Top 3: '+ranked.slice(0,3).map(x=>x.i).join(', ')+'. Ranking only, not reliable odds.';
+ ensureNumberPrediction(valid,ranked);
+ renderNumberAudit(valid);
+}
+
+
+function patternNextDistribution(seq,alphabet,maxOrder=12){
+ const clean=seq.filter(x=>alphabet.includes(x));
+ const prior=Object.fromEntries(alphabet.map(x=>[x,1]));
+ clean.forEach(x=>prior[x]++);
+ const totalPrior=alphabet.reduce((n,x)=>n+prior[x],0);
+ const probs=Object.fromEntries(alphabet.map(x=>[x,prior[x]/totalPrior]));
+ const max=Math.min(maxOrder,Math.max(0,clean.length-1));
+ const matches=[];let weighted=Object.fromEntries(alphabet.map(x=>[x,0])),weightTotal=0;
+ for(let order=1;order<=max;order++){
+  const pattern=clean.slice(-order),counts=Object.fromEntries(alphabet.map(x=>[x,0]));let support=0;
+  for(let i=order;i<clean.length;i++){
+   let match=true;for(let j=0;j<order;j++){if(clean[i-order+j]!==pattern[j]){match=false;break;}}
+   if(match){counts[clean[i]]++;support++;}
+  }
+  if(!support)continue;
+  const w=support/(support+4);
+  alphabet.forEach(x=>{weighted[x]+=w*(counts[x]/support);});
+  weightTotal+=w;matches.push({order,support,pattern:pattern.join(' → ')});
+ }
+ if(weightTotal)alphabet.forEach(x=>{probs[x]=0.55*probs[x]+0.45*(weighted[x]/weightTotal);});
+ const sum=alphabet.reduce((n,x)=>n+probs[x],0)||1;
+ alphabet.forEach(x=>{probs[x]/=sum;});
+ const ranked=alphabet.slice().sort((a,b)=>probs[b]-probs[a]);
+ const strongest=matches.slice().sort((a,b)=>b.support-a.support||b.order-a.order)[0]||null;
+ return{pick:ranked[0],probs,order:strongest?strongest.order:0,support:strongest?strongest.support:0,runner:ranked[1],gap:probs[ranked[0]]-probs[ranked[1]],suffix:strongest?strongest.pattern:'',historyCount:clean.length,ordersUsed:matches.length,matches};
+}
+function renderFusionPatternLab(){
+ const nums=chronologicalNumberRecords(numberHistory).slice(-500),digits=nums.map(x=>String(Number(x.number)));
+ const sizes=cleanHistory(data.sizes,['BIG','SMALL']).slice(-500).map(x=>x.v);
+ const numberModel=patternNextDistribution(digits,['0','1','2','3','4','5','6','7','8','9'],12);
+ const sizeModel=patternNextDistribution(sizes,['BIG','SMALL'],12);
+ const overall=numberDistribution(nums),digitSize={BIG:0,SMALL:0};
+ overall.forEach((p,i)=>digitSize[numberSize(i)]+=p);
+ const numberSizePick=digitSize.BIG===digitSize.SMALL?'TIE':digitSize.BIG>digitSize.SMALL?'BIG':'SMALL';
+ const sizeModelShares=sizeModel.probs;
+ const fusion={BIG:digitSize.BIG*0.5+sizeModelShares.BIG*0.5,SMALL:digitSize.SMALL*0.5+sizeModelShares.SMALL*0.5};
+ const total=fusion.BIG+fusion.SMALL||1;fusion.BIG/=total;fusion.SMALL/=total;
+ const finalPick=fusion.BIG===fusion.SMALL?'TIE':fusion.BIG>fusion.SMALL?'BIG':'SMALL';
+ const numberEl=document.getElementById('fpNumber'),numberTag=document.getElementById('fpNumberTag');
+ numberEl.textContent=nums.length?numberModel.pick:'WAIT';
+ numberTag.textContent=nums.length<20?'LOW DATA · NUMBER PATTERN':'PATTERN RANK · NOT ODDS';
+ numberTag.className='tag weak';
+ document.getElementById('fpNumberInfo').textContent=nums.length+' number records · all-history model · '+numberModel.ordersUsed+' sequence lengths used · strongest '+numberModel.order+'-step match '+(numberModel.suffix||'—')+' · '+numberModel.support+' historical matches · top digit share '+(numberModel.probs[numberModel.pick]*100).toFixed(1)+'%.';
+ document.getElementById('fpNumberSize').textContent=nums.length?numberSizePick:'WAIT';
+ document.getElementById('fpNumberSizeTag').textContent=nums.length<30?'LOW DATA · DIGIT DERIVED':'NUMBER-DERIVED SHARE';
+ document.getElementById('fpNumberSizeTag').className='tag weak';
+ document.getElementById('fpNumberSizeInfo').textContent='Number model: BIG '+(digitSize.BIG*100).toFixed(1)+'% · SMALL '+(digitSize.SMALL*100).toFixed(1)+'%.';
+ document.getElementById('fpSize').textContent=sizes.length?sizeModel.pick:'WAIT';
+ document.getElementById('fpSizeTag').textContent=sizes.length<20?'LOW DATA · SIZE PATTERN':'PATTERN RANK · NOT ODDS';
+ document.getElementById('fpSizeTag').className='tag weak';
+ document.getElementById('fpSizeInfo').textContent=sizes.length+' size records · all-history model · '+sizeModel.ordersUsed+' sequence lengths used · strongest '+sizeModel.order+'-step match '+(sizeModel.suffix||'—')+' · '+sizeModel.support+' historical matches · BIG '+(sizeModel.probs.BIG*100).toFixed(1)+'% / SMALL '+(sizeModel.probs.SMALL*100).toFixed(1)+'%.';
+ document.getElementById('fpFinal').textContent=(nums.length||sizes.length)?finalPick:'WAIT';
+ document.getElementById('fpFinalTag').textContent=nums.length<20||sizes.length<20?'LOW SAMPLE · FUSION':'COMBINED RANK · NOT GUARANTEED';
+ document.getElementById('fpFinalTag').className='tag weak';
+ const agreement=nums.length&&sizes.length?(numberSizePick===sizeModel.pick?'Both pattern tracks agree.':'Number-derived and direct size patterns differ.'):'One pattern track is missing; fusion is provisional.';
+ document.getElementById('fpFinalInfo').textContent=agreement+' Combined share: BIG '+(fusion.BIG*100).toFixed(1)+'% / SMALL '+(fusion.SMALL*100).toFixed(1)+'%.';
+ document.getElementById('fpMatches').innerHTML=[
+  '<span class="chip">NUMBER: '+numberModel.historyCount+' records · '+numberModel.ordersUsed+' pattern lengths</span>',
+  '<span class="chip">SIZE: '+sizeModel.historyCount+' records · '+sizeModel.ordersUsed+' pattern lengths</span>',
+  '<span class="chip">Number-derived size: '+(nums.length?numberSizePick:'unavailable')+'</span>',
+  '<span class="chip">Direct size pattern: '+(sizes.length?sizeModel.pick:'unavailable')+'</span>'
+ ].join('');
+ document.getElementById('fpBreakdown').textContent='Latest 500 max. Number-derived BIG/SMALL = '+(digitSize.BIG*100).toFixed(1)+'% / '+(digitSize.SMALL*100).toFixed(1)+'% · Direct size-pattern share = '+(sizeModel.probs.BIG*100).toFixed(1)+'% / '+(sizeModel.probs.SMALL*100).toFixed(1)+'% · Fusion = 50% number model + 50% size pattern. A tie means no clear top rank.';
+ renderLast500Analysis(nums,numberModel,sizeModel,digitSize);
+}
+function renderLast500Analysis(nums,numberModel,sizeModel,digitSize){
+ const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+ const colorFromDb=nums.filter(x=>['RED','GREEN','VIOLET'].includes(String(x.color||'').toUpperCase())).map(x=>({v:String(x.color).toUpperCase(),period:x.period,t:Number(x.capturedAt)||0}));
+ const localColors=cleanHistory(data.colors,['RED','GREEN','VIOLET']);
+ const colors=(localColors.length?localColors:colorFromDb).slice(-500);
+ const colorModel=patternNextDistribution(colors.map(x=>x.v),['RED','GREEN','VIOLET'],12);
+ const digitRank=numberModel.pick;
+ const numberSize=digitSize.BIG===digitSize.SMALL?'TIE':digitSize.BIG>digitSize.SMALL?'BIG':'SMALL';
+ const sizePick=sizeModel.pick;
+ set('p500Number',nums.length?digitRank:'WAIT');
+ set('p500NumberTag',nums.length<30?'LOW DATA':'500-WINDOW PATTERN');
+ set('p500NumberInfo',nums.length+' / 500 records · '+numberModel.ordersUsed+' pattern lengths · strongest '+numberModel.order+'-step sequence ('+(numberModel.suffix||'no repeat')+') · '+numberModel.support+' matches · top-share '+(numberModel.probs[digitRank]*100).toFixed(1)+'%.');
+ set('p500Size',sizeModel.historyCount?sizePick:'WAIT');
+ set('p500SizeTag',sizeModel.historyCount<30?'LOW DATA':'500-WINDOW PATTERN');
+ set('p500SizeInfo',sizeModel.historyCount+' / 500 records · '+sizeModel.ordersUsed+' pattern lengths · strongest '+sizeModel.order+'-step sequence ('+(sizeModel.suffix||'no repeat')+') · '+sizeModel.support+' matches · BIG '+(sizeModel.probs.BIG*100).toFixed(1)+'% / SMALL '+(sizeModel.probs.SMALL*100).toFixed(1)+'%.');
+ set('p500Color',colors.length?colorModel.pick:'WAIT');
+ set('p500ColorTag',colors.length<30?'LOW DATA':'500-WINDOW PATTERN');
+ set('p500ColorInfo',colors.length+' / 500 records · '+colorModel.ordersUsed+' pattern lengths · strongest '+colorModel.order+'-step sequence ('+(colorModel.suffix||'no repeat')+') · '+colorModel.support+' matches · '+['RED','GREEN','VIOLET'].map(k=>k+' '+(colorModel.probs[k]*100).toFixed(1)+'%').join(' / ')+'.');
+ const agree=nums.length&&sizeModel.historyCount?(numberSize===sizePick?'AGREEMENT · '+numberSize:'DISAGREEMENT'):'INSUFFICIENT DATA';
+ set('p500Agreement',agree);
+ set('p500AgreementInfo','Number pattern se derived BIG/SMALL: '+numberSize+' (BIG '+(digitSize.BIG*100).toFixed(1)+'% / SMALL '+(digitSize.SMALL*100).toFixed(1)+'%). Direct size pattern: '+(sizeModel.historyCount?sizePick:'not available')+'. '+(agree.startsWith('AGREEMENT')?'Dono tracks ek hi taraf hain.':'Dono ek taraf nahi hain ya data kam hai.')+' Agreement certainty ka proof nahi hai.');
+ set('p500Counts','NUMBER '+nums.length+'/500 · SIZE '+sizeModel.historyCount+'/500 · COLOUR '+colors.length+'/500 · Colour support '+colorModel.support+' · Number support '+numberModel.support+' · Size support '+sizeModel.support);
+}
+
+function render(){let lc=data.colors[0],ls=data.sizes[0];document.getElementById('currentColor').textContent=lc?lc.v:'—';document.getElementById('currentSize').textContent=ls?ls.v:'—';document.getElementById('currentColorTime').textContent=lc?'Entered: '+fmtTime(lc.t)+(Date.now()-lc.t>300000?' · OLD DATA — new result not received':' · RECENT'):'Abhi koi colour enter nahi hua.';document.getElementById('currentSizeTime').textContent=ls?'Entered: '+fmtTime(ls.t)+(Date.now()-ls.t>300000?' · OLD DATA — new result not received':' · RECENT'):'Abhi koi size enter nahi hua.';const cleanColors=cleanHistory(data.colors,['RED','GREEN','VIOLET']),cleanSizes=cleanHistory(data.sizes,['BIG','SMALL']);let c=tally(cleanColors,['RED','GREEN','VIOLET']),s=tally(cleanSizes,['BIG','SMALL']);let cm=Math.max(...Object.values(c)),cw=Object.keys(c).filter(k=>c[k]===cm&&cm>0),sm=Math.max(s.BIG,s.SMALL),sw=['BIG','SMALL'].filter(k=>s[k]===sm&&sm>0);let cl=!cleanColors.length?'—':cw.length>1?'TIE':cw[0],sl=!cleanSizes.length?'—':sw.length>1?'TIE':sw[0];document.getElementById('leadC').textContent=cl;document.getElementById('leadS').textContent=sl;document.getElementById('totalColors').textContent=cleanColors.length;document.getElementById('totalSizes').textContent=cleanSizes.length;document.getElementById('countC').textContent=cl==='—'?'0 records':cl==='TIE'?'Tie: '+cm+' each':cm+' times';document.getElementById('countS').textContent=sl==='—'?'0 records':sl==='TIE'?'Tie: '+sm+' each':sm+' times';bars('colorBars',c,cleanColors.length);bars('sizeBars',s,cleanSizes.length);try{setTrend('size',advancedSizeForecast().forecast);}catch(e){setTrend('size',{pick:'CHECK ERROR',tag:'MODEL ERROR',detail:'Size analysis error: '+e.message,weak:true});}try{renderAdvancedSizeLab();}catch(e){const el=document.getElementById('advFinalInfo');if(el)el.textContent='Analysis error: '+e.message;}const dbColorHistory=chronologicalNumberRecords(numberHistory).filter(x=>['RED','GREEN','VIOLET'].includes(String(x.color||'').toUpperCase())).map(x=>({v:String(x.color).toUpperCase(),t:Number(x.capturedAt)||0,period:x.period}));try{setTrend('color',trend(data.colors.length?data.colors:dbColorHistory.slice().reverse(),['RED','GREEN','VIOLET']));}catch(e){setTrend('color',{pick:'CHECK ERROR',tag:'MODEL ERROR',detail:'Colour analysis error: '+e.message,weak:true});}try{renderColorAnalysis();}catch(e){document.getElementById('coSummary').textContent='Colour analysis error: '+e.message;}try{renderBigSmallAnalysis();}catch(e){document.getElementById('bsSummary').textContent='Size analysis error: '+e.message;}try{renderPatternLab();}catch(e){document.getElementById('plActiveInfo').textContent='Pattern analysis error: '+e.message;}ensurePendingPredictions();renderPredictionScore();renderMissLab();renderNumberGuess();try{renderFusionPatternLab();}catch(e){document.getElementById("fpFinalInfo").textContent="Fusion analysis error: "+e.message;}let out=[...data.colors.map(x=>({kind:'COLOUR',...x})),...data.sizes.map(x=>({kind:'SIZE',...x}))].sort((a,b)=>b.t-a.t).slice(0,50);document.getElementById('history').innerHTML=out.map(x=>'<span class="chip">'+x.kind+' '+x.v+' · '+fmtTime(x.t)+'</span>').join('')||'<span class="small">Abhi records nahi hain.</span>'}
+render();
+</script></body></html>
