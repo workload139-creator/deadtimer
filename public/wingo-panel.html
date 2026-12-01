@@ -57,7 +57,9 @@ body[data-theme="crimson"] .brand,body[data-theme="crimson"] a{color:#ff829b}
 @media(max-width:480px){body{padding:10px}.title{font-size:21px}.card{padding:12px}.stats{gap:7px}.pick{padding:10px}.pick strong{font-size:19px}.themebar button{flex:1 1 calc(25% - 7px)}}
 \n/* Compact main screen: keep only live actuals, next estimate and accuracy. Other tools remain on the analysis page. */
 main > section.card{display:none}
-#predictionScore{display:block;order:1}\n#currentActual{display:block;order:2}\n#nextForecast{display:block;order:3}
+#predictionScore{display:block;order:1}
+#currentActual{display:block;order:2}
+#nextForecast{display:block;order:3}
 .themebar{display:none}
 </style></head><body><main>
 <header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">WinGo Live Prediction</div><div class="muted">Next estimate · Latest actual · Accuracy</div></div><div style="text-align:right"><div class="muted">v3.4</div><a href="/wingo-accuracy.html" style="display:inline-block;margin-top:6px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">ACCURACY ↗</a><a href="/wingo-analysis.html" style="display:inline-block;margin-top:6px;margin-left:5px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">MORE ANALYSIS ↗</a></div></header>
@@ -568,7 +570,7 @@ function revised25Forecast(arr,keys){\n const h=cleanHistory(arr,keys).slice(-50
   if(!latest){predictionScore.pending[kind]=null;return;}
   const anchor=latest.period||String(latest.t);
   const old=predictionScore.pending[kind],gate=predictionScore.gates[kind];
-  const model=gate&&gate.revision>0?(revised25Forecast(arr,keys)||(kind==='size'?advancedSizeForecast().forecast:trend(arr,keys))):(kind==='size'?advancedSizeForecast().forecast:trend(arr,keys));
+  const model=gate&&gate.strategy==='pattern-refresh'?(revised25Forecast(arr,keys)||(kind==='size'?advancedSizeForecast().forecast:trend(arr,keys))):(kind==='size'?advancedSizeForecast().forecast:trend(arr,keys));
   const predicted=model.pick.startsWith('WATCH: ')?model.pick.slice(7):model.pick.startsWith('PICK: ')?model.pick.slice(6):null;
   if(old&&old.anchor===anchor){if(!predicted)predictionScore.pending[kind]=null;return;}
   const features=predictionFeatures(h,keys,model);
