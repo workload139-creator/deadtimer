@@ -310,6 +310,9 @@ function adaptiveDecay(history,keys){
 
 const deepSequenceCache=new Map();
 function deepSequenceModel(history,keys){
+  // Keep the mobile dashboard responsive: neural training is temporarily disabled during page rendering.
+  // Statistical/adaptive models remain active; restore neural training only after moving it off the main UI thread.
+  return{ready:false,reason:'Neural training paused for mobile performance',validation:null,probs:null};
  const seq=history.slice(-500).map(x=>x.v),K=keys.length,L=8,cacheKey=keys.join(',')+'|'+seq.join(',');
  if(deepSequenceCache.has(cacheKey))return deepSequenceCache.get(cacheKey);
  if(seq.length<45)return{ready:false,reason:'Need 45+ clean results',validation:null,probs:null};
