@@ -223,7 +223,7 @@ async function syncExternalSource(){
   time.textContent=p.count+' settled records received · '+new Date(p.fetchedAt).toLocaleTimeString('en-IN')+(p.verifiedAgainstDhaniWin?' · DhaniWin verified':' · provider match pending');
  }catch(e){status.textContent='SOURCE OFFLINE';time.textContent=e.message+' · Last local history remains unchanged.';}
 }
-setInterval(syncExternalSource,7000);syncExternalSource();
+setInterval(syncExternalSource,30000);syncExternalSource();
 setInterval(syncDatabase,15000);syncDatabase();
 setInterval(renderLiveTimer,1000);renderLiveTimer();
 async function pollReaderStatus(){try{const r=await fetch('/api/wingo/status?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('status unavailable');const x=await r.json();const age=x.lastSeenAgeMs;const frame=x.lastFrameAgeMs;const timer=x.lastTimerAgeMs;const result=x.lastResultAgeMs;const online=age!==null&&age<10000;const frameLive=frame!==null&&frame<8000;const timerLive=timer!==null&&timer<8000;const status=document.getElementById('readerStatus');if(online){status.textContent=frameLive?'ANDROID ONLINE · LIVE PREVIEW':timerLive?'ANDROID ONLINE · TIMER LIVE':'ANDROID ONLINE · NO FRESH SCREEN';}else{status.textContent='ANDROID NOT CONNECTED';}const fmt=v=>v===null?'never':Math.floor(v/1000)+'s ago';document.getElementById('readerDiag').textContent='Reader: '+fmt(age)+' · Frame: '+fmt(frame)+' · Timer: '+fmt(timer)+' · New result: '+fmt(result)+' · Server history: '+x.resultsCount;}catch(e){document.getElementById('readerStatus').textContent='STATUS CHECK FAILED';document.getElementById('readerDiag').textContent='Server diagnostics unavailable.'}}
