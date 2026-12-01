@@ -860,6 +860,7 @@ function render(){
  put('currentNumberTime',latest?'Period '+(latest.period||'—')+' · '+fmtTime(Number(latest.capturedAt)||Number(latest.t)||Date.now()):'Number result ka wait.');
  try{setTrend('size',advancedSizeForecast().forecast);}catch(e){setTrend('size',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Size estimate update ho raha hai.',weak:true});}
  try{setTrend('color',trend(colors.map(x=>({v:x.v,t:x.t,period:x.period})).reverse(),['RED','GREEN','VIOLET']));}catch(e){setTrend('color',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Colour estimate update ho raha hai.',weak:true});}
+ ensurePendingPredictions();
  renderNumberGuess();
  const rows=db.slice(-20).reverse();
  const hist=document.getElementById('history');
