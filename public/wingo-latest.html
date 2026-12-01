@@ -750,9 +750,9 @@ let NUMBER_SCORE_KEY=numberScoreKeyForTimer(selectedTimer);
 let numberPrediction=loadNumberPrediction(NUMBER_SCORE_KEY);
 function chronologicalNumberRecords(records){
  return records.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9).slice().sort((a,b)=>{
+  if(a.period&&b.period){const p=String(a.period).localeCompare(String(b.period),'en',{numeric:true});if(p)return p;}
   const ta=Number(a.capturedAt)||Number(a.t)||0,tb=Number(b.capturedAt)||Number(b.t)||0;
-  if(ta!==tb)return ta-tb;
-  return String(a.period||'').localeCompare(String(b.period||''),'en',{numeric:true});
+  return ta-tb;
  });
 }
 function numberDistribution(records){
@@ -932,7 +932,7 @@ function render(){
  const localColors=data.colors.slice(),localSizes=data.sizes.slice();
  const sourceColors=db.filter(x=>['RED','GREEN','VIOLET'].includes(String(x.color||'').toUpperCase())).map(x=>({v:String(x.color).toUpperCase(),t:Number(x.capturedAt)||Number(x.t)||0,period:x.period,number:x.number}));
  const sourceSizes=db.filter(x=>['BIG','SMALL'].includes(String(x.size||'').toUpperCase())).map(x=>({v:String(x.size).toUpperCase(),t:Number(x.capturedAt)||Number(x.t)||0,period:x.period,number:x.number}));
- const merge=(local,source)=>{const m=new Map();[...local,...source].forEach(x=>{const k=x.period?String(x.period):String(x.t)+'|'+x.v;if(!m.has(k)||Number(x.t)>Number(m.get(k).t))m.set(k,x);});return [...m.values()].sort((a,b)=>(Number(b.t)||0)-(Number(a.t)||0)).slice(0,500);};
+ const merge=(local,source)=>{const m=new Map();[...local,...source].forEach(x=>{const k=x.period?'p:'+String(x.period):'t:'+String(x.t)+'|'+x.v;if(!m.has(k)||Number(x.t)>Number(m.get(k).t))m.set(k,x);});return [...m.values()].sort((a,b)=>{if(a.period&&b.period){const p=String(b.period).localeCompare(String(a.period),'en',{numeric:true});if(p)return p;}return (Number(b.t)||0)-(Number(a.t)||0);}).slice(0,500);};
  const colors=merge(localColors,sourceColors),sizes=merge(localSizes,sourceSizes);
  const lc=colors[0],ls=sizes[0],latest=db[db.length-1];
  put('currentColor',lc?lc.v:'—');put('currentSize',ls?ls.v:'—');
@@ -946,6 +946,16 @@ function render(){
   try{setTrend('color',trend(colors.map(x=>({v:x.v,t:x.t,period:x.period})).reverse(),['RED','GREEN','VIOLET']));}catch(e){setTrend('color',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Colour estimate update ho raha hai.',weak:true});}
   ensurePendingPredictions();
   renderNumberGuess();
+  const panels=[
+   ['advanced size',renderAdvancedSizeLab],
+   ['colour analysis',renderColorAnalysis],
+   ['big/small analysis',renderBigSmallAnalysis],
+   ['pattern lab',renderPatternLab],
+   ['prediction score',renderPredictionScore],
+   ['model audit',renderModelAssistant],
+   ['number/size fusion',renderFusionPatternLab]
+  ];
+  panels.forEach(([name,fn])=>{try{fn();}catch(e){console.warn(name+' render failed',e);}});
  };
  if(typeof requestIdleCallback==='function')requestIdleCallback(refreshForecasts,{timeout:900});else setTimeout(refreshForecasts,40);
  const historyMap=new Map();
@@ -959,7 +969,7 @@ function render(){
  db.forEach(x=>addHistory(x.period,Number(x.capturedAt)||Number(x.t)||0,{number:Number.isInteger(Number(x.number))?Number(x.number):null,color:x.color||'—',size:x.size||'—'}));
  colors.forEach(x=>addHistory(x.period,x.t,{color:x.v}));
  sizes.forEach(x=>addHistory(x.period,x.t,{size:x.v}));
- const rows=[...historyMap.values()].sort((a,b)=>b.t-a.t).slice(0,20);
+ const rows=[...historyMap.values()].sort((a,b)=>{if(a.period&&b.period){const p=String(b.period).localeCompare(String(a.period),'en',{numeric:true});if(p)return p;}return b.t-a.t;}).slice(0,20);
  const hist=document.getElementById('history');
  if(hist)hist.innerHTML=rows.map(x=>'<span class="chip">'+(x.number!==null?'#'+String(x.number)+' · ':'')+String(x.color||'—').toUpperCase()+' · '+String(x.size||'—').toUpperCase()+' · '+(x.period?'Period '+x.period:'')+(x.t?' · '+fmtTime(x.t):'')+'</span>').join('')||'<span class="small">Abhi records nahi hain.</span>';
  try{renderMissLab();}catch(e){console.warn('Miss audit update failed',e);}
