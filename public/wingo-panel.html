@@ -122,10 +122,24 @@ const KEY='deadtimer_wingo30_v1';let data;try{data=JSON.parse(safeStorageGet(KEY
 function persist(){safeStorageSet(KEY,JSON.stringify(data));render()}
 const PAIR_KEY_STORE='deadtimer_wingo_pair_key_v1';
 let numberHistory=[];let databaseStatus='CONNECTING';
+function createPairingKey(){
+ try{
+  const cryptoApi=window.crypto;
+  if(cryptoApi&&typeof cryptoApi.getRandomValues==='function'){
+   const bytes=new Uint8Array(16);cryptoApi.getRandomValues(bytes);
+   return [...bytes].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+ }catch(e){}
+ // Legacy WebView fallback so the panel UI still initializes on older Android browsers.
+ return Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('');
+}
 let pairKey=safeStorageGet(PAIR_KEY_STORE);
-let selectedTimer=safeStorageGet("deadtimer_selected_wingo_timer")||"30S";let liveSnapshot=null;let livePoll=null;
-if(!pairKey){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);pairKey=[...bytes].map(x=>x.toString(16).padStart(2,'0')).join('');safeStorageSet(PAIR_KEY_STORE,pairKey);}
-document.getElementById('pairKey').textContent=pairKey;
+let selectedTimer=safeStorageGet("deadtimer_selected_wingo_timer")||"30S";
+if(!["30S","1M","3M","5M"].includes(selectedTimer))selectedTimer="30S";
+let liveSnapshot=null;let livePoll=null;
+if(!/^[a-f0-9]{32}$/.test(String(pairKey||''))){pairKey=createPairingKey();safeStorageSet(PAIR_KEY_STORE,pairKey);}
+const pairKeyElement=document.getElementById('pairKey');
+if(pairKeyElement)pairKeyElement.textContent=pairKey;
 
 async function saveHistoryToDatabase(results){
  try{const r=await fetch('/api/wingo/history',{method:'POST',headers:{'Content-Type':'application/json','x-wingo-key':pairKey},body:JSON.stringify({timer:selectedTimer,results})});if(!r.ok)throw new Error('SQLite save unavailable');databaseStatus='DATABASE SAVED';}
@@ -172,7 +186,7 @@ async function syncDatabase(){
  }catch(e){databaseStatus='DATABASE OFFLINE';renderNumberGuess();}
 }
 
-function copyPairKey(){navigator.clipboard?.writeText(pairKey).then(()=>{document.getElementById('readerTime').textContent='Pairing key copied.'}).catch(()=>{document.getElementById('readerTime').textContent='Key ko press karke copy karein: '+pairKey})}
+function copyPairKey(){const status=document.getElementById('readerTime');if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){navigator.clipboard.writeText(pairKey).then(()=>{if(status)status.textContent='Pairing key copied.'}).catch(()=>{if(status)status.textContent='Key ko press karke copy karein: '+pairKey});}else if(status){status.textContent='Key ko press karke copy karein: '+pairKey;}}
 async function syncNow(){try{const r=await fetch('/api/wingo/results?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('Server sync unavailable');const payload=await r.json();let changed=false;for(const x of (payload.results||[]).slice().reverse()){if(!x.period)continue;if(data.colors.some(z=>z.period===x.period)||data.sizes.some(z=>z.period===x.period))continue;const t=Number(x.capturedAt)||Date.now();const cr={v:x.color,t,period:x.period,number:x.number},sr={v:x.size,t,period:x.period,number:x.number};recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);data.colors.unshift(cr);data.sizes.unshift(sr);ensurePendingPredictions();data.colors=data.colors.slice(0,100);data.sizes=data.sizes.slice(0,100);changed=true;}if(changed){safeStorageSet(KEY,JSON.stringify(data));render();}document.getElementById('readerTime').textContent=payload.results?.length?'History mein '+payload.results.length+' parsed result(s) available.':'Android app se pehla result aane ka wait.';}catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.'}}
 setInterval(syncNow,3000);syncNow();
 async function syncExternalSource(){
