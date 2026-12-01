@@ -58,13 +58,15 @@ body[data-theme="crimson"] .brand,body[data-theme="crimson"] a{color:#ff829b}
 \n/* Focused live screen: timer + connections + 3 estimates + latest history. */
 main > .card{display:block!important}
 #timerConnection,#sourceConnection,#readerConnection,#currentActual,#nextForecast,#numberGuess,#latestHistory{display:block!important}
-#timerConnection{order:1}
-#sourceConnection{order:2}
-#readerConnection{order:3}
-#currentActual{order:4}
-#nextForecast{order:5}
-#numberGuess{order:6}
-#latestHistory{order:7}
+/* Keep connection and live forecast panels at the very top of the page. */
+#timerConnection{order:-8}
+#sourceConnection{order:-7}
+#readerConnection{order:-6}
+#currentActual{order:-5}
+#nextForecast{order:-4}
+#predictionTriptych{order:-3}
+#numberGuess{order:-2}
+#latestHistory{order:-1}
 #timerConnection .small,#sourceConnection .small,#readerConnection .small{line-height:1.45}
 #currentActual .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 #nextForecast .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -985,6 +987,7 @@ function render(){
  put('currentNumber',latest?String(latest.number):'—');
  put('currentNumberTime',latest?'Period '+(latest.period||'—')+' · '+fmtTime(Number(latest.capturedAt)||Number(latest.t)||Date.now()):'Number result ka wait.');
  // Paint the live dashboard first; run heavier model/backtest work after the first screen is visible.
+ try{renderPredictionTriptych();}catch(e){console.warn('three-stage prediction initial render failed',e);}
  const refreshForecasts=()=>{
   try{setTrend('size',advancedSizeForecast().forecast);}catch(e){setTrend('size',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Size estimate update ho raha hai.',weak:true});}
   try{setTrend('color',trend(colors.map(x=>({v:x.v,t:x.t,period:x.period})).reverse(),['RED','GREEN','VIOLET']));}catch(e){setTrend('color',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Colour estimate update ho raha hai.',weak:true});}
