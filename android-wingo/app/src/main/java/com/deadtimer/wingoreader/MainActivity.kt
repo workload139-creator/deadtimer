@@ -9,12 +9,15 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Spinner
+import android.widget.ArrayAdapter
 import android.view.ViewGroup
 import android.graphics.Color
 
 class MainActivity : Activity() {
     private lateinit var keyInput: EditText
     private val requestCapture = 501
+    private lateinit var timerChoice: Spinner
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("reader", Context.MODE_PRIVATE)
@@ -29,6 +32,13 @@ class MainActivity : Activity() {
         }
         layout.addView(label("DEADTIMER · WINGO AUTO READER", 21f))
         layout.addView(label("1) Panel se Pairing Key copy karein.\n2) Key yahan paste karein.\n3) Start dabakar screen-share permission allow karein.\n4) DhaniWin WinGo 30S screen khuli rakhein aur countdown clearly visible rakhein.", 15f))
+        timerChoice = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("30S", "1M", "3M", "5M"))
+            val savedTimer = prefs.getString("timer_interval", "30S") ?: "30S"
+            setSelection(listOf("30S", "1M", "3M", "5M").indexOf(savedTimer).coerceAtLeast(0))
+        }
+        layout.addView(label("WinGo timer interval"))
+        layout.addView(timerChoice)
         keyInput = EditText(this).apply {
             hint = "32-character pairing key"
             setSingleLine(true)
@@ -45,7 +55,8 @@ class MainActivity : Activity() {
                     keyInput.error = "Panel ka 32-character key paste karein"
                     return@setOnClickListener
                 }
-                prefs.edit().putString("pair_key", key.lowercase()).apply()
+                val selectedTimer = timerChoice.selectedItem?.toString() ?: "30S"
+                prefs.edit().putString("pair_key", key.lowercase()).putString("timer_interval", selectedTimer).apply()
                 val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                 startActivityForResult(manager.createScreenCaptureIntent(), requestCapture)
             }
@@ -68,7 +79,7 @@ class MainActivity : Activity() {
                 putExtra("resultCode", resultCode)
                 putExtra("projectionData", data)
                 putExtra("pairKey", key)
-                putExtra("timerInterval", "30S")
+                putExtra("timerInterval", prefs.getString("timer_interval", "30S") ?: "30S")
             }
             startForegroundService(service)
         }
