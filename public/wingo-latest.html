@@ -90,8 +90,9 @@ main > .card{display:block!important}
 <p class="small">Server 30S history feed se settled rounds auto-import karta hai. Source: draw.ar-lottery01.com. DhaniWin ke page ke saath period match verify hone tak ise DhaniWin ka official feed na samjhein. Feed fail ho to stale data ko naya result nahi dikhaya jayega.</p></section>
 <section class="card" id="readerConnection"><h2>AUTO SCREEN READER · Android pairing</h2>
 <div class="stats"><div class="pick"><span class="muted">PAIRING KEY</span><strong id="pairKey" style="font-size:13px;word-break:break-all">Connecting…</strong><span class="small">Is key ko Android reader app mein enter karein.</span></div><div class="pick"><span class="muted">READER STATUS</span><strong id="readerStatus">WAITING</strong><span class="small" id="readerTime">Android companion connect hone ka wait.</span><span class="small" id="readerDiag">Connection details loading…</span></div></div>
-<div class="row"><button onclick="copyPairKey()">COPY PAIRING KEY</button><button onclick="syncNow()">SYNC NOW</button></div>
-<p class="small">Pairing ke baad Android app ko screen-capture permission deni hogi. Panel Android OCR results aur external history feed ko alag source labels ke saath dikhata hai. Low-resolution JPEG preview pairing key ke through temporary server memory mein relay hota hai aur 8 seconds mein expire hota hai; full recording save nahi hoti.</p></section>
+<div class="row"><button onclick="copyPairKey()">COPY PAIRING KEY</button><button onclick="syncNow()">SYNC NOW</button><a class="button" href="https://github.com/workload139-creator/deadtimer/actions/workflows/android-wingo-apk.yml" target="_blank" rel="noopener">GET ANDROID READER APK</a></div>
+<div class="pick" style="margin-top:12px"><span class="muted">LIVE SCREEN PREVIEW</span><strong id="readerPreviewStatus">WAITING FOR ANDROID SCREEN</strong><img id="readerPreview" alt="Your shared Android screen preview" style="display:none;width:100%;max-height:420px;object-fit:contain;border-radius:10px;margin-top:8px;background:#05080e"><span class="small" id="readerPreviewTime">APK install karke pairing key paste karein, phir screen-capture permission allow karein.</span></div>
+<p class="small">1) Android Reader APK install karein. 2) Upar wali pairing key copy karke app mein paste karein. 3) START dabayein aur Android screen-capture permission allow karein. 4) DhaniWin WinGo page ko foreground mein rakhein. Screen preview aur OCR readings tabhi aayengi. Screen capture aapki permission se hi chalta hai; preview server par temporary 8 seconds ke liye rehta hai.</p></section>
 <section class="card" id="currentActual"><h2>AA CHUKE RESULTS · Latest actual · Colour + Big/Small + Number</h2><div class="stats"><div class="pick"><span class="muted">LATEST COLOUR</span><strong id="currentColor">—</strong><span class="small" id="currentColorTime">Abhi koi colour enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST SIZE</span><strong id="currentSize">—</strong><span class="small" id="currentSizeTime">Abhi koi size enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST NUMBER</span><strong id="currentNumber">—</strong><span class="small" id="currentNumberTime">Number result ka wait.</span></div></div><p class="small">Yeh latest imported ya manually entered actual values hain. Live countdown alag se Android OCR reader se aata hai.</p></section><section class="card" id="nextForecast"><h2>AGLA ROUND · 4 ALAG PREDICTIONS</h2><div class="stats"><div class="pick"><span class="muted">COLOUR</span><strong class="prediction-value" id="nextColor">WAIT</strong><span class="tag weak" id="colorTag">DATA NEEDED</span><p class="small" id="colorDetail">Colour history ka wait.</p></div><div class="pick"><span class="muted">DIRECT BIG / SMALL</span><strong class="prediction-value" id="nextSize">WAIT</strong><span class="tag weak" id="sizeTag">DATA NEEDED</span><p class="small" id="sizeDetail">BIG/SMALL history ka wait.</p></div><div class="pick"><span class="muted">NUMBER · 0–9</span><strong class="prediction-value" id="topNextNumber">WAIT</strong><span class="tag weak" id="topNumberTag">DATA NEEDED</span><p class="small" id="topNumberDetail">Number history ka wait.</p></div><div class="pick"><span class="muted">NUMBER SE BIG / SMALL</span><strong class="prediction-value" id="topNumberSize">WAIT</strong><span class="tag weak" id="topNumberSizeTag">DATA NEEDED</span><p class="small" id="topNumberSizeDetail">0–4 SMALL · 5–9 BIG.</p></div></div><p class="small" style="margin-top:12px">Bada text hamesha model ka top-ranked option dikhata hai. LOW CONFIDENCE ka matlab hai ki data se bharosemand edge sabit nahi hua. Yeh winning probability ya guaranteed result nahi hai.</p><div class="notice">Is panel mein ab chhota 2-hidden-layer neural-network sequence model + adaptive statistical model ka ensemble hai. Model history milne par browser mein train hota hai; kam se kam 45 clean records per category chahiye. Holdout validation aur walk-forward backtest alag se dikhte hain. Random/server-controlled outcomes mein past data future result guarantee nahi karta. Backtest accuracy bhi future accuracy ka proof nahi hai; betting ke liye signal na samjhein.</div></section>
 <section class="card" id="numberGuess"><h2>NUMBER · AGLA DIGIT (0–9)</h2><div class="pick"><span class="muted">NUMBER HISTORY SE TOP GUESS</span><strong id="nextNumber" style="font-size:42px">WAIT</strong><span class="tag weak" id="numberTag">DATABASE LOADING</span><p class="small" id="numberDetail">Saved number history load ho rahi hai.</p></div><p class="small">Yeh 0–9 ka statistical top guess hai, confirmed result nahi. Isse colour ya BIG/SMALL ke saath alag estimate samjhein; koi result guaranteed nahi.</p></section>
 <section class="card" id="numberAudit"><h2>NUMBER + NUMBER-BASED BIG/SMALL · ALAG TRACKING</h2>
@@ -159,6 +160,8 @@ const KEY='deadtimer_wingo30_v1';
 function historyKeyForTimer(timer){return timer==="30S"?KEY:"deadtimer_wingo_"+timer.toLowerCase()+"_v1";}
 function loadHistoryForTimer(timer){let d;try{d=JSON.parse(safeStorageGet(historyKeyForTimer(timer))||'{"colors":[],"sizes":[]}')}catch(e){d={colors:[],sizes:[]}};d.colors=Array.isArray(d.colors)?d.colors:[];d.sizes=Array.isArray(d.sizes)?d.sizes:[];return d;}
 let data=loadHistoryForTimer(selectedTimer);
+// Remove records imported from the unrelated third-party feed; preserve OCR and user-entered history.
+data.colors=data.colors.filter(x=>x.source!=='draw.ar-lottery01.com');data.sizes=data.sizes.filter(x=>x.source!=='draw.ar-lottery01.com');
 function persist(){safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render()}
 const PAIR_KEY_STORE='deadtimer_wingo_pair_key_v1';
 let numberHistory=[];let databaseStatus='CONNECTING';let lastMigrationSignature='';
@@ -260,43 +263,20 @@ async function syncNow(){
  }catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.'}
 }
 setInterval(syncNow,3000);syncNow();
-async function syncExternalSource(){
- const requestTimer=selectedTimer,status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
- try{
-  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(requestTimer),{cache:'no-store'});
-  const p=await r.json();
-  if(requestTimer!==selectedTimer)return;
-  if(!r.ok||!p.ok)throw new Error(p.error||'Source unavailable');
-  const incoming=p.results||[],known=new Set([...data.colors,...data.sizes,...numberHistory].map(x=>String(x.period||'')));
-  const fresh=incoming.filter(x=>x.period&&!known.has(String(x.period)));
-  const previousLatest=data.colors[0]?.period||data.sizes[0]?.period||chronologicalNumberRecords(numberHistory).slice(-1)[0]?.period||'';
-  const oldIndex=incoming.findIndex(x=>String(x.period)===String(previousLatest));
-  const scoreable=fresh.length===1&&incoming[0]?.period===fresh[0].period&&oldIndex===1;
-  if(fresh.length){
-   if(scoreable){const x=fresh[0],t=Number(x.capturedAt)||Date.now(),cr={v:x.color,t,period:x.period,scoreable:true},sr={v:x.size,t,period:x.period,scoreable:true},nr={...x,scoreable:true};recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);recordNumberPredictionOutcome(nr);}
-   else discardPendingForecasts();
-   for(const x of fresh.slice().reverse()){
-    if(!Number.isInteger(x.number)||!['RED','GREEN','VIOLET'].includes(x.color)||!['BIG','SMALL'].includes(x.size))continue;
-    const t=Number(x.capturedAt)||Date.now(),cr={v:x.color,t,period:x.period,number:x.number,source:p.source},sr={v:x.size,t,period:x.period,number:x.number,source:p.source};
-    data.colors.unshift(cr);data.sizes.unshift(sr);
-   }
-   data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);
-   safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render();
-  }
-  // Always backfill the complete provider snapshot into SQLite, even when browser-local
-  // history already contains those periods. INSERT OR IGNORE makes this idempotent.
-  if(incoming.length){await saveHistoryToDatabase(incoming,requestTimer);await syncDatabase();}
-  status.textContent='SOURCE ONLINE · '+p.game;
-  document.getElementById('sourcePeriod').textContent=p.latest.period;
-  document.getElementById('sourceLatest').textContent='Number '+p.latest.number+' · '+p.latest.color+' · '+p.latest.size;
-  time.textContent=p.count+' settled records received · '+new Date(p.fetchedAt).toLocaleTimeString('en-IN')+(p.verifiedAgainstDhaniWin?' · DhaniWin verified':' · provider match pending');
- }catch(e){if(requestTimer!==selectedTimer)return;status.textContent='SOURCE OFFLINE';time.textContent=e.message+' · Last local history remains unchanged.';}
+function syncExternalSource(){
+ const status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
+ if(status)status.textContent='DHANIWIN NOT CONNECTED';
+ if(time)time.textContent='Third-party feed import is disabled. Only Android OCR / your manual entries are used for actual history and forecasts.';
+ const period=document.getElementById('sourcePeriod'),latest=document.getElementById('sourceLatest');
+ if(period)period.textContent='—';if(latest)latest.textContent='No verified DhaniWin source.';
 }
-setInterval(syncExternalSource,30000);syncExternalSource();
+syncExternalSource();
 setInterval(syncDatabase,15000);syncDatabase();
 setInterval(renderLiveTimer,1000);renderLiveTimer();
 async function pollReaderStatus(){try{const r=await fetch('/api/wingo/status?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('status unavailable');const x=await r.json();const age=x.lastSeenAgeMs;const frame=x.lastFrameAgeMs;const timer=x.lastTimerAgeMs;const result=x.lastResultAgeMs;const online=age!==null&&age<10000;const frameLive=frame!==null&&frame<8000;const timerLive=timer!==null&&timer<8000;const status=document.getElementById('readerStatus');if(online){status.textContent=frameLive?'ANDROID ONLINE · LIVE PREVIEW':timerLive?'ANDROID ONLINE · TIMER LIVE':'ANDROID ONLINE · NO FRESH SCREEN';}else{status.textContent='ANDROID NOT CONNECTED';}const fmt=v=>v===null?'never':Math.floor(v/1000)+'s ago';document.getElementById('readerDiag').textContent='Reader: '+fmt(age)+' · Frame: '+fmt(frame)+' · Timer: '+fmt(timer)+' · New result: '+fmt(result)+' · Server history: '+x.resultsCount;}catch(e){document.getElementById('readerStatus').textContent='STATUS CHECK FAILED';document.getElementById('readerDiag').textContent='Server diagnostics unavailable.'}}
 setInterval(pollReaderStatus,3000);pollReaderStatus();
+async function pollReaderFrame(){try{const r=await fetch('/api/wingo/frame?key='+encodeURIComponent(pairKey),{cache:'no-store'});const p=await r.json();const img=document.getElementById('readerPreview'),st=document.getElementById('readerPreviewStatus'),tm=document.getElementById('readerPreviewTime');if(p.frame){if(img&&img.src!==p.frame)img.src=p.frame;if(img)img.style.display='block';if(st)st.textContent='LIVE SCREEN RECEIVED';if(tm)tm.textContent='Last frame '+new Date(p.receivedAt).toLocaleTimeString('en-IN');}else{if(img)img.style.display='none';if(st)st.textContent='WAITING FOR ANDROID SCREEN';}}catch(e){}}
+setInterval(pollReaderFrame,2000);pollReaderFrame();
 function selectTimer(t){
  if(!["30S","1M","3M","5M"].includes(t)||t===selectedTimer)return;
  safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));
@@ -312,15 +292,13 @@ function renderLiveTimer(){
  const age=capturedAt?Math.max(0,now-capturedAt):Infinity;
  const fresh=!!snapshot&&age<=8000;
  const elapsed=fresh?Math.floor(age/1000):0;
- const interval=selectedTimer==='30S'?30:selectedTimer==='1M'?60:selectedTimer==='3M'?180:300;
- const localRemain=interval-(Math.floor(now/1000)%interval);
- const remain=fresh?Math.max(0,Number(snapshot.secondsRemaining)-elapsed):localRemain;
- const mm=String(Math.floor(remain/60)).padStart(2,"0"),ss=String(remain%60).padStart(2,"0");
+ const remain=fresh?Math.max(0,Number(snapshot.secondsRemaining)-elapsed):null;
+ const mm=remain===null?'--':String(Math.floor(remain/60)).padStart(2,"0"),ss=remain===null?'--':String(remain%60).padStart(2,"0");
  document.getElementById("liveTimerName").textContent=({"30S":"30 SECOND TIMER","1M":"1 MINUTE TIMER","3M":"3 MINUTE TIMER","5M":"5 MINUTE TIMER"})[selectedTimer];
  document.querySelectorAll("#timerTabs button").forEach(btn=>{const on=btn.textContent.replace(/\\s/g,"").toUpperCase().startsWith(selectedTimer);btn.style.outline=on?"2px solid #55e4d4":"none";});
- document.getElementById("liveCountdown").textContent=mm+":"+ss;
- const state=document.getElementById("liveState");state.textContent=fresh?'ANDROID OCR · TIMER LIVE':'LOCAL CLOCK · NOT DHANIWIN VERIFIED';state.className='tag'+(fresh?'':' weak');
- document.getElementById("livePeriod").textContent=fresh?'Reader timer · '+(snapshot.period||'period unavailable')+' · OCR updated '+Math.floor(age/1000)+'s ago':'Local '+selectedTimer+' countdown · Android Reader connect hone par OCR timer isse replace karega. Yeh DhaniWin server time ki confirmation nahi hai.';
+ document.getElementById("liveCountdown").textContent=remain===null?"--:--":mm+":"+ss;
+ const state=document.getElementById("liveState");state.textContent=fresh?'ANDROID OCR · TIMER LIVE':'WAITING FOR ANDROID TIMER';state.className='tag'+(fresh?'':' weak');
+ document.getElementById("livePeriod").textContent=fresh?'Reader timer · '+(snapshot.period||'period unavailable')+' · OCR updated '+Math.floor(age/1000)+'s ago':'Android Reader app install karke pairing key connect karein. Abhi DhaniWin ka verified timer receive nahi hua.';
 }
 function advancePredictionGate(kind){const g=predictionScore.gates[kind];if(g&&g.remaining>0){g.remaining--;if(g.remaining<=0){g.remaining=0;g.paused=false;g.reason='Recheck after 25 actual rounds';}}}
 function addColor(v){advancePredictionGate('color');const rec={v,t:Date.now()};recordPredictionOutcome('color',rec);data.colors.unshift(rec);data.colors=data.colors.slice(0,10000);persist()}
