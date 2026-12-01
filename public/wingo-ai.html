@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d18"><title>DeadTimer · AI Assistant</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:14px;background:#080d18;color:#eef4ff;font:15px system-ui;background-image:radial-gradient(ellipse at top,#1c3150,transparent 58%)}main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 16px}.brand{color:#55e4d4;font-size:11px;letter-spacing:2px}.title{font-size:25px;font-weight:850}.muted,.small{color:#9caec8;font-size:12px}.card{background:#111c2e;border:1px solid #293d59;border-radius:16px;padding:14px;margin:12px 0}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat,.pick{background:#091423;border:1px solid #293d59;border-radius:12px;padding:12px}.stat strong{display:block;font-size:23px;margin-top:5px}.pick strong{display:block;font-size:27px;margin:7px 0}.tag{display:inline-block;padding:5px 8px;border-radius:7px;background:#173b3a;color:#77f0d7;font-size:11px;font-weight:800}.weak{background:#3b3020;color:#ffd38a}.bar{height:8px;background:#283a52;border-radius:9px;overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#4de1d2,#829cff)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}button,a,select{border:1px solid #344966;background:#1b2b43;color:#fff;padding:10px 12px;border-radius:10px;font-weight:750;text-decoration:none;font-size:12px}a{color:#55e4d4}h2{font-size:16px;margin:0 0 12px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:#091423;border:1px solid #2a3c55;border-radius:8px;padding:7px 9px;font-size:11px}.notice{background:#0b1728;border:1px solid #3b506d;border-radius:10px;padding:11px;color:#c5d4e8;font-size:12px;line-height:1.55}.metric{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #293d59}.metric:last-child{border:0}.good{color:#77f0d7}.bad{color:#ffd38a}@media(max-width:480px){body{padding:9px}.title{font-size:21px}.card{padding:11px}.stats{gap:7px}.pick strong{font-size:23px}}
+</style></head><body><main>
+<header class="top"><div><div class="brand">DEADTIMER · PATTERN INTELLIGENCE</div><div class="title">AI Assistant</div><div class="muted">WinGo · 100-result pattern analysis</div></div><a href="/wingo-panel">← PANEL</a></header>
+<section class="card"><div class="row"><div><div class="muted">GAME INTERVAL</div><select id="timer"><option>30S</option><option>1M</option><option>3M</option><option>5M</option></select></div><button id="refresh">ANALYZE NOW</button></div><p class="small" id="status">History source connect ho raha hai…</p><div class="stats"><div class="stat"><span class="muted">RECORDS LOADED</span><strong id="loaded">0</strong></div><div class="stat"><span class="muted">LATEST PERIOD</span><strong id="period" style="font-size:15px">—</strong></div></div></section>
+<section class="card"><h2>AGLA ROUND · AI ESTIMATES</h2><div class="stats">
+<div class="pick"><span class="muted">COLOUR RANK #1</span><strong id="colour">WAIT</strong><span class="tag weak" id="colourTag">LOADING</span><p class="small" id="colourInfo">Last 100 colour records ka analysis.</p></div>
+<div class="pick"><span class="muted">BIG / SMALL RANK #1</span><strong id="size">WAIT</strong><span class="tag weak" id="sizeTag">LOADING</span><p class="small" id="sizeInfo">Last 100 size records ka analysis.</p></div>
+<div class="pick"><span class="muted">NUMBER RANK #1</span><strong id="number">WAIT</strong><span class="tag weak" id="numberTag">LOADING</span><p class="small" id="numberInfo">Last 100 digits ka analysis.</p></div>
+<div class="pick"><span class="muted">MODEL AGREEMENT</span><strong id="agreement">WAIT</strong><span class="tag weak">PATTERN CHECK</span><p class="small" id="agreementInfo">Independent pattern models compare honge.</p></div>
+</div><p class="small">Rank share model ke andar options ka relative score hai; actual winning probability nahi.</p></section>
+<section class="card"><h2>LAST 100 · PATTERN BREAKDOWN</h2><div id="breakdown"></div></section>
+<section class="card"><h2>RECENT SEQUENCE · NEWEST FIRST</h2><div class="chips" id="recent">Waiting for history…</div></section>
+<section class="card"><div class="notice"><b>Important:</b> AI pichhle settled results ka statistical pattern, frequency, streak aur repeated sequences compare karta hai. WinGo outcomes random ya server-controlled ho sakte hain; koi model next result ko reliably guarantee nahi kar sakta. Is panel ko result confirmation ya betting guarantee na samjhein. Source feed DhaniWin ka official feed verify nahi hai.</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const colours=['RED','GREEN','VIOLET'],sizes=['BIG','SMALL'],digits=['0','1','2','3','4','5','6','7','8','9'];
+function classify(n){return{color:n===0||n===5?'VIOLET':n%2?'GREEN':'RED',size:n>=5?'BIG':'SMALL'}}
+function distribution(seq,keys){
+ const clean=seq.filter(x=>keys.includes(x)); if(!clean.length)return{ranked:[],scores:{},matches:0,streak:0};
+ const scores=Object.fromEntries(keys.map(k=>[k,1]));clean.slice(-100).forEach((v,i)=>scores[v]+=0.7+(i/clean.length)*0.6);
+ const recent=clean.slice(-12);recent.forEach(v=>scores[v]+=0.55);
+ let matches=0,context=[];
+ for(let order=1;order<=Math.min(6,clean.length-1);order++){
+  const suffix=clean.slice(-order);let counts=Object.fromEntries(keys.map(k=>[k,0]));
+  for(let i=order;i<clean.length;i++)if(suffix.every((v,j)=>clean[i-order+j]===v)){counts[clean[i]]++;matches++}
+  const support=Object.values(counts).reduce((a,b)=>a+b,0);
+  if(support){keys.forEach(k=>scores[k]+=counts[k]/support*(support/(support+3))*2);context.push({order,support,pattern:suffix.join(' → ')})}
+ }
+ const last=clean[0];let streak=0;for(let i=clean.length-1;i>=0;i--){if(clean[i]===last)streak++;else break}
+ const sum=Object.values(scores).reduce((a,b)=>a+b,0);
+ const ranked=keys.map(k=>({key:k,share:scores[k]/sum})).sort((a,b)=>b.share-a.share);
+ return{ranked,scores,matches,streak,context:context.sort((a,b)=>b.support-a.support)[0]||null,count:clean.length};
+}
+function renderPick(prefix,model){const p=model.ranked[0];$(prefix).textContent=p?p.key:'WAIT';$(prefix+'Tag').textContent=model.count>=30?'PATTERN RANK · NOT ODDS':'LOW DATA';$(prefix+'Info').textContent=p?'Model rank share '+(p.share*100).toFixed(1)+'% · '+model.count+' records · repeated contexts '+model.matches+'.':'No data.'}
+function bars(label,model){return '<div class="metric"><b>'+label+'</b><span>'+model.ranked.map(x=>x.key+' '+(x.share*100).toFixed(1)+'%').join(' · ')+'</span></div>'}
+async function analyze(){
+ $('status').textContent='Latest settled history fetch ho rahi hai…';$('refresh').disabled=true;
+ try{
+  const timer=$('timer').value;
+  const res=await fetch('/api/wingo/source?timer='+encodeURIComponent(timer),{cache:'no-store'});
+  const payload=await res.json();if(!res.ok||!payload.ok)throw new Error(payload.error||'History source unavailable');
+  const rows=(payload.results||[]).filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9).slice(0,100);
+  const chronological=rows.slice().reverse();
+  const ns=chronological.map(x=>String(x.number));
+  const cs=chronological.map(x=>x.color||classify(Number(x.number)).color);
+  const ss=chronological.map(x=>x.size||classify(Number(x.number)).size);
+  const cm=distribution(cs,colours),sm=distribution(ss,sizes),nm=distribution(ns,digits);
+  $('loaded').textContent=rows.length;$('period').textContent=payload.latest?.period||'—';
+  renderPick('colour',cm);renderPick('size',sm);renderPick('number',nm);
+  const cp=cm.ranked[0]?.key,sp=sm.ranked[0]?.key,np=nm.ranked[0]?.key;
+  const derivedSize=np===undefined?'—':Number(np)>=5?'BIG':'SMALL';
+  const agree=sp===derivedSize?'AGREE':'DIFFER';
+  $('agreement').textContent=agree;$('agreementInfo').textContent='Direct size pattern: '+(sp||'—')+' · top number '+(np??'—')+' derives '+derivedSize+'. Agreement is not proof of accuracy.';
+  $('breakdown').innerHTML=bars('COLOUR',cm)+bars('BIG / SMALL',sm)+bars('NUMBER',nm)+
+   '<div class="metric"><b>Colour streak</b><span>'+cm.streak+'</span></div>'+
+   '<div class="metric"><b>Size streak</b><span>'+sm.streak+'</span></div>'+
+   '<div class="metric"><b>Strongest colour sequence</b><span>'+(cm.context?cm.context.pattern+' ('+cm.context.support+')':'No repeat')+'</span></div>'+
+   '<div class="metric"><b>Strongest size sequence</b><span>'+(sm.context?sm.context.pattern+' ('+sm.context.support+')':'No repeat')+'</span></div>';
+  $('recent').innerHTML=rows.slice(0,100).map((x,i)=>{const v=Number(x.number);const c=x.color||classify(v).color,s=x.size||classify(v).size;return '<span class="chip">#'+(i+1)+' '+v+' · '+c+' · '+s+' · '+(x.period||'period n/a')+'</span>'}).join('')||'No settled results.';
+  $('status').textContent='Updated '+new Date(payload.fetchedAt||Date.now()).toLocaleTimeString('en-IN')+' · '+payload.source+' · '+(payload.verifiedAgainstDhaniWin?'verified':'not verified against DhaniWin');
+ }catch(e){$('status').textContent='Analysis unavailable: '+e.message+' · Retry karein.';$('loaded').textContent='0'}
+ finally{$('refresh').disabled=false}
+}
+$('refresh').addEventListener('click',analyze);$('timer').addEventListener('change',analyze);
+analyze();setInterval(analyze,30000);
+</script></body></html>
