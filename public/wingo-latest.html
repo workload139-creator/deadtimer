@@ -67,7 +67,10 @@ main > .card{display:block!important}
 #latestHistory{order:7}
 #timerConnection .small,#sourceConnection .small,#readerConnection .small{line-height:1.45}
 #currentActual .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
-#nextForecast .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+#nextForecast .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.prediction-value{font-size:clamp(18px,3.4vw,26px)!important;line-height:1.2;overflow-wrap:anywhere}
+#nextForecast .pick{min-width:0}
+@media(max-width:560px){#nextForecast .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #numberGuess .pick strong{font-size:clamp(34px,9vw,48px)!important;line-height:1.1}
 #numberGuess .small{line-height:1.45}
 #nextForecast .notice{display:none}
@@ -75,7 +78,7 @@ main > .card{display:block!important}
 #latestHistory .chips{display:flex;flex-direction:column;gap:6px}
 #latestHistory .chip{display:block;width:100%;font-size:12px}
 .themebar{display:flex}
-@media(max-width:390px){#currentActual .stats,#nextForecast .stats{grid-template-columns:1fr}}
+@media(max-width:390px){#currentActual .stats{grid-template-columns:1fr}#nextForecast .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 </style></head><body><main>
 <header class="top"><div><div class="brand">DEADTIMER · EXPERIMENTAL TOOL</div><div class="title">WinGo Live Prediction</div><div class="muted">3 estimates: Colour · Big/Small · Number</div></div><div style="text-align:right"><div class="muted">v3.4</div><a href="/wingo-accuracy.html" style="display:inline-block;margin-top:6px;padding:8px 11px;border:1px solid #55e4d4;border-radius:9px;text-decoration:none;font-size:12px;font-weight:800">ACCURACY ↗</a></div></header>
@@ -89,7 +92,7 @@ main > .card{display:block!important}
 <div class="stats"><div class="pick"><span class="muted">PAIRING KEY</span><strong id="pairKey" style="font-size:13px;word-break:break-all">Connecting…</strong><span class="small">Is key ko Android reader app mein enter karein.</span></div><div class="pick"><span class="muted">READER STATUS</span><strong id="readerStatus">WAITING</strong><span class="small" id="readerTime">Android companion connect hone ka wait.</span><span class="small" id="readerDiag">Connection details loading…</span></div></div>
 <div class="row"><button onclick="copyPairKey()">COPY PAIRING KEY</button><button onclick="syncNow()">SYNC NOW</button></div>
 <p class="small">Pairing ke baad Android app ko screen-capture permission deni hogi. Panel Android OCR results aur external history feed ko alag source labels ke saath dikhata hai. Low-resolution JPEG preview pairing key ke through temporary server memory mein relay hota hai aur 8 seconds mein expire hota hai; full recording save nahi hoti.</p></section>
-<section class="card" id="currentActual"><h2>AA CHUKE RESULTS · Latest actual · Colour + Big/Small + Number</h2><div class="stats"><div class="pick"><span class="muted">LATEST COLOUR</span><strong id="currentColor">—</strong><span class="small" id="currentColorTime">Abhi koi colour enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST SIZE</span><strong id="currentSize">—</strong><span class="small" id="currentSizeTime">Abhi koi size enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST NUMBER</span><strong id="currentNumber">—</strong><span class="small" id="currentNumberTime">Number result ka wait.</span></div></div><p class="small">Yeh latest imported ya manually entered actual values hain. Live countdown alag se Android OCR reader se aata hai.</p></section><section class="card" id="nextForecast"><h2>AGLE ROUND · COLOUR + BIG/SMALL</h2><div class="stats"><div class="pick"><span class="muted">BIG / SMALL · AGLA RESULT</span><strong id="nextSize">WAIT</strong><span class="tag weak" id="sizeTag">DATA NEEDED</span><p class="small" id="sizeDetail">Kam se kam 5 size records add karein.</p></div><div class="pick"><span class="muted">COLOUR · AGLA RESULT</span><strong id="nextColor">WAIT</strong><span class="tag weak" id="colorTag">DATA NEEDED</span><p class="small" id="colorDetail">Kam se kam 5 colour records add karein.</p></div></div><p class="small" style="margin-top:12px">Bada text hamesha model ka top-ranked option dikhata hai. LOW CONFIDENCE ka matlab hai ki data se bharosemand edge sabit nahi hua. Yeh winning probability ya guaranteed result nahi hai.</p><div class="notice">Is panel mein ab chhota 2-hidden-layer neural-network sequence model + adaptive statistical model ka ensemble hai. Model history milne par browser mein train hota hai; kam se kam 45 clean records per category chahiye. Holdout validation aur walk-forward backtest alag se dikhte hain. Random/server-controlled outcomes mein past data future result guarantee nahi karta. Backtest accuracy bhi future accuracy ka proof nahi hai; betting ke liye signal na samjhein.</div></section>
+<section class="card" id="currentActual"><h2>AA CHUKE RESULTS · Latest actual · Colour + Big/Small + Number</h2><div class="stats"><div class="pick"><span class="muted">LATEST COLOUR</span><strong id="currentColor">—</strong><span class="small" id="currentColorTime">Abhi koi colour enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST SIZE</span><strong id="currentSize">—</strong><span class="small" id="currentSizeTime">Abhi koi size enter nahi hua.</span></div><div class="pick"><span class="muted">LATEST NUMBER</span><strong id="currentNumber">—</strong><span class="small" id="currentNumberTime">Number result ka wait.</span></div></div><p class="small">Yeh latest imported ya manually entered actual values hain. Live countdown alag se Android OCR reader se aata hai.</p></section><section class="card" id="nextForecast"><h2>AGLA ROUND · 4 ALAG PREDICTIONS</h2><div class="stats"><div class="pick"><span class="muted">COLOUR</span><strong class="prediction-value" id="nextColor">WAIT</strong><span class="tag weak" id="colorTag">DATA NEEDED</span><p class="small" id="colorDetail">Colour history ka wait.</p></div><div class="pick"><span class="muted">DIRECT BIG / SMALL</span><strong class="prediction-value" id="nextSize">WAIT</strong><span class="tag weak" id="sizeTag">DATA NEEDED</span><p class="small" id="sizeDetail">BIG/SMALL history ka wait.</p></div><div class="pick"><span class="muted">NUMBER · 0–9</span><strong class="prediction-value" id="topNextNumber">WAIT</strong><span class="tag weak" id="topNumberTag">DATA NEEDED</span><p class="small" id="topNumberDetail">Number history ka wait.</p></div><div class="pick"><span class="muted">NUMBER SE BIG / SMALL</span><strong class="prediction-value" id="topNumberSize">WAIT</strong><span class="tag weak" id="topNumberSizeTag">DATA NEEDED</span><p class="small" id="topNumberSizeDetail">0–4 SMALL · 5–9 BIG.</p></div></div><p class="small" style="margin-top:12px">Bada text hamesha model ka top-ranked option dikhata hai. LOW CONFIDENCE ka matlab hai ki data se bharosemand edge sabit nahi hua. Yeh winning probability ya guaranteed result nahi hai.</p><div class="notice">Is panel mein ab chhota 2-hidden-layer neural-network sequence model + adaptive statistical model ka ensemble hai. Model history milne par browser mein train hota hai; kam se kam 45 clean records per category chahiye. Holdout validation aur walk-forward backtest alag se dikhte hain. Random/server-controlled outcomes mein past data future result guarantee nahi karta. Backtest accuracy bhi future accuracy ka proof nahi hai; betting ke liye signal na samjhein.</div></section>
 <section class="card" id="numberGuess"><h2>NUMBER · AGLA DIGIT (0–9)</h2><div class="pick"><span class="muted">NUMBER HISTORY SE TOP GUESS</span><strong id="nextNumber" style="font-size:42px">WAIT</strong><span class="tag weak" id="numberTag">DATABASE LOADING</span><p class="small" id="numberDetail">Saved number history load ho rahi hai.</p></div><p class="small">Yeh 0–9 ka statistical top guess hai, confirmed result nahi. Isse colour ya BIG/SMALL ke saath alag estimate samjhein; koi result guaranteed nahi.</p></section>
 <section class="card" id="numberAudit"><h2>NUMBER + NUMBER-BASED BIG/SMALL · ALAG TRACKING</h2>
 <div class="stats">
@@ -171,7 +174,7 @@ function createPairingKey(){
  return Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('');
 }
 let pairKey=safeStorageGet(PAIR_KEY_STORE);
-let liveSnapshot=null;let livePoll=null;
+let liveSnapshot=null;let livePoll=null;let liveTimerPollBusy=false;
 if(!/^[a-f0-9]{32}$/.test(String(pairKey||''))){pairKey=createPairingKey();safeStorageSet(PAIR_KEY_STORE,pairKey);}
 const pairKeyElement=document.getElementById('pairKey');
 if(pairKeyElement)pairKeyElement.textContent=pairKey;
@@ -224,6 +227,17 @@ async function syncDatabase(){
 }
 
 function copyPairKey(){const status=document.getElementById('readerTime');if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){navigator.clipboard.writeText(pairKey).then(()=>{if(status)status.textContent='Pairing key copied.'}).catch(()=>{if(status)status.textContent='Key ko press karke copy karein: '+pairKey});}else if(status){status.textContent='Key ko press karke copy karein: '+pairKey;}}
+async function pollLiveTimer(){
+ if(liveTimerPollBusy)return;liveTimerPollBusy=true;
+ try{
+  const url='/api/wingo/live?key='+encodeURIComponent(pairKey)+'&timer='+encodeURIComponent(selectedTimer);
+  const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('Timer endpoint unavailable');
+  const p=await r.json();liveSnapshot=p.snapshot||null;
+  renderLiveTimer();
+ }catch(e){liveSnapshot=null;renderLiveTimer();}
+ finally{liveTimerPollBusy=false;}
+}
+setInterval(pollLiveTimer,1200);pollLiveTimer();
 async function syncNow(){
  if(selectedTimer!=="30S")return;
  try{
@@ -283,21 +297,25 @@ setInterval(pollReaderStatus,3000);pollReaderStatus();
 function selectTimer(t){
  if(!["30S","1M","3M","5M"].includes(t)||t===selectedTimer)return;
  safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));
- selectedTimer=t;safeStorageSet("deadtimer_selected_wingo_timer",t);
+ selectedTimer=t;liveSnapshot=null;safeStorageSet("deadtimer_selected_wingo_timer",t);
  data=loadHistoryForTimer(t);numberHistory=[];databaseStatus="CONNECTING";
  SCORE_KEY=scoreKeyForTimer(t);predictionScore=loadPredictionScore(SCORE_KEY);
  NUMBER_SCORE_KEY=numberScoreKeyForTimer(t);numberPrediction=loadNumberPrediction(NUMBER_SCORE_KEY);
- render();renderLiveTimer();syncDatabase();syncExternalSource();if(t==="30S")syncNow();
+ render();renderLiveTimer();pollLiveTimer();syncDatabase();syncExternalSource();if(t==="30S")syncNow();
 }
 function renderLiveTimer(){
- const seconds={"30S":30,"1M":60,"3M":180,"5M":300}[selectedTimer]||30;
- const now=Date.now(),remain=seconds-Math.floor((now/1000)%seconds);
- const mm=String(Math.floor(remain/60)).padStart(2,"0"),ss=String(remain%60).padStart(2,"0");
+ const now=Date.now(),snapshot=liveSnapshot&&liveSnapshot.timer===selectedTimer?liveSnapshot:null;
+ const capturedAt=snapshot?(Number(snapshot.capturedAt)||0):0;
+ const age=capturedAt?Math.max(0,now-capturedAt):Infinity;
+ const fresh=!!snapshot&&age<=8000;
+ const elapsed=fresh?Math.floor(age/1000):0;
+ const remain=fresh?Math.max(0,Number(snapshot.secondsRemaining)-elapsed):null;
+ const mm=remain===null?'--':String(Math.floor(remain/60)).padStart(2,"0"),ss=remain===null?'--':String(remain%60).padStart(2,"0");
  document.getElementById("liveTimerName").textContent=({"30S":"30 SECOND TIMER","1M":"1 MINUTE TIMER","3M":"3 MINUTE TIMER","5M":"5 MINUTE TIMER"})[selectedTimer];
  document.querySelectorAll("#timerTabs button").forEach(btn=>{const on=btn.textContent.replace(/\\s/g,"").toUpperCase().startsWith(selectedTimer);btn.style.outline=on?"2px solid #55e4d4":"none";});
- document.getElementById("liveCountdown").textContent=mm+":"+ss;
- const state=document.getElementById("liveState");state.textContent="LOCAL CLOCK RUNNING · OCR SEPARATE";state.className="tag";
- document.getElementById("livePeriod").textContent="Next clock boundary · "+new Date((Math.floor(now/1000/seconds)+1)*seconds*1000).toLocaleTimeString("en-IN")+" · DhaniWin server confirmation nahi.";
+ document.getElementById("liveCountdown").textContent=remain===null?'--:--':mm+":"+ss;
+ const state=document.getElementById("liveState");state.textContent=fresh?'ANDROID OCR · TIMER LIVE':'WAITING FOR ANDROID TIMER';state.className='tag'+(fresh?'':' weak');
+ document.getElementById("livePeriod").textContent=fresh?'Reader timer · '+(snapshot.period||'period unavailable')+' · OCR updated '+Math.floor(age/1000)+'s ago':'Android Reader se '+selectedTimer+' timer reading aane ka wait. Local clock ko actual game timer ke roop mein nahi dikhaya ja raha.';
 }
 function advancePredictionGate(kind){const g=predictionScore.gates[kind];if(g&&g.remaining>0){g.remaining--;if(g.remaining<=0){g.remaining=0;g.paused=false;g.reason='Recheck after 25 actual rounds';}}}
 function addColor(v){advancePredictionGate('color');const rec={v,t:Date.now()};recordPredictionOutcome('color',rec);data.colors.unshift(rec);data.colors=data.colors.slice(0,10000);persist()}
@@ -718,7 +736,7 @@ function renderMissLab(){
  document.getElementById('missPatterns').innerHTML=byKind.join('<hr style="border-color:#293d59;margin:9px 0">')+(misses.length<10?'<br><br>Early sample: 10+ misses collect hone par repeated conditions ko zyada meaningful tareeke se compare kar sakenge.':'<br><br>Counts describe only recorded misses; compare against total forecasts before treating a condition as risky.');
  document.getElementById('missRecent').innerHTML=misses.slice(-12).reverse().map(x=>'<span class="chip">'+({color:'COLOUR',size:'BIG/SMALL',number:'NUMBER',numberSize:'NUMBER → SIZE'}[x.kind]||'RESULT')+' '+x.predicted+' → '+x.actual+' · '+((x.features&&x.features.last3)||'old context')+'</span>').join('')||'No misses recorded.';
 }
-function setTrend(prefix,x){document.getElementById(prefix==='size'?'nextSize':'nextColor').textContent=x.pick;let tag=document.getElementById(prefix+'Tag');tag.textContent=x.tag;tag.className='tag'+(x.weak?' weak':'');document.getElementById(prefix+'Detail').textContent=x.detail}
+function setTrend(prefix,x){const value=String(x.pick||'WAIT').replace(/^PICK:\\s*/,'').replace(/^WATCH:\\s*/,'');document.getElementById(prefix==='size'?'nextSize':'nextColor').textContent=value;let tag=document.getElementById(prefix+'Tag');tag.textContent=x.tag;tag.className='tag'+(x.weak?' weak':'');document.getElementById(prefix+'Detail').textContent=x.detail}
 function fmtTime(t){return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
 
 function numberScoreKeyForTimer(timer){return "deadtimer_wingo_number_score_"+timer.toLowerCase()+"_v2";}
@@ -785,6 +803,10 @@ function renderNumberAudit(valid){
  document.getElementById('numberSizeTag').textContent=valid.length<30?'LOW DATA · NUMBER MODEL':sizeGap>=0.10?'TOP RANK · NOT GUARANTEED':'LOW CONFIDENCE · SHADOW ONLY';
  document.getElementById('numberSizeTag').className='tag weak';
  document.getElementById('numberSizeDetail').textContent='Number model share: BIG '+(sizeShares.BIG*100).toFixed(1)+'% / SMALL '+(sizeShares.SMALL*100).toFixed(1)+'% · 0–4 SMALL, 5–9 BIG. Statistical ranking only.';
+ const topPick=valid.length>=60&&sizeGap>=0.10?pick:'WAIT';
+ const topSize=document.getElementById('topNumberSize');if(topSize)topSize.textContent=topPick;
+ const topSizeTag=document.getElementById('topNumberSizeTag');if(topSizeTag){topSizeTag.textContent=valid.length<30?'LOW DATA':topPick==='WAIT'?'LOW CONFIDENCE':'NUMBER MODEL · ESTIMATE';topSizeTag.className='tag weak';}
+ const topSizeDetail=document.getElementById('topNumberSizeDetail');if(topSizeDetail)topSizeDetail.textContent='BIG '+(sizeShares.BIG*100).toFixed(1)+'% / SMALL '+(sizeShares.SMALL*100).toFixed(1)+'% · 0–4 SMALL, 5–9 BIG';
 }
 function renderNumberGuess(){
  const el=document.getElementById('nextNumber');if(!el)return;
@@ -801,6 +823,9 @@ function renderNumberGuess(){
  el.textContent=numberEdge?String(pick.i):'WAIT · LOW EDGE';
  tag.textContent=numberEdge?'TOP RANK · NOT GUARANTEED':valid.length<30?'LOW DATA · SHADOW ONLY':'LOW CONFIDENCE · SHADOW ONLY';tag.className='tag weak';
  const share=valid.length?pick.n*100:0;
+ const topNumber=document.getElementById('topNextNumber');if(topNumber)topNumber.textContent=numberEdge?String(pick.i):'WAIT';
+ const topNumberTag=document.getElementById('topNumberTag');if(topNumberTag){topNumberTag.textContent=numberEdge?'TOP RANK · ESTIMATE':valid.length<30?'LOW DATA':'LOW CONFIDENCE';topNumberTag.className='tag weak';}
+ const topNumberDetail=document.getElementById('topNumberDetail');if(topNumberDetail)topNumberDetail.textContent=valid.length+' results · top share '+share.toFixed(1)+'% · top 3 '+ranked.slice(0,3).map(x=>x.i).join(', ');
  document.getElementById('numberDetail').textContent=databaseStatus+' · '+valid.length+' saved number results · model rank share '+share.toFixed(1)+'%. Top 3: '+ranked.slice(0,3).map(x=>x.i).join(', ')+'. Ranking only, not reliable odds.';
  ensureNumberPrediction(valid,ranked);
  renderNumberAudit(valid);
