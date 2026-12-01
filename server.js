@@ -21,9 +21,9 @@ app.use(express.static("public", {
   etag: true,
   lastModified: true,
   setHeaders(res, filePath) {
-    // Keep HTML fresh after deploys, but let repeat visits reuse it briefly.
+    // Never serve stale dashboard HTML after a deploy; API responses are also no-store.
     if (filePath.endsWith(".html")) {
-      res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
+      res.setHeader("Cache-Control", "no-store, max-age=0, must-revalidate");
     } else {
       // Static images, stylesheets and scripts rarely change; avoid needless re-downloads.
       res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
