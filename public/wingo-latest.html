@@ -217,7 +217,7 @@ async function syncDatabase(){
    if(!data.colors.some(z=>z.period===x.period)){data.colors.unshift({v:x.color,t:Number(x.capturedAt)||Date.now(),period:x.period,number:x.number,source:x.source});changed=true;}
    if(!data.sizes.some(z=>z.period===x.period)){data.sizes.unshift({v:x.size,t:Number(x.capturedAt)||Date.now(),period:x.period,number:x.number,source:x.source});changed=true;}
   }
-  if(changed){data.colors=data.colors.slice(0,10000);data.sizes=data.sizes.slice(0,10000);safeStorageSet(KEY,JSON.stringify(data));}
+  if(changed){data.colors=data.colors.slice(0,10000);data.sizes=data.sizes.slice(0,10000);safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));}
   // Recalculate the heavy dashboard only when actual history changed.
   if(changed||historyChanged)render();
  }catch(e){databaseStatus='DATABASE OFFLINE';renderNumberGuess();}
@@ -267,7 +267,7 @@ async function syncExternalSource(){
     data.colors.unshift(cr);data.sizes.unshift(sr);
    }
    data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);
-   safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render();saveHistoryToDatabase(p.results||[],requestTimer);syncDatabase();
+   safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render();await saveHistoryToDatabase(p.results||[],requestTimer);await syncDatabase();
   }
   status.textContent='SOURCE ONLINE · '+p.game;
   document.getElementById('sourcePeriod').textContent=p.latest.period;
@@ -487,11 +487,12 @@ function advancedSizeForecast(){
   tested++;if(guess===h[i].v)correct++;if(majority===h[i].v)majorityCorrect++;
  }
  const accuracy=tested?correct/tested*100:0,baseline=tested?majorityCorrect/tested*100:0;
- const n=h.length,tag=n<30?'LOW DATA · FUSED MODEL':tested<30?'EARLY BACKTEST · LOW SAMPLE':'LOW CONFIDENCE · CHECK BACKTEST';
- const confidenceGap=model.gap*100;
- const detail='Combined model share: BIG '+(model.p.BIG*100).toFixed(0)+'% / SMALL '+(model.p.SMALL*100).toFixed(0)+'%. '+(usingNumberFallback?'Source: saved number history converted to BIG/SMALL; manual size history is empty.':'Source: manual BIG/SMALL history plus number expert.')+' Experts: actual-sequence '+(model.sizeP.BIG*100).toFixed(0)+'% BIG; number-derived '+(model.numberP.BIG*100).toFixed(0)+'% BIG; matching pattern support '+model.pattern.support+' (order '+model.pattern.order+'). '+(model.numberCount>=8?'Number model included.':'Number sample too small; number expert down-weighted.')+' Walk-forward: '+(tested?accuracy.toFixed(1)+'% ('+correct+'/'+tested+') vs past-majority '+baseline.toFixed(1)+'%':'not enough tests')+'. Top-vs-second gap '+confidenceGap.toFixed(1)+' points. No proven future edge.';
- const forecast={pick:'PICK: '+model.pick,tag,detail,weak:true};
- return{forecast,model,tested,correct,accuracy,baseline};
+ const n=h.length,tag=n<30?'LOW DATA · FUSED MODEL':tested<50?'EARLY BACKTEST · LOW SAMPLE':'WALK-FORWARD REVIEW';
+ const confidenceGap=model.gap*100,z=1.96,phat=tested?correct/tested:0,denom=tested?1+z*z/tested:1,center=tested?phat+z*z/(2*tested):0,margin=tested?z*Math.sqrt((phat*(1-phat)+z*z/(4*tested))/tested):0,lowerBound=tested?((center-margin)/denom)*100:0;
+ const validated=n>=60&&tested>=50&&lowerBound>50&&accuracy>=baseline+3&&confidenceGap>=5;
+ const detail='Combined model share: BIG '+(model.p.BIG*100).toFixed(0)+'% / SMALL '+(model.p.SMALL*100).toFixed(0)+'%. '+(usingNumberFallback?'Source: saved number history converted to BIG/SMALL; manual size history is empty.':'Source: manual BIG/SMALL history plus number expert.')+' Experts: actual-sequence '+(model.sizeP.BIG*100).toFixed(0)+'% BIG; number-derived '+(model.numberP.BIG*100).toFixed(0)+'% BIG; matching pattern support '+model.pattern.support+' (order '+model.pattern.order+'). '+(model.numberCount>=8?'Number model included.':'Number sample too small; number expert down-weighted.')+' Walk-forward: '+(tested?accuracy.toFixed(1)+'% ('+correct+'/'+tested+') vs past-majority '+baseline.toFixed(1)+'%':'not enough tests')+'. 95% lower bound '+(tested?lowerBound.toFixed(1):'—')+'%. '+(validated?'Historical edge passed the minimum validation; future result is still uncertain.':'No validated edge: display WAIT and continue shadow-scoring.')+' Top-vs-second gap '+confidenceGap.toFixed(1)+' points.';
+ const forecast={pick:'PICK: '+model.pick,tag:validated?'BACKTEST EDGE · NOT GUARANTEED':'WAIT · NO VALIDATED EDGE',detail,weak:!validated};
+ return{forecast,model,tested,correct,accuracy,baseline,validated};
 }
 function renderAdvancedSizeLab(){
  const h=cleanHistory(data.sizes,['BIG','SMALL']),nums=numberHistory.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9);
@@ -653,7 +654,7 @@ function ensurePendingPredictions(){
   if(old&&old.anchor===anchor){if(!predicted)predictionScore.pending[kind]=null;return;}
   const features=predictionFeatures(h,keys,model);
   predictionScore.pending[kind]=predicted?{anchor,predicted,createdAt:Date.now(),features,modelRevision:gate&&gate.revision||0}:null;
-  if(gate&&gate.lastRate!==undefined){const valueId=kind==='size'?'nextSize':'nextColor',tagId=kind==='size'?'sizeTag':'colorTag',label=kind==='size'?'sizeDetail':'colorDetail',el=document.getElementById(label);if(gate.revision>0&&el)el.textContent+=' · Revision '+gate.revision+' · '+(gate.strategy||'adaptive')+' · last 25 '+gate.lastHits+'/25 ('+gate.lastRate+'%). '+(model.detail||'Refreshed from up to 500 results.');if(gate.cautious){const v=document.getElementById(valueId),t=document.getElementById(tagId);if(v)v.textContent='WAIT · NO SIGNAL';if(t){t.textContent='CAUTIOUS · LOW HIT-RATE';t.className='tag weak';}if(el)el.textContent+=' Repeated low hit-rate: showing WAIT. Shadow forecast remains tracked to test recovery.';}}
+  {const valueId=kind==='size'?'nextSize':'nextColor',tagId=kind==='size'?'sizeTag':'colorTag',label=kind==='size'?'sizeDetail':'colorDetail',el=document.getElementById(label),v=document.getElementById(valueId),t=document.getElementById(tagId);if(gate&&gate.lastRate!==undefined&&gate.revision>0&&el)el.textContent+=' · Revision '+gate.revision+' · '+(gate.strategy||'adaptive')+' · last 25 '+gate.lastHits+'/25 ('+gate.lastRate+'%). '+(model.detail||'Refreshed from up to 500 results.');if(model.weak||(gate&&gate.cautious)){if(v)v.textContent='WAIT · NO VALIDATED EDGE';if(t){t.textContent=gate&&gate.cautious?'PAUSED · LAST 25 BELOW 55%':'LOW CONFIDENCE · WAIT';t.className='tag weak';}if(el)el.textContent+=' Shadow forecast is still tracked internally; visible pick is paused until validation improves.';}}
 
  });
  safeStorageSet(SCORE_KEY,JSON.stringify(predictionScore));
@@ -772,8 +773,9 @@ function renderNumberAudit(valid){
  document.getElementById('numberAuditRecent').innerHTML=results.slice(-10).reverse().map(x=>'<span class="chip">Guess '+x.predictedNumber+' → '+x.actualNumber+' '+(x.numberHit?'✓':'✕')+' · Size '+x.predictedSize+' → '+x.actualSize+' '+(x.sizeHit?'✓':'✕')+'</span>').join('')||'Abhi scored number predictions nahi hain.';
  const sizeShares={BIG:0,SMALL:0};const probs=numberDistribution(valid);probs.forEach((p,i)=>sizeShares[numberSize(i)]+=p);
  const pick=sizeShares.BIG===sizeShares.SMALL?'TIE':sizeShares.BIG>sizeShares.SMALL?'BIG':'SMALL';
- document.getElementById('numberSizePick').textContent=valid.length?pick:'WAIT';
- document.getElementById('numberSizeTag').textContent=valid.length<30?'LOW DATA · NUMBER MODEL':'LOW CONFIDENCE · NUMBER MODEL';
+ const sizeGap=Math.abs(sizeShares.BIG-sizeShares.SMALL);
+ document.getElementById('numberSizePick').textContent=valid.length>=60&&sizeGap>=0.10?pick:'WAIT · LOW EDGE';
+ document.getElementById('numberSizeTag').textContent=valid.length<30?'LOW DATA · NUMBER MODEL':sizeGap>=0.10?'TOP RANK · NOT GUARANTEED':'LOW CONFIDENCE · SHADOW ONLY';
  document.getElementById('numberSizeTag').className='tag weak';
  document.getElementById('numberSizeDetail').textContent='Number model share: BIG '+(sizeShares.BIG*100).toFixed(1)+'% / SMALL '+(sizeShares.SMALL*100).toFixed(1)+'% · 0–4 SMALL, 5–9 BIG. Statistical ranking only.';
 }
@@ -788,8 +790,9 @@ function renderNumberGuess(){
  const probs=numberDistribution(valid);
  const ranked=probs.map((n,i)=>({n,i})).sort((a,b)=>b.n-a.n);
  const pick=ranked[0],tag=document.getElementById('numberTag');
- el.textContent=valid.length?String(pick.i):'WAIT';
- tag.textContent=valid.length<30?'LOW DATA · TOP GUESS':'LOW CONFIDENCE · TOP GUESS';tag.className='tag weak';
+ const numberEdge=valid.length>=60&&pick.n>=0.20;
+ el.textContent=numberEdge?String(pick.i):'WAIT · LOW EDGE';
+ tag.textContent=numberEdge?'TOP RANK · NOT GUARANTEED':valid.length<30?'LOW DATA · SHADOW ONLY':'LOW CONFIDENCE · SHADOW ONLY';tag.className='tag weak';
  const share=valid.length?pick.n*100:0;
  document.getElementById('numberDetail').textContent=databaseStatus+' · '+valid.length+' saved number results · model rank share '+share.toFixed(1)+'%. Top 3: '+ranked.slice(0,3).map(x=>x.i).join(', ')+'. Ranking only, not reliable odds.';
  ensureNumberPrediction(valid,ranked);
