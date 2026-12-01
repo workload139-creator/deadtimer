@@ -753,6 +753,7 @@ function renderNumberAudit(valid){
 function renderNumberGuess(){
  const el=document.getElementById('nextNumber');if(!el)return;
  const valid=chronologicalNumberRecords(numberHistory);
+ const latestActual=document.getElementById('latestActualNumber');if(latestActual){const last=valid[valid.length-1];latestActual.textContent=last?'#'+last.number+' · '+(last.period||'period n/a'):'—';}
  const probs=numberDistribution(valid);
  const ranked=probs.map((n,i)=>({n,i})).sort((a,b)=>b.n-a.n);
  const pick=ranked[0],tag=document.getElementById('numberTag');
