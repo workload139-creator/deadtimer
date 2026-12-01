@@ -647,26 +647,28 @@ function renderModelAssistant(){
  const verdict=document.getElementById('assistantVerdict');if(verdict)verdict.textContent=issues.length?'AUDIT: '+issues.join('. ')+'. Abhi model ko reliable mat mano; historical frequency ko future prediction na samjho.':'AUDIT: Abhi available backtest mein clear failure flag nahi mila; phir bhi sample size aur future uncertainty ko dhyan mein rakho. Frequency sirf pichhle results ka distribution hai.';
 }
 function renderMissLab(){
- const all=[...predictionScore.size,...predictionScore.color],misses=all.filter(x=>!x.hit);
+ const numberMisses=numberPrediction.results.map(x=>({kind:'number',predicted:x.predictedNumber,actual:x.actualNumber,hit:!!x.numberHit,at:x.at,period:x.period,features:{last3:'number model'}}));
+ const numberSizeMisses=numberPrediction.results.map(x=>({kind:'numberSize',predicted:x.predictedSize,actual:x.actualSize,hit:!!x.sizeHit,at:x.at,period:x.period,features:{last3:'number-derived size'}}));
+ const all=[...predictionScore.size,...predictionScore.color,...numberMisses,...numberSizeMisses],misses=all.filter(x=>!x.hit);
  const groups={};
  misses.forEach(x=>{
-  const f=x.features||{},label=(f.streakBand||'?')+' streak · '+(f.confidenceBand||'old data');
+  const f=x.features||{},label=(x.kind||'result')+' · '+(f.streakBand||'?')+' streak · '+(f.confidenceBand||'old data');
   groups[label]=(groups[label]||0)+1;
  });
  const ranked=Object.entries(groups).sort((a,b)=>b[1]-a[1]);
  document.getElementById('missTotal').textContent=misses.length;
  document.getElementById('missTop').textContent=ranked[0]?ranked[0][0]:'—';
  document.getElementById('missTopSub').textContent=ranked[0]?ranked[0][1]+' misses in this context':'No saved misses yet';
- const byKind=['size','color'].map(k=>{
-  const m=predictionScore[k].filter(x=>!x.hit);
+ const byKind=[['size','BIG/SMALL'],['color','COLOUR'],['number','NUMBER'],['numberSize','NUMBER → BIG/SMALL']].map(([k,label])=>{
+  const m=misses.filter(x=>x.kind===k);
   const streaks={},gaps={},seqs={};
   m.forEach(x=>{const f=x.features||{};const sb=f.streakBand||'old / unavailable',gb=f.confidenceBand||'old / unavailable',sq=f.last3||'old / unavailable';streaks[sb]=(streaks[sb]||0)+1;gaps[gb]=(gaps[gb]||0)+1;seqs[sq]=(seqs[sq]||0)+1;});
   const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0];
   const a=top(streaks),b=top(gaps),d=top(seqs);
-  return '<b>'+(k==='size'?'BIG/SMALL':'COLOUR')+'</b> · '+m.length+' misses<br>Most miss streak: '+(a?a[0]+' ('+a[1]+')':'—')+'<br>Confidence gap: '+(b?b[0]+' ('+b[1]+')':'—')+'<br>Repeated last-3 context: '+(d?d[0]+' ('+d[1]+')':'—');
+  return '<b>'+label+'</b> · '+m.length+' misses<br>Most miss streak: '+(a?a[0]+' ('+a[1]+')':'—')+'<br>Confidence gap: '+(b?b[0]+' ('+b[1]+')':'—')+'<br>Repeated last-3 context: '+(d?d[0]+' ('+d[1]+')':'—');
  });
  document.getElementById('missPatterns').innerHTML=byKind.join('<hr style="border-color:#293d59;margin:9px 0">')+(misses.length<10?'<br><br>Early sample: 10+ misses collect hone par repeated conditions ko zyada meaningful tareeke se compare kar sakenge.':'<br><br>Counts describe only recorded misses; compare against total forecasts before treating a condition as risky.');
- document.getElementById('missRecent').innerHTML=misses.slice(-8).reverse().map(x=>'<span class="chip">'+(x.kind==='color'?'COLOUR':'SIZE')+' '+x.predicted+' → '+x.actual+' · '+((x.features&&x.features.last3)||'old context')+'</span>').join('')||'No misses recorded.';
+ document.getElementById('missRecent').innerHTML=misses.slice(-12).reverse().map(x=>'<span class="chip">'+({color:'COLOUR',size:'BIG/SMALL',number:'NUMBER',numberSize:'NUMBER → SIZE'}[x.kind]||'RESULT')+' '+x.predicted+' → '+x.actual+' · '+((x.features&&x.features.last3)||'old context')+'</span>').join('')||'No misses recorded.';
 }
 function setTrend(prefix,x){document.getElementById(prefix==='size'?'nextSize':'nextColor').textContent=x.pick;let tag=document.getElementById(prefix+'Tag');tag.textContent=x.tag;tag.className='tag'+(x.weak?' weak':'');document.getElementById(prefix+'Detail').textContent=x.detail}
 function fmtTime(t){return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
@@ -862,9 +864,21 @@ function render(){
  try{setTrend('color',trend(colors.map(x=>({v:x.v,t:x.t,period:x.period})).reverse(),['RED','GREEN','VIOLET']));}catch(e){setTrend('color',{pick:'WAIT',tag:'LOW CONFIDENCE',detail:'Colour estimate update ho raha hai.',weak:true});}
  ensurePendingPredictions();
  renderNumberGuess();
- const rows=db.slice(-20).reverse();
+ const historyMap=new Map();
+ const addHistory=(period,t,fields)=>{
+  const key=period?'p:'+String(period):'t:'+String(t||0);
+  const old=historyMap.get(key)||{period:period||'',t:Number(t)||0,number:null,color:'—',size:'—'};
+  Object.assign(old,fields);
+  if(Number(t)>old.t)old.t=Number(t);
+  historyMap.set(key,old);
+ };
+ db.forEach(x=>addHistory(x.period,Number(x.capturedAt)||Number(x.t)||0,{number:Number.isInteger(Number(x.number))?Number(x.number):null,color:x.color||'—',size:x.size||'—'}));
+ colors.forEach(x=>addHistory(x.period,x.t,{color:x.v}));
+ sizes.forEach(x=>addHistory(x.period,x.t,{size:x.v}));
+ const rows=[...historyMap.values()].sort((a,b)=>b.t-a.t).slice(0,20);
  const hist=document.getElementById('history');
- if(hist)hist.innerHTML=rows.map(x=>'<span class="chip">#'+String(x.number)+' · '+String(x.color||'—').toUpperCase()+' · '+String(x.size||'—').toUpperCase()+' · '+(x.period?'Period '+x.period:'')+'</span>').join('')||'<span class="small">Abhi records nahi hain.</span>';
+ if(hist)hist.innerHTML=rows.map(x=>'<span class="chip">'+(x.number!==null?'#'+String(x.number)+' · ':'')+String(x.color||'—').toUpperCase()+' · '+String(x.size||'—').toUpperCase()+' · '+(x.period?'Period '+x.period:'')+(x.t?' · '+fmtTime(x.t):'')+'</span>').join('')||'<span class="small">Abhi records nahi hain.</span>';
+ try{renderMissLab();}catch(e){console.warn('Miss audit update failed',e);}
 }
 render();
 </script></body></html>
