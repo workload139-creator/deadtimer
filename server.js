@@ -101,7 +101,7 @@ app.post("/api/wingo/result", async (req,res) => {
   const now = Date.now();
   touchWingo(key, "lastResultAt");
   const channel = wingoChannels.get(key) || { results:[], updatedAt:now };
-  const round = { period: typeof period === "string" ? period.slice(0,40) : "", number, color, size,
+  const round = { period: typeof period === "string" ? period.slice(0,40) : "", number, color, size, timer,
     capturedAt: Number.isFinite(capturedAt) ? capturedAt : now };
   try {
     if(round.period) await dbRun("INSERT OR IGNORE INTO wingo_history(pair_key,timer,period,number,color,size,source,captured_at) VALUES(?,?,?,?,?,?,?,?)",
@@ -196,9 +196,11 @@ app.get("/api/wingo/source", async (req,res) => {
 app.get("/api/wingo/results", (req,res) => {
   const key = String(req.query.key || "");
   if (!validWingoKey(key)) return res.status(400).json({ error:"Pair the Android reader with the 32-character key shown in your panel." });
+  const timer=VALID_WINGO_TIMERS.has(String(req.query.timer||"30S").toUpperCase())?String(req.query.timer||"30S").toUpperCase():"30S";
   const channel = wingoChannels.get(key);
+  const results=channel ? channel.results.filter(x=>(x.timer||"30S")===timer) : [];
   res.set("Cache-Control","no-store");
-  res.json({ results:channel ? channel.results : [], updatedAt:channel ? channel.updatedAt : null });
+  res.json({ results, updatedAt:channel ? channel.updatedAt : null });
 });
 // Temporary, pairing-key protected live screen preview. Frames expire after 8 seconds.
 const wingoLiveFrames = new Map();
