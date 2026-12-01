@@ -367,7 +367,7 @@ function patternExpert(history,keys){
  const total=keys.reduce((a,k)=>a+out[k],0);
  return{p:Object.fromEntries(keys.map(k=>[k,out[k]/total])),support,order:usedOrder,active:usedWeight>0};
 }
-function advancedSizeDistribution(sizeHistory,numberRecords){
+function advancedSizeDistribution(sizeHistory,numberRecords,decay=0.972){
  const keys=['BIG','SMALL'],clean=cleanHistory(sizeHistory,keys).slice(-500);
  const selectedDecay=adaptiveDecay(clean,keys);
  const sizeP=modelDistribution(clean,keys,selectedDecay.decay);
@@ -389,7 +389,8 @@ function advancedSizeForecast(){
  const h=(manual.length?manual:fromNumbers).slice(-500);
  if(!h.length)return{forecast:{pick:'WAIT',tag:'NO DATA',detail:'No manual size entries or saved number history available yet.',weak:true},model:null,tested:0,correct:0};
  // Avoid counting the same digits twice when they are already the fallback size history.
- const model=advancedSizeDistribution(usingNumberFallback?h.slice().reverse():h,usingNumberFallback?[]:numberHistory);
+ const sizeLearning=adaptiveDecay(h,['BIG','SMALL']);
+ const model=advancedSizeDistribution(usingNumberFallback?h.slice().reverse():h,usingNumberFallback?[]:numberHistory,sizeLearning.decay);
  let tested=0,correct=0,majorityCorrect=0;
  const warmup=Math.min(25,Math.max(8,Math.floor(h.length/3)));
  for(let i=warmup;i<h.length;i++){
