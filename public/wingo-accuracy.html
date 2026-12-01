@@ -17,7 +17,7 @@
 <script>
 const timer=localStorage.getItem('deadtimer_selected_wingo_timer')||'30S';
 const suffix=timer.toLowerCase();
-const KEYS={main:timer==='30S'?'deadtimer_wingo_prediction_score_v1':'deadtimer_wingo_prediction_score_'+suffix+'_v1',number:timer==='30S'?'deadtimer_wingo_number_score_v1':'deadtimer_wingo_number_score_'+suffix+'_v1'};
+const KEYS={main:'deadtimer_wingo_prediction_score_'+suffix+'_v2',number:'deadtimer_wingo_number_score_'+suffix+'_v2'};
 let filter='all';
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'')}catch(e){return fallback}}
 function esc(s){return String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
