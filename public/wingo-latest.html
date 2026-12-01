@@ -269,11 +269,14 @@ async function syncExternalSource(){
  sourceSyncBusy=true;
  const requestTimer=selectedTimer,status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
  try{
-  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(requestTimer),{cache:'no-store',signal:AbortSignal.timeout(9000)});
+  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(requestTimer),{cache:'no-store',signal:AbortSignal.timeout(25000)});
   const p=await r.json();
   if(requestTimer!==selectedTimer)return;
   if(!r.ok||!p.ok)throw new Error(p.error||'Source unavailable');
   const incoming=Array.isArray(p.results)?p.results:[];
+  const incomingSignature=incoming.map(x=>String(x.period||'')+':'+String(x.number??'')).join('|');
+  const oldSignature=numberHistory.map(x=>String(x.period||'')+':'+String(x.number??'')).join('|');
+  const sourceHistoryChanged=incoming.length>0&&incomingSignature!==oldSignature;
   const known=new Set([...data.colors,...data.sizes,...numberHistory].map(x=>String(x.period||'')));
   const fresh=incoming.filter(x=>x.period&&!known.has(String(x.period))&&Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9);
   const previousLatest=data.colors[0]?.period||data.sizes[0]?.period||chronologicalNumberRecords(numberHistory).slice(-1)[0]?.period||'';
@@ -299,6 +302,10 @@ async function syncExternalSource(){
    // Keep number estimates warm from the live provider snapshot without a full DB reload.
    numberHistory=incoming.slice(0,500);
    databaseStatus='LIVE FEED · '+numberHistory.length+' RESULTS';
+  }
+  if(incoming.length){
+   numberHistory=incoming.slice(0,500);
+   if(sourceHistoryChanged){render();renderPredictionTriptych();}
   }
   status.textContent='SOURCE ONLINE · '+p.game;
   if(p.latest){
