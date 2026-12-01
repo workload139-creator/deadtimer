@@ -93,6 +93,7 @@ app.post("/api/wingo/result", async (req,res) => {
   const key = req.get("x-wingo-key");
   if (!validWingoKey(key)) return res.status(401).json({ error:"Invalid pairing key." });
   const { period, number, color, size, capturedAt } = req.body || {};
+  const timer = VALID_WINGO_TIMERS.has(req.body?.timer) ? req.body.timer : "30S";
   if (!Number.isInteger(number) || number < 0 || number > 9 ||
       !["RED","GREEN","VIOLET"].includes(color) || !["BIG","SMALL"].includes(size)) {
     return res.status(400).json({ error:"A valid parsed result is required." });
@@ -104,7 +105,7 @@ app.post("/api/wingo/result", async (req,res) => {
     capturedAt: Number.isFinite(capturedAt) ? capturedAt : now };
   try {
     if(round.period) await dbRun("INSERT OR IGNORE INTO wingo_history(pair_key,timer,period,number,color,size,source,captured_at) VALUES(?,?,?,?,?,?,?,?)",
-      [key,"30S",round.period,number,color,size,"android-ocr",round.capturedAt]);
+      [key,timer,round.period,number,color,size,"android-ocr",round.capturedAt]);
   } catch(error) { console.error("WinGo reader SQLite save failed:",error); }
 
   if (!channel.results.some(x => (round.period && x.period === round.period) || (!round.period && x.number===round.number && x.capturedAt===round.capturedAt))) {
@@ -142,7 +143,7 @@ app.get("/api/wingo/history", async (req,res) => {
   if(!validWingoKey(key)) return res.status(400).json({error:"Invalid pairing key."});
   const timer=VALID_WINGO_TIMERS.has(String(req.query.timer||"").toUpperCase())?String(req.query.timer).toUpperCase():"30S";
   try {
-    const results=await dbAll("SELECT period,number,color,size,source,captured_at AS capturedAt FROM wingo_history WHERE pair_key=? AND timer=? ORDER BY captured_at DESC,id DESC LIMIT 10000",[key,timer]);
+    const results=await dbAll("SELECT period,number,color,size,source,captured_at AS capturedAt FROM wingo_history WHERE pair_key=? AND timer=? AND source IN ('android-ocr','local-history-migration','manual') ORDER BY captured_at DESC,id DESC LIMIT 10000",[key,timer]);
     res.set("Cache-Control","no-store");res.json({ok:true,count:results.length,results});
   } catch(error) { console.error("WinGo SQLite read failed:",error);res.status(500).json({error:"Database read failed."}); }
 });
