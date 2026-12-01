@@ -629,19 +629,24 @@ function revised25Forecast(arr,keys,gate){
  if(!gate.selectedStrategy){
   const candidates=[{name:'adaptive-decay',hits:0},{name:'pattern-fusion',hits:0},{name:'recent-80',hits:0}];
   const warmup=Math.min(25,Math.max(12,Math.floor(h.length/3))),start=Math.max(warmup,h.length-100);
+  let majorityHits=0,tested=0;
   for(let i=start;i<h.length;i++){
    const past=h.slice(Math.max(0,i-300),i);if(past.length<8)continue;
    const d=adaptiveDecay(past,keys).decay,b=modelDistribution(past,keys,d),p=patternExpert(past,keys),r=modelDistribution(past.slice(-80),keys,0.94);
    const blends=[b,Object.fromEntries(keys.map(k=>[k,b[k]*0.55+p.p[k]*0.45])),Object.fromEntries(keys.map(k=>[k,b[k]*0.5+r[k]*0.5]))];
    blends.forEach((q,j)=>{const guess=keys.slice().sort((a,z)=>q[z]-q[a])[0];if(guess===h[i].v)candidates[j].hits++;});
+   const counts=tally(past,keys),majority=keys.slice().sort((a,z)=>counts[z]-counts[a])[0];
+   if(majority===h[i].v)majorityHits++;tested++;
   }
   const best=candidates.sort((a,b)=>b.hits-a.hits)[0];
-  gate.selectedStrategy=best.name;gate.selectedHits=best.hits;gate.selectedTested=Math.max(0,h.length-Math.max(warmup,h.length-100));
+  gate.selectedStrategy=best.name;gate.selectedHits=best.hits;gate.selectedTested=tested;gate.selectedBaselineHits=majorityHits;
  }
  const strategy=gate.selectedStrategy;
  const probs=strategy==='pattern-fusion'?Object.fromEntries(keys.map(k=>[k,base[k]*0.55+pat.p[k]*0.45])):strategy==='recent-80'?Object.fromEntries(keys.map(k=>[k,base[k]*0.5+recent[k]*0.5])):base;
- const pick=keys.slice().sort((a,b)=>probs[b]-probs[a])[0];
- return{pick:'PICK: '+pick,tag:'RE-ANALYSED · '+strategy,weak:true,detail:'25-match review selected '+strategy+' after walk-forward comparison: '+gate.selectedHits+'/'+gate.selectedTested+' correct on up to 500 historical results. Strategy is held for the next 25 checks; this is not a guarantee.'};
+ const ranked=keys.slice().sort((a,b)=>probs[b]-probs[a]),pick=ranked[0],gap=probs[pick]-probs[ranked[1]];
+ const validated=gate.selectedTested>=30&&gate.selectedHits>=Number(gate.selectedBaselineHits||0)+Math.ceil(gate.selectedTested*0.03)&&gap>=0.05;
+ gate.cautious=!validated;
+ return{pick:'PICK: '+pick,tag:validated?'RE-ANALYSED · HISTORICAL EDGE':'WAIT · NO VALIDATED EDGE',weak:!validated,detail:'25-match review selected '+strategy+': '+gate.selectedHits+'/'+gate.selectedTested+' correct; past-majority '+(gate.selectedBaselineHits||0)+'/'+gate.selectedTested+'. '+(validated?'It passed a limited historical comparison, not a future guarantee.':'No tested strategy beat the past-majority baseline enough; showing WAIT while shadow predictions continue.')};
 }
 function ensurePendingPredictions(){
  [['size',data.sizes,['BIG','SMALL']],['color',data.colors,['RED','GREEN','VIOLET']]].forEach(([kind,arr,keys])=>{
