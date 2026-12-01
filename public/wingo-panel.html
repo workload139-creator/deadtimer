@@ -55,13 +55,16 @@ body[data-theme="crimson"] .brand,body[data-theme="crimson"] a{color:#ff829b}
 .card{transition:transform .18s ease,border-color .18s ease}.card:hover{transform:translateY(-1px)}
 .themebar button{cursor:pointer;transition:filter .15s ease,transform .15s ease}.themebar button:hover{filter:brightness(1.25);transform:translateY(-1px)}
 @media(max-width:480px){body{padding:10px}.title{font-size:21px}.card{padding:12px}.stats{gap:7px}.pick{padding:10px}.pick strong{font-size:19px}.themebar button{flex:1 1 calc(25% - 7px)}}
-\n/* Compact main screen: only score, latest actual and all three next estimates. */
+\n/* Main live screen: timer, connections, latest actuals, latest history and three next estimates only. */
 main > .card{display:none!important}
-#currentActual,#nextForecast,#numberGuess,#timerConnection,#sourceConnection,#readerConnection,#latestHistory{display:block!important}
-#predictionScore{order:1}
-#currentActual{order:2}
-#nextForecast{order:3}
-#numberGuess{order:4}
+#timerConnection,#sourceConnection,#readerConnection,#currentActual,#nextForecast,#numberGuess,#latestHistory{display:block!important}
+#timerConnection{order:1}
+#sourceConnection{order:2}
+#readerConnection{order:3}
+#currentActual{order:4}
+#nextForecast{order:5}
+#numberGuess{order:6}
+#latestHistory{order:7}
 #nextForecast .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 #numberGuess .pick strong{font-size:clamp(34px,9vw,48px)!important;line-height:1.1}
 #numberGuess .small{line-height:1.45}
@@ -615,7 +618,7 @@ function ensurePendingPredictions(){
   if(old&&old.anchor===anchor){if(!predicted)predictionScore.pending[kind]=null;return;}
   const features=predictionFeatures(h,keys,model);
   predictionScore.pending[kind]=predicted?{anchor,predicted,createdAt:Date.now(),features,modelRevision:gate&&gate.revision||0}:null;
-  if(gate&&gate.lastRate!==undefined){const valueId=kind==='size'?'nextSize':'nextColor',tagId=kind==='size'?'sizeTag':'colorTag',label=kind==='size'?'sizeDetail':'colorDetail',el=document.getElementById(label);if(gate.revision>0&&el)el.textContent+=' · Revision '+gate.revision+' · '+(gate.strategy||'adaptive')+' · last 25 '+gate.lastHits+'/25 ('+gate.lastRate+'%). '+(model.detail||'Refreshed from up to 500 results.');if(gate.cautious){const v=document.getElementById(valueId),t=document.getElementById(tagId);if(v)v.textContent='WAIT · NO SIGNAL';if(t){t.textContent='CAUTIOUS · LOW HIT-RATE';t.className='tag weak';}if(el)el.textContent+=' Repeated low hit-rate: showing WAIT. Shadow forecast remains tracked to test recovery.';}}
+  if(gate&&gate.lastRate!==undefined){const tagId=kind==='size'?'sizeTag':'colorTag',label=kind==='size'?'sizeDetail':'colorDetail',el=document.getElementById(label),tag=document.getElementById(tagId);if(gate.revision>0&&el)el.textContent+=' · Revision '+gate.revision+' · '+(gate.strategy||'adaptive')+' · last 25 '+gate.lastHits+'/25 ('+gate.lastRate+'%). '+(model.detail||'Refreshed from up to 500 results.');if(gate.cautious){if(tag){tag.textContent='LOW CONFIDENCE · LOW HIT-RATE';tag.className='tag weak';}if(el)el.textContent+=' Top-ranked estimate remains visible; recent backtest hit-rate is weak, so do not treat it as a reliable signal.';}}
 
  });
  safeStorageSet(SCORE_KEY,JSON.stringify(predictionScore));
