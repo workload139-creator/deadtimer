@@ -401,7 +401,7 @@ function trend(arr,keys){
   const recentCounts=tally(recent,keys);
   const recentText=keys.map(k=>k+" "+(recent.length?Math.round(recentCounts[k]/recent.length*100):0)+"%").join(" / ");
   const detail="Deep neural sequence model: "+(deep.ready?deep.architecture+" · holdout validation "+(deep.validation===null?"—":(deep.validation*100).toFixed(1)+"% ("+deep.hits+"/"+deep.count+")"):"not trained: "+deep.reason)+". Adaptive decay "+learning.decay+". Ensemble share (not outcome odds): "+pct+". Recent 10: "+recentText+". Walk-forward model: "+(accuracy===null?"not enough tests":accuracy+"% ("+correct+"/"+tested+")")+" · past-majority baseline: "+(baselineAccuracy===null?"—":baselineAccuracy+"%")+" · random baseline: "+chanceBaseline.toFixed(1)+"%. "+(validated?"Backtest mein kuch advantage dikha, lekin future result uncertain hai.":"No dependable advantage is established. PICK sirf model ka top-ranked option hai, reliable signal nahi. 95% Wilson lower bound: "+(tested?lowerBound.toFixed(1):"—")+"%.");
-  return{pick,tag:confidence,detail,weak:!validated};
+  return{pick,tag:confidence,detail,weak:!validated,ranking:ranked.map(k=>({label:k,share:probs[k]})),validated,accuracy,baselineAccuracy,lowerBound,tested};
 }
 function patternExpert(history,keys){
  const seq=history.map(x=>x.v),out=Object.fromEntries(keys.map(k=>[k,1.25]));
@@ -683,7 +683,13 @@ function renderMissLab(){
  document.getElementById('missPatterns').innerHTML=byKind.join('<hr style="border-color:#293d59;margin:9px 0">')+(misses.length<10?'<br><br>Early sample: 10+ misses collect hone par repeated conditions ko zyada meaningful tareeke se compare kar sakenge.':'<br><br>Counts describe only recorded misses; compare against total forecasts before treating a condition as risky.');
  document.getElementById('missRecent').innerHTML=misses.slice(-8).reverse().map(x=>'<span class="chip">'+(x.kind==='color'?'COLOUR':'SIZE')+' '+x.predicted+' → '+x.actual+' · '+((x.features&&x.features.last3)||'old context')+'</span>').join('')||'No misses recorded.';
 }
-function setTrend(prefix,x){document.getElementById(prefix==='size'?'nextSize':'nextColor').textContent=x.pick;let tag=document.getElementById(prefix+'Tag');tag.textContent=x.tag;tag.className='tag'+(x.weak?' weak':'');document.getElementById(prefix+'Detail').textContent=x.detail}
+function setTrend(prefix,x){
+ const id=prefix==='size'?'nextSize':'nextColor';document.getElementById(id).textContent=x.pick;
+ let tag=document.getElementById(prefix+'Tag');tag.textContent=x.tag;tag.className='tag'+(x.weak?' weak':'');
+ const detail=document.getElementById(prefix+'Detail');
+ const ranking=(x.ranking||[]).map((r,i)=>(i+1)+'. '+r.label+' '+(r.share*100).toFixed(1)+'%').join(' · ');
+ detail.textContent=x.detail+(ranking?' · Ranked estimates (model shares, not odds): '+ranking:'');
+}
 function fmtTime(t){return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
 
 const NUMBER_SCORE_KEY='deadtimer_wingo_number_score_v1';
@@ -760,10 +766,10 @@ function renderNumberGuess(){
  el.textContent=valid.length?String(pick.i):'WAIT';
  const inline=document.getElementById('nextNumberInline');if(inline)inline.textContent=valid.length?String(pick.i):'WAIT';
  const inlineTag=document.getElementById('numberInlineTag');if(inlineTag)inlineTag.textContent=valid.length<30?'LOW DATA · TOP GUESS':'LOW CONFIDENCE · TOP GUESS';
- const inlineDetail=document.getElementById('numberInlineDetail');if(inlineDetail)inlineDetail.textContent=valid.length+' settled numbers · Top 3 '+ranked.slice(0,3).map(x=>x.i).join(', ')+'. Statistical ranking only.';
+ const inlineDetail=document.getElementById('numberInlineDetail');if(inlineDetail)inlineDetail.textContent=valid.length+' settled numbers · Ranked digits: '+ranked.slice(0,3).map((x,n)=>(n+1)+') '+x.i+' ('+(x.n*100).toFixed(1)+'% model share)').join(' · ')+'. Shares are ranking scores, not real-world odds.';
  tag.textContent=valid.length<30?'LOW DATA · TOP GUESS':'LOW CONFIDENCE · TOP GUESS';tag.className='tag weak';
  const share=valid.length?pick.n*100:0;
- document.getElementById('numberDetail').textContent=databaseStatus+' · '+valid.length+' saved number results · model rank share '+share.toFixed(1)+'%. Top 3: '+ranked.slice(0,3).map(x=>x.i).join(', ')+'. Ranking only, not reliable odds.';
+ document.getElementById('numberDetail').textContent=databaseStatus+' · '+valid.length+' saved number results · Top ranked digit '+pick.i+' ('+share.toFixed(1)+'% model share). Ranked top 3: '+ranked.slice(0,3).map((x,n)=>(n+1)+') '+x.i+' '+(x.n*100).toFixed(1)+'%').join(' · ')+'. Exact-digit history score '+numberPrediction.results.filter(x=>x.numberHit).length+'/'+numberPrediction.results.length+' ('+(numberPrediction.results.length?Math.round(numberPrediction.results.filter(x=>x.numberHit).length/numberPrediction.results.length*100):0)+'%). This is a statistical ranking, not reliable odds or a guaranteed result.';
  ensureNumberPrediction(valid,ranked);
  renderNumberAudit(valid);
 }
