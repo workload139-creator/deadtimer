@@ -614,9 +614,9 @@ function chronologicalNumberRecords(records){
 function numberDistribution(records){
  // SQLite returns newest-first; trend weighting and transitions must run oldest-to-newest.
  const valid=chronologicalNumberRecords(records).slice(-500);
- const counts=Array(10).fill(1.25);
- valid.forEach((x,i)=>{counts[Number(x.number)]+=Math.pow(0.975,valid.length-1-i);});
- let probs=counts.map(x=>x/counts.reduce((a,b)=>a+b,0));
+ const digitKeys=Array.from({length:10},(_,i)=>i),digitHistory=valid.map(x=>({v:Number(x.number)}));
+ const digitLearning=adaptiveDecay(digitHistory,digitKeys),digitProbs=modelDistribution(digitHistory,digitKeys,digitLearning.decay);
+ let probs=digitKeys.map(k=>digitProbs[k]);
  // A modest transition expert is included only when the same previous digit has enough historical examples.
  if(valid.length>=12){
   const last=Number(valid[valid.length-1].number),next=Array(10).fill(1.25);let support=0;
