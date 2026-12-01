@@ -299,7 +299,7 @@ function trend(arr,keys){
   if(!arr.length)return{pick:"WAIT",tag:"NO DATA",detail:"Actual results collect hone ka wait. Model abhi train nahi hua.",weak:true};
   const chronological=cleanHistory(arr,keys);
   const analysisHistory=chronological.slice(-500);
-  const probs=modelDistribution(analysisHistory.slice(-300),keys);
+  const probs=modelDistribution(analysisHistory.slice(-500),keys);
   const ranked=keys.slice().sort((a,b)=>probs[b]-probs[a]);
   const lead=ranked[0],gap=probs[lead]-probs[ranked[1]];
   // Walk-forward backtest: every test prediction sees past data only.
@@ -358,7 +358,7 @@ function patternExpert(history,keys){
  return{p:Object.fromEntries(keys.map(k=>[k,out[k]/total])),support,order:usedOrder,active:usedWeight>0};
 }
 function advancedSizeDistribution(sizeHistory,numberRecords){
- const keys=['BIG','SMALL'],clean=cleanHistory(sizeHistory,keys).slice(-300);
+ const keys=['BIG','SMALL'],clean=cleanHistory(sizeHistory,keys).slice(-500);
  const sizeP=modelDistribution(clean,keys);
  const pattern=patternExpert(clean,keys);
  const nums=numberRecords.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9)
@@ -496,10 +496,15 @@ predictionScore.gates=predictionScore.gates||{};
 function recordPredictionOutcome(kind,record){
  const pending=predictionScore.pending[kind];
  if(pending&&pending.anchor!==record.period&&pending.anchor!==String(record.t)){
-  predictionScore[kind].push({kind,predicted:pending.predicted,actual:record.v,hit:pending.predicted===record.v,at:Date.now(),period:record.period||null,features:pending.features||null});
+  predictionScore[kind].push({kind,predicted:pending.predicted,actual:record.v,hit:pending.predicted===record.v,at:Date.now(),period:record.period||null,features:pending.features||null,modelRevision:pending.modelRevision||0});
   predictionScore[kind]=predictionScore[kind].slice(-1000);
-  const recent=predictionScore[kind].slice(-50),rate=recent.length?recent.filter(x=>x.hit).length/recent.length*100:100;
-  if(recent.length===50&&rate<55){predictionScore.gates[kind]={paused:true,remaining:25,rate:Number(rate.toFixed(1)),triggeredAt:Date.now(),reason:'Last 50 hit-rate below 55%'};predictionScore.pending[kind]=null;}
+  const results=predictionScore[kind],g=predictionScore.gates[kind]||(predictionScore.gates[kind]={lastEvalCount:0,revision:0});
+  if(results.length-g.lastEvalCount>=25){
+   const recent=results.slice(-25),hits=recent.filter(x=>x.hit).length,rate=hits/25*100;
+   g.lastEvalCount=results.length;g.lastRate=Number(rate.toFixed(1));g.lastHits=hits;g.lastCheckedAt=Date.now();
+   if(rate<55){g.revision=(g.revision||0)+1;g.reanalyzedAt=Date.now();g.reason='Last 25 hit-rate below 55%; recompute from up to 500 historical results';}
+   else{g.reason='Last 25 hit-rate at/above 55%; continue monitoring';}
+  }
  }
  predictionScore.pending[kind]=null;
  safeStorageSet(SCORE_KEY,JSON.stringify(predictionScore));
@@ -520,11 +525,13 @@ function ensurePendingPredictions(){
   if(!latest){predictionScore.pending[kind]=null;return;}
   const anchor=latest.period||String(latest.t);
   const old=predictionScore.pending[kind],gate=predictionScore.gates[kind];
-  if(gate&&gate.paused&&gate.remaining>0){predictionScore.pending[kind]=null;const label=kind==='size'?'nextSize':'nextColor',tag=kind==='size'?'sizeTag':'colorTag',detail=kind==='size'?'sizeDetail':'colorDetail';document.getElementById(label).textContent='PAUSED';document.getElementById(tag).textContent='RECHECK IN '+gate.remaining+' ROUNDS';document.getElementById(tag).className='tag weak';document.getElementById(detail).textContent='Last 50 scored predictions hit-rate '+gate.rate+'% (<55%). New actual rounds ke '+gate.remaining+' baad model recheck hoga.';return;}
   const model=kind==='size'?advancedSizeForecast().forecast:trend(arr,keys);
   const predicted=model.pick.startsWith('WATCH: ')?model.pick.slice(7):model.pick.startsWith('PICK: ')?model.pick.slice(6):null;
   if(old&&old.anchor===anchor){if(!predicted)predictionScore.pending[kind]=null;return;}
-  predictionScore.pending[kind]=predicted?{anchor,predicted,createdAt:Date.now(),features:predictionFeatures(h,keys,model)}:null;
+  const features=predictionFeatures(h,keys,model);
+  predictionScore.pending[kind]=predicted?{anchor,predicted,createdAt:Date.now(),features,modelRevision:gate&&gate.revision||0}:null;
+  if(gate&&gate.lastRate!==undefined){const label=kind==='size'?'sizeDetail':'colorDetail';const el=document.getElementById(label);if(el&&gate.lastRate<55)el.textContent+=' · RE-ANALYSED from up to 500 records after last 25 hit-rate '+gate.lastRate+'% ('+gate.lastHits+'/25). New estimate uses refreshed history; future accuracy is not guaranteed.';}
+
  });
  safeStorageSet(SCORE_KEY,JSON.stringify(predictionScore));
 }
@@ -537,6 +544,7 @@ function renderPredictionScore(){
  document.getElementById('scoreColorSub').textContent=c.hit+' sahi · '+c.miss+' galat · '+c.rate+'% hit-rate';
  document.getElementById('scoreAll').textContent=all.hit+' sahi · '+all.miss+' galat';
  document.getElementById('scoreAllSub').textContent=all.total?all.hit+'/'+all.total+' total predictions correct · '+Math.round(all.hit/all.total*100)+'% hit-rate':'Prediction tracking abhi shuru nahi hua.';
+ ['size','color'].forEach(k=>{const g=predictionScore.gates[k];const el=document.getElementById(k==='size'?'scoreSizeSub':'scoreColorSub');if(g&&g.lastRate!==undefined&&el)el.textContent+=' · Last 25: '+g.lastHits+'/25 ('+g.lastRate+'%) · '+(g.lastRate<55?'RE-ANALYSED · model revision '+g.revision:'monitoring');});
 }
 function renderMissLab(){
  const all=[...predictionScore.size,...predictionScore.color],misses=all.filter(x=>!x.hit);
