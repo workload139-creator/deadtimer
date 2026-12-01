@@ -56,7 +56,7 @@ body[data-theme="crimson"] .brand,body[data-theme="crimson"] a{color:#ff829b}
 .themebar button{cursor:pointer;transition:filter .15s ease,transform .15s ease}.themebar button:hover{filter:brightness(1.25);transform:translateY(-1px)}
 @media(max-width:480px){body{padding:10px}.title{font-size:21px}.card{padding:12px}.stats{gap:7px}.pick{padding:10px}.pick strong{font-size:19px}.themebar button{flex:1 1 calc(25% - 7px)}}
 \n/* Focused live screen: timer + connections + 3 estimates + latest history. */
-main > .card{display:none!important}
+main > .card{display:block!important}
 #timerConnection,#sourceConnection,#readerConnection,#currentActual,#nextForecast,#numberGuess,#latestHistory{display:block!important}
 #timerConnection{order:1}
 #sourceConnection{order:2}
@@ -74,7 +74,7 @@ main > .card{display:none!important}
 #nextForecast>p.small{margin-top:9px!important}
 #latestHistory .chips{display:flex;flex-direction:column;gap:6px}
 #latestHistory .chip{display:block;width:100%;font-size:12px}
-.themebar{display:none}
+.themebar{display:flex}
 @media(max-width:390px){#currentActual .stats,#nextForecast .stats{grid-template-columns:1fr}}
 
 </style></head><body><main>
