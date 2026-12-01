@@ -90,6 +90,16 @@ body[data-theme="crimson"] .brand,body[data-theme="crimson"] a{color:#ff829b}
 <div class="pick" style="margin-top:10px"><b>FUSION BREAKDOWN</b><div id="fpBreakdown" class="small" style="margin-top:8px">Number share, size pattern aur combined ranking yahan dikhegi.</div></div>
 <p class="small">Pattern match ka matlab past history mein wahi sequence mila tha. Random/server-controlled rounds mein yeh future result ki guarantee nahi hai; low sample ko low confidence mark kiya jayega.</p>
 </section>
+<section class="card" id="last500Analysis"><h2>LAST 500 RESULTS · 3 INDEPENDENT PATTERN TRACKS</h2>
+<div class="stats">
+ <div class="pick"><span class="muted">NUMBER · NEXT DIGIT</span><strong id="p500Number">WAIT</strong><span class="tag weak" id="p500NumberTag">NO DATA</span><p class="small" id="p500NumberInfo">Latest 500 number results ka wait.</p></div>
+ <div class="pick"><span class="muted">SIZE · NEXT BIG/SMALL</span><strong id="p500Size">WAIT</strong><span class="tag weak" id="p500SizeTag">NO DATA</span><p class="small" id="p500SizeInfo">Latest 500 size results ka wait.</p></div>
+ <div class="pick"><span class="muted">COLOUR · NEXT COLOUR</span><strong id="p500Color">WAIT</strong><span class="tag weak" id="p500ColorTag">NO DATA</span><p class="small" id="p500ColorInfo">Latest 500 colour results ka wait.</p></div>
+</div>
+<div class="pick" style="margin-top:10px"><span class="muted">NUMBER + DIRECT SIZE AGREEMENT</span><strong id="p500Agreement">WAIT</strong><p class="small" id="p500AgreementInfo">Number-derived BIG/SMALL aur direct size pattern ka comparison.</p></div>
+<div class="pick" style="margin-top:10px"><span class="muted">LAST 500 PATTERN COUNTS</span><div id="p500Counts" class="chips" style="margin-top:8px">History load ho rahi hai.</div></div>
+<p class="small">Har track mein latest 500 unique saved results tak hi pattern calculation hoti hai. Agar 500 se kam records available hain, actual count dikhaya jayega. Colour, number aur size ko alag-alag analyze kiya jata hai. Combined agreement sirf dono model signals ka comparison hai, guaranteed prediction nahi.</p>
+</section>
 <section class="card" id="predictionScore"><h2>PREDICTION SCORE · Sahi ya galat</h2><div class="stats"><div class="stat"><span class="muted">SIZE · BIG/SMALL</span><strong id="scoreSize">0 / 0</strong><span class="small" id="scoreSizeSub">0 sahi · 0 galat</span></div><div class="stat"><span class="muted">COLOUR</span><strong id="scoreColor">0 / 0</strong><span class="small" id="scoreColorSub">0 sahi · 0 galat</span></div></div><div class="pick" style="margin-top:10px"><span class="muted">COMBINED SCORE</span><strong id="scoreAll">0 sahi · 0 galat</strong><span class="small" id="scoreAllSub">Prediction tracking abhi shuru nahi hua.</span></div><p class="small" style="margin-top:10px">Yeh score purane saved forecasts ka record hai; ise reset ya edit nahi kiya gaya. Ab har round ka top-ranked estimate record hoga, chahe confidence low ho. Isliye score sabhi estimates ka hit-rate dikhayega; ise guaranteed accuracy na samjhein.</p></section><section class="card" id="missLab"><h2>MISS PATTERN LAB · Galti kab hui?</h2><div class="stats"><div class="stat"><span class="muted">TOTAL MISSES</span><strong id="missTotal">0</strong><span class="small">Saved wrong predictions</span></div><div class="stat"><span class="muted">MOST COMMON MISS CONTEXT</span><strong id="missTop">—</strong><span class="small" id="missTopSub">Need scored predictions</span></div></div><div class="pick" style="margin-top:10px"><b>MISS CONDITIONS</b><div id="missPatterns" class="small" style="margin-top:8px">Prediction result aane par yahan analysis dikhega.</div></div><div class="pick" style="margin-top:10px"><b>RECENT WRONG PREDICTIONS</b><div id="missRecent" class="chips" style="margin-top:8px">No misses recorded.</div></div><p class="small" style="margin-top:10px">Yeh panel har saved prediction ke waqt ka context (recent sequence, streak, confidence gap) record karega. Repeated miss context ko identify karega; yeh guarantee nahi ki agla round us pattern se predict ho jayega.</p></section><section class="card" id="historyStats"><h2>HISTORY STATISTICS · Alag-alag records</h2><div class="pick"><span class="tag">COLOUR HISTORY</span><div class="stats" style="margin-top:10px"><div class="stat"><span class="muted">Most frequent colour</span><strong id="leadC">—</strong><span class="muted" id="countC">0 records</span></div><div class="stat"><span class="muted">Total colour records</span><strong id="totalColors">0</strong><span class="muted">RED + GREEN + VIOLET</span></div></div><p class="muted">Colour distribution · RED / GREEN / VIOLET</p><div id="colorBars"></div></div><div class="pick" style="margin-top:12px"><span class="tag">SIZE HISTORY · BIG / SMALL</span><div class="stats" style="margin-top:10px"><div class="stat"><span class="muted">Most frequent size</span><strong id="leadS">—</strong><span class="muted" id="countS">0 records</span></div><div class="stat"><span class="muted">Total size records</span><strong id="totalSizes">0</strong><span class="muted">BIG + SMALL</span></div></div><p class="muted">Size distribution · BIG / SMALL</p><div id="sizeBars"></div></div></section>
 <section class="card"><h2>COLOUR · DEEP ANALYSIS</h2><div class="stats"><div class="stat"><span class="muted">LAST 5 ROUNDS</span><strong id="co5">—</strong><span class="small" id="co5sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 10 ROUNDS</span><strong id="co10">—</strong><span class="small" id="co10sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 20 ROUNDS</span><strong id="co20">—</strong><span class="small" id="co20sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 50 ROUNDS</span><strong id="co50">—</strong><span class="small" id="co50sub">Waiting for records</span></div></div><div class="pick" style="margin-top:10px"><span class="muted">CURRENT COLOUR STREAK</span><strong id="coStreak">—</strong><span class="small" id="coStreakSub">Latest consecutive same colours</span></div><div class="notice" style="margin-top:10px" id="coSummary">Colour analysis will appear after results are collected.</div></section>
 <section class="card"><h2>BIG / SMALL · DEEP ANALYSIS</h2><div class="stats"><div class="stat"><span class="muted">LAST 5 ROUNDS</span><strong id="bs5">—</strong><span class="small" id="bs5sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 10 ROUNDS</span><strong id="bs10">—</strong><span class="small" id="bs10sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 20 ROUNDS</span><strong id="bs20">—</strong><span class="small" id="bs20sub">Waiting for records</span></div><div class="stat"><span class="muted">LAST 50 ROUNDS</span><strong id="bs50">—</strong><span class="small" id="bs50sub">Waiting for records</span></div></div><div class="pick" style="margin-top:10px"><span class="muted">CURRENT STREAK</span><strong id="bsStreak">—</strong><span class="small" id="bsStreakSub">Latest consecutive same outcomes</span></div><div class="notice" style="margin-top:10px" id="bsSummary">BIG/SMALL analysis will appear after results are collected. Recent frequency describes past rounds; it does not determine the next result.</div></section><section class="card" id="patternLab"><h2>PATTERN LAB · Pattern samjho aur test karo</h2><p class="small">Yeh lab last BIG/SMALL sequence ko historical records mein dhoondhta hai. Har pattern ke baad kya aaya, uska count aur conditional hit-rate dikhata hai.</p><div class="stats"><div class="stat"><span class="muted">CURRENT SEQUENCE</span><strong id="plSequence">—</strong><span class="small" id="plSample">0 clean records</span></div><div class="stat"><span class="muted">ACTIVE PATTERN</span><strong id="plActive">—</strong><span class="small" id="plActiveInfo">Need more results</span></div></div><div id="patternCards" style="display:grid;gap:9px;margin-top:12px"><div class="notice">BIG/SMALL records aane par pattern analysis yahan dikhega.</div></div><div class="notice" style="margin-top:11px"><b>Hit-rate ka matlab:</b> jitne historical examples mein pattern mila, unmein sabse common next result ka percentage. Yeh historical conditional rate hai, future result ki probability ya guaranteed prediction nahi. Chhote sample ko reliable na samjhein.</div></section><section class="card" id="advancedSizeLab"><h2>ADVANCED BIG / SMALL · PATTERN + NUMBER FUSION</h2>
@@ -187,7 +197,7 @@ async function syncDatabase(){
 }
 
 function copyPairKey(){const status=document.getElementById('readerTime');if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){navigator.clipboard.writeText(pairKey).then(()=>{if(status)status.textContent='Pairing key copied.'}).catch(()=>{if(status)status.textContent='Key ko press karke copy karein: '+pairKey});}else if(status){status.textContent='Key ko press karke copy karein: '+pairKey;}}
-async function syncNow(){try{const r=await fetch('/api/wingo/results?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('Server sync unavailable');const payload=await r.json();let changed=false;for(const x of (payload.results||[]).slice().reverse()){if(!x.period)continue;if(data.colors.some(z=>z.period===x.period)||data.sizes.some(z=>z.period===x.period))continue;const t=Number(x.capturedAt)||Date.now();const cr={v:x.color,t,period:x.period,number:x.number},sr={v:x.size,t,period:x.period,number:x.number};recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);data.colors.unshift(cr);data.sizes.unshift(sr);ensurePendingPredictions();data.colors=data.colors.slice(0,100);data.sizes=data.sizes.slice(0,100);changed=true;}if(changed){safeStorageSet(KEY,JSON.stringify(data));render();}document.getElementById('readerTime').textContent=payload.results?.length?'History mein '+payload.results.length+' parsed result(s) available.':'Android app se pehla result aane ka wait.';}catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.'}}
+async function syncNow(){try{const r=await fetch('/api/wingo/results?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('Server sync unavailable');const payload=await r.json();let changed=false;for(const x of (payload.results||[]).slice().reverse()){if(!x.period)continue;if(data.colors.some(z=>z.period===x.period)||data.sizes.some(z=>z.period===x.period))continue;const t=Number(x.capturedAt)||Date.now();const cr={v:x.color,t,period:x.period,number:x.number},sr={v:x.size,t,period:x.period,number:x.number};recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);data.colors.unshift(cr);data.sizes.unshift(sr);ensurePendingPredictions();data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);changed=true;}if(changed){safeStorageSet(KEY,JSON.stringify(data));render();}document.getElementById('readerTime').textContent=payload.results?.length?'History mein '+payload.results.length+' parsed result(s) available.':'Android app se pehla result aane ka wait.';}catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.'}}
 setInterval(syncNow,3000);syncNow();
 async function syncExternalSource(){
  const status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
@@ -287,14 +297,15 @@ function cleanHistory(arr,keys){
 function trend(arr,keys){
   if(!arr.length)return{pick:"WAIT",tag:"NO DATA",detail:"Actual results collect hone ka wait. Model abhi train nahi hua.",weak:true};
   const chronological=cleanHistory(arr,keys);
-  const probs=modelDistribution(chronological.slice(-300),keys);
+  const analysisHistory=chronological.slice(-500);
+  const probs=modelDistribution(analysisHistory.slice(-300),keys);
   const ranked=keys.slice().sort((a,b)=>probs[b]-probs[a]);
   const lead=ranked[0],gap=probs[lead]-probs[ranked[1]];
   // Walk-forward backtest: every test prediction sees past data only.
   let tested=0,correct=0,baselineCorrect=0;
   const warmup=Math.min(20,Math.max(5,Math.floor(chronological.length/3)));
-  for(let i=warmup;i<chronological.length;i++){
-    const past=chronological.slice(Math.max(0,i-300),i);
+  for(let i=warmup;i<analysisHistory.length;i++){
+    const past=analysisHistory.slice(Math.max(0,i-300),i);
     const p=modelDistribution(past,keys);
     const guess=keys.slice().sort((a,b)=>p[b]-p[a])[0];
     const counts=tally(past,keys);
@@ -305,7 +316,7 @@ function trend(arr,keys){
   }
   const accuracy=tested?Math.round(correct/tested*100):null;
   const baselineAccuracy=tested?Math.round(baselineCorrect/tested*100):null;
-  const sample=chronological.length;
+  const sample=analysisHistory.length;
   const chanceBaseline=100/keys.length;
   const enough=sample>=60&&tested>=50;
   // Conservative 95% Wilson lower bound: do not expose a signal unless
@@ -363,7 +374,7 @@ function advancedSizeForecast(){
  // If the manual size track is empty, derive a clearly-labelled fallback from saved digits (0-4 SMALL, 5-9 BIG).
  const fromNumbers=chronologicalNumberRecords(numberHistory).map(x=>({v:numberSize(x.number),t:Number(x.capturedAt)||Number(x.t)||0,period:x.period,source:'number-derived'}));
  const usingNumberFallback=manual.length===0&&fromNumbers.length>0;
- const h=manual.length?manual:fromNumbers;
+ const h=(manual.length?manual:fromNumbers).slice(-500);
  if(!h.length)return{forecast:{pick:'WAIT',tag:'NO DATA',detail:'No manual size entries or saved number history available yet.',weak:true},model:null,tested:0,correct:0};
  // Avoid counting the same digits twice when they are already the fallback size history.
  const model=advancedSizeDistribution(usingNumberFallback?h.slice().reverse():h,usingNumberFallback?[]:numberHistory);
@@ -560,7 +571,7 @@ function chronologicalNumberRecords(records){
 }
 function numberDistribution(records){
  // SQLite returns newest-first; trend weighting and transitions must run oldest-to-newest.
- const valid=chronologicalNumberRecords(records);
+ const valid=chronologicalNumberRecords(records).slice(-500);
  const counts=Array(10).fill(1.25);
  valid.forEach((x,i)=>{counts[Number(x.number)]+=Math.pow(0.975,valid.length-1-i);});
  let probs=counts.map(x=>x/counts.reduce((a,b)=>a+b,0));
@@ -652,8 +663,8 @@ function patternNextDistribution(seq,alphabet,maxOrder=12){
  return{pick:ranked[0],probs,order:strongest?strongest.order:0,support:strongest?strongest.support:0,runner:ranked[1],gap:probs[ranked[0]]-probs[ranked[1]],suffix:strongest?strongest.pattern:'',historyCount:clean.length,ordersUsed:matches.length,matches};
 }
 function renderFusionPatternLab(){
- const nums=chronologicalNumberRecords(numberHistory),digits=nums.map(x=>String(Number(x.number)));
- const sizes=cleanHistory(data.sizes,['BIG','SMALL']).map(x=>x.v);
+ const nums=chronologicalNumberRecords(numberHistory).slice(-500),digits=nums.map(x=>String(Number(x.number)));
+ const sizes=cleanHistory(data.sizes,['BIG','SMALL']).slice(-500).map(x=>x.v);
  const numberModel=patternNextDistribution(digits,['0','1','2','3','4','5','6','7','8','9'],12);
  const sizeModel=patternNextDistribution(sizes,['BIG','SMALL'],12);
  const overall=numberDistribution(nums),digitSize={BIG:0,SMALL:0};
@@ -687,7 +698,31 @@ function renderFusionPatternLab(){
   '<span class="chip">Number-derived size: '+(nums.length?numberSizePick:'unavailable')+'</span>',
   '<span class="chip">Direct size pattern: '+(sizes.length?sizeModel.pick:'unavailable')+'</span>'
  ].join('');
- document.getElementById('fpBreakdown').textContent='Number-derived BIG/SMALL = '+(digitSize.BIG*100).toFixed(1)+'% / '+(digitSize.SMALL*100).toFixed(1)+'% · Direct size-pattern share = '+(sizeModel.probs.BIG*100).toFixed(1)+'% / '+(sizeModel.probs.SMALL*100).toFixed(1)+'% · Fusion = 50% number model + 50% size pattern. A tie means no clear top rank.';
+ document.getElementById('fpBreakdown').textContent='Latest 500 max. Number-derived BIG/SMALL = '+(digitSize.BIG*100).toFixed(1)+'% / '+(digitSize.SMALL*100).toFixed(1)+'% · Direct size-pattern share = '+(sizeModel.probs.BIG*100).toFixed(1)+'% / '+(sizeModel.probs.SMALL*100).toFixed(1)+'% · Fusion = 50% number model + 50% size pattern. A tie means no clear top rank.';
+ renderLast500Analysis(nums,numberModel,sizeModel,digitSize);
+}
+function renderLast500Analysis(nums,numberModel,sizeModel,digitSize){
+ const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+ const colorFromDb=nums.filter(x=>['RED','GREEN','VIOLET'].includes(String(x.color||'').toUpperCase())).map(x=>({v:String(x.color).toUpperCase(),period:x.period,t:Number(x.capturedAt)||0}));
+ const localColors=cleanHistory(data.colors,['RED','GREEN','VIOLET']);
+ const colors=(localColors.length?localColors:colorFromDb).slice(-500);
+ const colorModel=patternNextDistribution(colors.map(x=>x.v),['RED','GREEN','VIOLET'],12);
+ const digitRank=numberModel.pick;
+ const numberSize=digitSize.BIG===digitSize.SMALL?'TIE':digitSize.BIG>digitSize.SMALL?'BIG':'SMALL';
+ const sizePick=sizeModel.pick;
+ set('p500Number',nums.length?digitRank:'WAIT');
+ set('p500NumberTag',nums.length<30?'LOW DATA':'500-WINDOW PATTERN');
+ set('p500NumberInfo',nums.length+' / 500 records · '+numberModel.ordersUsed+' pattern lengths · strongest '+numberModel.order+'-step sequence ('+(numberModel.suffix||'no repeat')+') · '+numberModel.support+' matches · top-share '+(numberModel.probs[digitRank]*100).toFixed(1)+'%.');
+ set('p500Size',sizeModel.historyCount?sizePick:'WAIT');
+ set('p500SizeTag',sizeModel.historyCount<30?'LOW DATA':'500-WINDOW PATTERN');
+ set('p500SizeInfo',sizeModel.historyCount+' / 500 records · '+sizeModel.ordersUsed+' pattern lengths · strongest '+sizeModel.order+'-step sequence ('+(sizeModel.suffix||'no repeat')+') · '+sizeModel.support+' matches · BIG '+(sizeModel.probs.BIG*100).toFixed(1)+'% / SMALL '+(sizeModel.probs.SMALL*100).toFixed(1)+'%.');
+ set('p500Color',colors.length?colorModel.pick:'WAIT');
+ set('p500ColorTag',colors.length<30?'LOW DATA':'500-WINDOW PATTERN');
+ set('p500ColorInfo',colors.length+' / 500 records · '+colorModel.ordersUsed+' pattern lengths · strongest '+colorModel.order+'-step sequence ('+(colorModel.suffix||'no repeat')+') · '+colorModel.support+' matches · '+['RED','GREEN','VIOLET'].map(k=>k+' '+(colorModel.probs[k]*100).toFixed(1)+'%').join(' / ')+'.');
+ const agree=nums.length&&sizeModel.historyCount?(numberSize===sizePick?'AGREEMENT · '+numberSize:'DISAGREEMENT'):'INSUFFICIENT DATA';
+ set('p500Agreement',agree);
+ set('p500AgreementInfo','Number pattern se derived BIG/SMALL: '+numberSize+' (BIG '+(digitSize.BIG*100).toFixed(1)+'% / SMALL '+(digitSize.SMALL*100).toFixed(1)+'%). Direct size pattern: '+(sizeModel.historyCount?sizePick:'not available')+'. '+(agree.startsWith('AGREEMENT')?'Dono tracks ek hi taraf hain.':'Dono ek taraf nahi hain ya data kam hai.')+' Agreement certainty ka proof nahi hai.');
+ set('p500Counts','NUMBER '+nums.length+'/500 · SIZE '+sizeModel.historyCount+'/500 · COLOUR '+colors.length+'/500 · Colour support '+colorModel.support+' · Number support '+numberModel.support+' · Size support '+sizeModel.support);
 }
 
 function render(){let lc=data.colors[0],ls=data.sizes[0];document.getElementById('currentColor').textContent=lc?lc.v:'—';document.getElementById('currentSize').textContent=ls?ls.v:'—';document.getElementById('currentColorTime').textContent=lc?'Entered: '+fmtTime(lc.t)+(Date.now()-lc.t>300000?' · OLD DATA — new result not received':' · RECENT'):'Abhi koi colour enter nahi hua.';document.getElementById('currentSizeTime').textContent=ls?'Entered: '+fmtTime(ls.t)+(Date.now()-ls.t>300000?' · OLD DATA — new result not received':' · RECENT'):'Abhi koi size enter nahi hua.';const cleanColors=cleanHistory(data.colors,['RED','GREEN','VIOLET']),cleanSizes=cleanHistory(data.sizes,['BIG','SMALL']);let c=tally(cleanColors,['RED','GREEN','VIOLET']),s=tally(cleanSizes,['BIG','SMALL']);let cm=Math.max(...Object.values(c)),cw=Object.keys(c).filter(k=>c[k]===cm&&cm>0),sm=Math.max(s.BIG,s.SMALL),sw=['BIG','SMALL'].filter(k=>s[k]===sm&&sm>0);let cl=!cleanColors.length?'—':cw.length>1?'TIE':cw[0],sl=!cleanSizes.length?'—':sw.length>1?'TIE':sw[0];document.getElementById('leadC').textContent=cl;document.getElementById('leadS').textContent=sl;document.getElementById('totalColors').textContent=cleanColors.length;document.getElementById('totalSizes').textContent=cleanSizes.length;document.getElementById('countC').textContent=cl==='—'?'0 records':cl==='TIE'?'Tie: '+cm+' each':cm+' times';document.getElementById('countS').textContent=sl==='—'?'0 records':sl==='TIE'?'Tie: '+sm+' each':sm+' times';bars('colorBars',c,cleanColors.length);bars('sizeBars',s,cleanSizes.length);try{setTrend('size',advancedSizeForecast().forecast);}catch(e){setTrend('size',{pick:'CHECK ERROR',tag:'MODEL ERROR',detail:'Size analysis error: '+e.message,weak:true});}try{renderAdvancedSizeLab();}catch(e){const el=document.getElementById('advFinalInfo');if(el)el.textContent='Analysis error: '+e.message;}const dbColorHistory=chronologicalNumberRecords(numberHistory).filter(x=>['RED','GREEN','VIOLET'].includes(String(x.color||'').toUpperCase())).map(x=>({v:String(x.color).toUpperCase(),t:Number(x.capturedAt)||0,period:x.period}));try{setTrend('color',trend(data.colors.length?data.colors:dbColorHistory.slice().reverse(),['RED','GREEN','VIOLET']));}catch(e){setTrend('color',{pick:'CHECK ERROR',tag:'MODEL ERROR',detail:'Colour analysis error: '+e.message,weak:true});}try{renderColorAnalysis();}catch(e){document.getElementById('coSummary').textContent='Colour analysis error: '+e.message;}try{renderBigSmallAnalysis();}catch(e){document.getElementById('bsSummary').textContent='Size analysis error: '+e.message;}try{renderPatternLab();}catch(e){document.getElementById('plActiveInfo').textContent='Pattern analysis error: '+e.message;}ensurePendingPredictions();renderPredictionScore();renderMissLab();renderNumberGuess();try{renderFusionPatternLab();}catch(e){document.getElementById("fpFinalInfo").textContent="Fusion analysis error: "+e.message;}let out=[...data.colors.map(x=>({kind:'COLOUR',...x})),...data.sizes.map(x=>({kind:'SIZE',...x}))].sort((a,b)=>b.t-a.t).slice(0,50);document.getElementById('history').innerHTML=out.map(x=>'<span class="chip">'+x.kind+' '+x.v+' · '+fmtTime(x.t)+'</span>').join('')||'<span class="small">Abhi records nahi hain.</span>'}
