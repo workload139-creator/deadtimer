@@ -150,8 +150,13 @@ function setTheme(name){
  });
 }
 setTheme(safeStorageGet('deadtimer_wingo_theme_v1')||'neon');
-const KEY='deadtimer_wingo30_v1';let data;try{data=JSON.parse(safeStorageGet(KEY)||'{"colors":[],"sizes":[]}')}catch(e){data={colors:[],sizes:[]}};data.colors=Array.isArray(data.colors)?data.colors:[];data.sizes=Array.isArray(data.sizes)?data.sizes:[];
-function persist(){safeStorageSet(KEY,JSON.stringify(data));render()}
+let selectedTimer=safeStorageGet("deadtimer_selected_wingo_timer")||"30S";
+if(!["30S","1M","3M","5M"].includes(selectedTimer))selectedTimer="30S";
+const KEY='deadtimer_wingo30_v1';
+function historyKeyForTimer(timer){return timer==="30S"?KEY:"deadtimer_wingo_"+timer.toLowerCase()+"_v1";}
+function loadHistoryForTimer(timer){let d;try{d=JSON.parse(safeStorageGet(historyKeyForTimer(timer))||'{"colors":[],"sizes":[]}')}catch(e){d={colors:[],sizes:[]}};d.colors=Array.isArray(d.colors)?d.colors:[];d.sizes=Array.isArray(d.sizes)?d.sizes:[];return d;}
+let data=loadHistoryForTimer(selectedTimer);
+function persist(){safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render()}
 const PAIR_KEY_STORE='deadtimer_wingo_pair_key_v1';
 let numberHistory=[];let databaseStatus='CONNECTING';let lastMigrationSignature='';
 function createPairingKey(){
@@ -166,31 +171,27 @@ function createPairingKey(){
  return Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join('');
 }
 let pairKey=safeStorageGet(PAIR_KEY_STORE);
-let selectedTimer=safeStorageGet("deadtimer_selected_wingo_timer")||"30S";
-if(!["30S","1M","3M","5M"].includes(selectedTimer))selectedTimer="30S";
 let liveSnapshot=null;let livePoll=null;
 if(!/^[a-f0-9]{32}$/.test(String(pairKey||''))){pairKey=createPairingKey();safeStorageSet(PAIR_KEY_STORE,pairKey);}
 const pairKeyElement=document.getElementById('pairKey');
 if(pairKeyElement)pairKeyElement.textContent=pairKey;
 
-async function saveHistoryToDatabase(results){
- try{const r=await fetch('/api/wingo/history',{method:'POST',headers:{'Content-Type':'application/json','x-wingo-key':pairKey},body:JSON.stringify({timer:selectedTimer,results})});if(!r.ok)throw new Error('SQLite save unavailable');databaseStatus='DATABASE SAVED';}
+async function saveHistoryToDatabase(results,timer=selectedTimer){
+ try{const r=await fetch('/api/wingo/history',{method:'POST',headers:{'Content-Type':'application/json','x-wingo-key':pairKey},body:JSON.stringify({timer,results})});if(!r.ok)throw new Error('SQLite save unavailable');databaseStatus='DATABASE SAVED';}
  catch(e){databaseStatus='READ OK · SAVE OFFLINE';}
 }
 async function syncDatabase(){
+ const requestTimer=selectedTimer;
  try{
-  const r=await fetch('/api/wingo/history?key='+encodeURIComponent(pairKey)+'&timer='+encodeURIComponent(selectedTimer),{cache:'no-store'});
+  const r=await fetch('/api/wingo/history?key='+encodeURIComponent(pairKey)+'&timer='+encodeURIComponent(requestTimer),{cache:'no-store'});
   if(!r.ok)throw new Error('Database read unavailable');
   const p=await r.json();
+  if(requestTimer!==selectedTimer)return;
   const incoming=p.results||[];
   const incomingKey=incoming.map(x=>String(x.period||'')+':'+String(x.number??'')).join('|');
   const oldHistoryKey=numberHistory.map(x=>String(x.period||'')+':'+String(x.number??'')).join('|');
   const historyChanged=!!incoming.length&&incomingKey!==oldHistoryKey;
-  const knownPeriods=new Set(numberHistory.map(x=>String(x.period||'')));
-  const fresh=incoming.filter(x=>x.period&&!knownPeriods.has(String(x.period))).sort((a,b)=>(Number(a.capturedAt)||0)-(Number(b.capturedAt)||0));
-  if(fresh.length&&numberPrediction.pending){
-    recordNumberPredictionOutcome(fresh[0]);
-  }
+  // Database sync is a history mirror/backfill only. Never score pending forecasts from a bulk DB response.
   // Never let an empty server response hide previously loaded/local history.
   if(incoming.length){
    numberHistory=incoming;
@@ -223,37 +224,71 @@ async function syncDatabase(){
 }
 
 function copyPairKey(){const status=document.getElementById('readerTime');if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){navigator.clipboard.writeText(pairKey).then(()=>{if(status)status.textContent='Pairing key copied.'}).catch(()=>{if(status)status.textContent='Key ko press karke copy karein: '+pairKey});}else if(status){status.textContent='Key ko press karke copy karein: '+pairKey;}}
-async function syncNow(){try{const r=await fetch('/api/wingo/results?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('Server sync unavailable');const payload=await r.json();let changed=false;for(const x of (payload.results||[]).slice().reverse()){if(!x.period)continue;if(data.colors.some(z=>z.period===x.period)||data.sizes.some(z=>z.period===x.period))continue;const t=Number(x.capturedAt)||Date.now();const cr={v:x.color,t,period:x.period,number:x.number},sr={v:x.size,t,period:x.period,number:x.number};recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);data.colors.unshift(cr);data.sizes.unshift(sr);data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);changed=true;}if(changed){safeStorageSet(KEY,JSON.stringify(data));render();}document.getElementById('readerTime').textContent=payload.results?.length?'History mein '+payload.results.length+' parsed result(s) available.':'Android app se pehla result aane ka wait.';}catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.'}}
+async function syncNow(){
+ if(selectedTimer!=="30S")return;
+ try{
+  const r=await fetch('/api/wingo/results?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('Server sync unavailable');
+  const payload=await r.json(),incoming=payload.results||[],known=new Set([...data.colors,...data.sizes].map(x=>String(x.period||'')));
+  const fresh=incoming.filter(x=>x.period&&!known.has(String(x.period)));
+  const previousLatest=data.colors[0]?.period||data.sizes[0]?.period||'';
+  const oldIndex=incoming.findIndex(x=>String(x.period)===String(previousLatest));
+  const scoreable=fresh.length===1&&incoming[0]?.period===fresh[0].period&&oldIndex===1;
+  if(fresh.length){
+   if(scoreable){const x=fresh[0],t=Number(x.capturedAt)||Date.now(),cr={v:x.color,t,period:x.period,scoreable:true},sr={v:x.size,t,period:x.period,scoreable:true},nr={...x,scoreable:true};recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);recordNumberPredictionOutcome(nr);}
+   else discardPendingForecasts();
+   for(const x of fresh.slice().reverse()){
+    const t=Number(x.capturedAt)||Date.now(),cr={v:x.color,t,period:x.period,number:x.number},sr={v:x.size,t,period:x.period,number:x.number};
+    data.colors.unshift(cr);data.sizes.unshift(sr);
+   }
+   data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render();
+  }
+  document.getElementById('readerTime').textContent=incoming.length?'History mein '+incoming.length+' parsed result(s) available.':'Android app se pehla result aane ka wait.';
+ }catch(e){document.getElementById('readerStatus').textContent='OFFLINE';document.getElementById('readerTime').textContent='Server se sync nahi ho raha.'}
+}
 setInterval(syncNow,3000);syncNow();
 async function syncExternalSource(){
- const status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
+ const requestTimer=selectedTimer,status=document.getElementById('sourceStatus'),time=document.getElementById('sourceTime');
  try{
-  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(selectedTimer),{cache:'no-store'});
+  const r=await fetch('/api/wingo/source?timer='+encodeURIComponent(requestTimer),{cache:'no-store'});
   const p=await r.json();
+  if(requestTimer!==selectedTimer)return;
   if(!r.ok||!p.ok)throw new Error(p.error||'Source unavailable');
-  let changed=false;
-  for(const x of (p.results||[]).slice().reverse()){
-   if(!x.period||!Number.isInteger(x.number)||!['RED','GREEN','VIOLET'].includes(x.color)||!['BIG','SMALL'].includes(x.size))continue;
-   if(data.colors.some(z=>z.period===x.period)||data.sizes.some(z=>z.period===x.period))continue;
-   const t=Number(x.capturedAt)||Date.now();
-   const cr={v:x.color,t,period:x.period,number:x.number,source:p.source},sr={v:x.size,t,period:x.period,number:x.number,source:p.source};
-   recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);
-   data.colors.unshift(cr);data.sizes.unshift(sr);
-   data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);changed=true;
+  const incoming=p.results||[],known=new Set([...data.colors,...data.sizes,...numberHistory].map(x=>String(x.period||'')));
+  const fresh=incoming.filter(x=>x.period&&!known.has(String(x.period)));
+  const previousLatest=data.colors[0]?.period||data.sizes[0]?.period||chronologicalNumberRecords(numberHistory).slice(-1)[0]?.period||'';
+  const oldIndex=incoming.findIndex(x=>String(x.period)===String(previousLatest));
+  const scoreable=fresh.length===1&&incoming[0]?.period===fresh[0].period&&oldIndex===1;
+  if(fresh.length){
+   if(scoreable){const x=fresh[0],t=Number(x.capturedAt)||Date.now(),cr={v:x.color,t,period:x.period,scoreable:true},sr={v:x.size,t,period:x.period,scoreable:true},nr={...x,scoreable:true};recordPredictionOutcome('color',cr);recordPredictionOutcome('size',sr);recordNumberPredictionOutcome(nr);}
+   else discardPendingForecasts();
+   for(const x of fresh.slice().reverse()){
+    if(!Number.isInteger(x.number)||!['RED','GREEN','VIOLET'].includes(x.color)||!['BIG','SMALL'].includes(x.size))continue;
+    const t=Number(x.capturedAt)||Date.now(),cr={v:x.color,t,period:x.period,number:x.number,source:p.source},sr={v:x.size,t,period:x.period,number:x.number,source:p.source};
+    data.colors.unshift(cr);data.sizes.unshift(sr);
+   }
+   data.colors=data.colors.slice(0,500);data.sizes=data.sizes.slice(0,500);
+   safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));render();saveHistoryToDatabase(p.results||[],requestTimer);syncDatabase();
   }
-  if(changed){safeStorageSet(KEY,JSON.stringify(data));render();saveHistoryToDatabase(p.results||[]);syncDatabase();}
   status.textContent='SOURCE ONLINE · '+p.game;
   document.getElementById('sourcePeriod').textContent=p.latest.period;
   document.getElementById('sourceLatest').textContent='Number '+p.latest.number+' · '+p.latest.color+' · '+p.latest.size;
   time.textContent=p.count+' settled records received · '+new Date(p.fetchedAt).toLocaleTimeString('en-IN')+(p.verifiedAgainstDhaniWin?' · DhaniWin verified':' · provider match pending');
- }catch(e){status.textContent='SOURCE OFFLINE';time.textContent=e.message+' · Last local history remains unchanged.';}
+ }catch(e){if(requestTimer!==selectedTimer)return;status.textContent='SOURCE OFFLINE';time.textContent=e.message+' · Last local history remains unchanged.';}
 }
 setInterval(syncExternalSource,30000);syncExternalSource();
 setInterval(syncDatabase,15000);syncDatabase();
 setInterval(renderLiveTimer,1000);renderLiveTimer();
 async function pollReaderStatus(){try{const r=await fetch('/api/wingo/status?key='+encodeURIComponent(pairKey),{cache:'no-store'});if(!r.ok)throw new Error('status unavailable');const x=await r.json();const age=x.lastSeenAgeMs;const frame=x.lastFrameAgeMs;const timer=x.lastTimerAgeMs;const result=x.lastResultAgeMs;const online=age!==null&&age<10000;const frameLive=frame!==null&&frame<8000;const timerLive=timer!==null&&timer<8000;const status=document.getElementById('readerStatus');if(online){status.textContent=frameLive?'ANDROID ONLINE · LIVE PREVIEW':timerLive?'ANDROID ONLINE · TIMER LIVE':'ANDROID ONLINE · NO FRESH SCREEN';}else{status.textContent='ANDROID NOT CONNECTED';}const fmt=v=>v===null?'never':Math.floor(v/1000)+'s ago';document.getElementById('readerDiag').textContent='Reader: '+fmt(age)+' · Frame: '+fmt(frame)+' · Timer: '+fmt(timer)+' · New result: '+fmt(result)+' · Server history: '+x.resultsCount;}catch(e){document.getElementById('readerStatus').textContent='STATUS CHECK FAILED';document.getElementById('readerDiag').textContent='Server diagnostics unavailable.'}}
 setInterval(pollReaderStatus,3000);pollReaderStatus();
-function selectTimer(t){selectedTimer=t;safeStorageSet("deadtimer_selected_wingo_timer",t);renderLiveTimer();syncDatabase();syncExternalSource();}
+function selectTimer(t){
+ if(!["30S","1M","3M","5M"].includes(t)||t===selectedTimer)return;
+ safeStorageSet(historyKeyForTimer(selectedTimer),JSON.stringify(data));
+ selectedTimer=t;safeStorageSet("deadtimer_selected_wingo_timer",t);
+ data=loadHistoryForTimer(t);numberHistory=[];databaseStatus="CONNECTING";
+ SCORE_KEY=scoreKeyForTimer(t);predictionScore=loadPredictionScore(SCORE_KEY);
+ NUMBER_SCORE_KEY=numberScoreKeyForTimer(t);numberPrediction=loadNumberPrediction(NUMBER_SCORE_KEY);
+ render();renderLiveTimer();syncDatabase();syncExternalSource();if(t==="30S")syncNow();
+}
 function renderLiveTimer(){
  const seconds={"30S":30,"1M":60,"3M":180,"5M":300}[selectedTimer]||30;
  const now=Date.now(),remain=seconds-Math.floor((now/1000)%seconds);
@@ -421,9 +456,9 @@ function advancedSizeDistribution(sizeHistory,numberRecords,decay=0.972){
  const sizeStat=modelDistribution(clean,keys,selectedDecay.decay),sizeDeep=deepSequenceModel(clean,keys);
  const sizeP=sizeDeep.ready?Object.fromEntries(keys.map(k=>[k,sizeStat[k]*0.55+sizeDeep.probs[k]*0.45])):sizeStat;
  const pattern=patternExpert(clean,keys);
- const nums=numberRecords.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9)
+ const nums=chronologicalNumberRecords(numberRecords).slice(-300)
   .map(x=>({v:numberSize(x.number),period:x.period,t:Number(x.capturedAt)||0}));
- const numberP=nums.length?modelDistribution(nums.slice(-300),keys):{BIG:0.5,SMALL:0.5};
+ const numberP=nums.length?modelDistribution(nums,keys):{BIG:0.5,SMALL:0.5};
  const weights={size:0.50,pattern:pattern.active?0.20:0,number:nums.length>=8?0.30:0};
  const total=weights.size+weights.pattern+weights.number;
  const p=Object.fromEntries(keys.map(k=>[k,((sizeP[k]*weights.size)+(pattern.p[k]*weights.pattern)+(numberP[k]*weights.number))/total]));
@@ -439,14 +474,14 @@ function advancedSizeForecast(){
  if(!h.length)return{forecast:{pick:'WAIT',tag:'NO DATA',detail:'No manual size entries or saved number history available yet.',weak:true},model:null,tested:0,correct:0};
  // Avoid counting the same digits twice when they are already the fallback size history.
  const sizeLearning=adaptiveDecay(h,['BIG','SMALL']);
- const model=advancedSizeDistribution(usingNumberFallback?h.slice().reverse():h,usingNumberFallback?[]:numberHistory,sizeLearning.decay);
+ const model=advancedSizeDistribution(h.slice().reverse(),usingNumberFallback?[]:numberHistory,sizeLearning.decay);
  let tested=0,correct=0,majorityCorrect=0;
  const warmup=Math.min(25,Math.max(8,Math.floor(h.length/3)));
  for(let i=warmup;i<h.length;i++){
   const past=h.slice(Math.max(0,i-300),i);
   const cutoff=Number(h[i].t)||0;
   const pastNumbers=usingNumberFallback?[]:numberHistory.filter(x=>!cutoff||!Number(x.capturedAt)||Number(x.capturedAt)<cutoff);
-  const m=advancedSizeDistribution(usingNumberFallback?past.slice().reverse():past,pastNumbers);
+  const m=advancedSizeDistribution(past.slice().reverse(),pastNumbers);
   const guess=m.pick,counts=tally(past,['BIG','SMALL']);
   const majority=counts.BIG>=counts.SMALL?'BIG':'SMALL';
   tested++;if(guess===h[i].v)correct++;if(majority===h[i].v)majorityCorrect++;
@@ -548,25 +583,30 @@ function renderPatternLab(){
  activeInfo.textContent='Current trailing streak: '+last+' × '+streak+'. Active labels can overlap.';
  cards.innerHTML=html;
 }
-const SCORE_KEY='deadtimer_wingo_prediction_score_v1';
-let predictionScore;try{predictionScore=JSON.parse(safeStorageGet(SCORE_KEY)||'{"size":[],"color":[],"pending":{}}')}catch(e){predictionScore={size:[],color:[],pending:{}}}
-predictionScore.size=Array.isArray(predictionScore.size)?predictionScore.size:[];
-predictionScore.color=Array.isArray(predictionScore.color)?predictionScore.color:[];
-predictionScore.pending=predictionScore.pending||{};
-predictionScore.gates=predictionScore.gates||{};
-['size','color'].forEach(k=>{const g=predictionScore.gates[k];if(g&&g.revision>0&&g.lastRate<55&&!g.strategy){g.strategy='pattern-refresh';g.lowStreak=1;g.cautious=false;g.selectedStrategy=null;}});
+function scoreKeyForTimer(timer){return timer==="30S"?"deadtimer_wingo_prediction_score_v1":"deadtimer_wingo_prediction_score_"+timer.toLowerCase()+"_v1";}
+function loadPredictionScore(key){let p;try{p=JSON.parse(safeStorageGet(key)||'{"size":[],"color":[],"pending":{}}')}catch(e){p={size:[],color:[],pending:{}}}p.size=Array.isArray(p.size)?p.size:[];p.color=Array.isArray(p.color)?p.color:[];p.pending=p.pending||{};p.gates=p.gates||{};["size","color"].forEach(k=>{const g=p.gates[k];if(g&&g.revision>0&&g.lastRate<55&&!g.strategy){g.strategy="pattern-refresh";g.lowStreak=Math.max(1,g.lowStreak||1);g.cautious=true;g.selectedStrategy=null;}});return p;}
+let SCORE_KEY=scoreKeyForTimer(selectedTimer);
+let predictionScore=loadPredictionScore(SCORE_KEY);
+function discardPendingForecasts(){
+ predictionScore.pending.color=null;predictionScore.pending.size=null;numberPrediction.pending=null;
+ safeStorageSet(SCORE_KEY,JSON.stringify(predictionScore));safeStorageSet(NUMBER_SCORE_KEY,JSON.stringify(numberPrediction));
+}
 function recordPredictionOutcome(kind,record){
  const pending=predictionScore.pending[kind];
- if(pending&&pending.anchor!==record.period&&pending.anchor!==String(record.t)){
-  predictionScore[kind].push({kind,predicted:pending.predicted,actual:record.v,hit:pending.predicted===record.v,at:Date.now(),period:record.period||null,features:pending.features||null,modelRevision:pending.modelRevision||0});
-  predictionScore[kind]=predictionScore[kind].slice(-1000);
-  const results=predictionScore[kind],g=predictionScore.gates[kind]||(predictionScore.gates[kind]={lastEvalCount:0,revision:0});
-  if(results.length-g.lastEvalCount>=25){
-   const recent=results.slice(-25),hits=recent.filter(x=>x.hit).length,rate=hits/25*100;
-   g.lastEvalCount=results.length;g.lastRate=Number(rate.toFixed(1));g.lastHits=hits;g.lastCheckedAt=Date.now();
-   if(rate<55){g.revision=(g.revision||0)+1;g.lowStreak=(g.lowStreak||0)+1;g.strategy='pattern-refresh';g.selectedStrategy=null;g.selectedHits=null;g.selectedTested=null;g.cautious=g.lowStreak>=2;g.reanalyzedAt=Date.now();g.reason='Last 25 hit-rate below 55%; refreshed strategy using up to 500 results';}
-   else{g.lowStreak=0;g.cautious=false;g.strategy='adaptive';g.selectedStrategy=null;g.reason='Last 25 hit-rate at/above 55%; continue monitoring';}
-  }
+ if(!pending)return;
+ const resultPeriod=String(record.period||"");
+ if(resultPeriod&&String(pending.anchor)===resultPeriod)return;
+ // Period-based OCR/source records are scored only after the sync layer confirms exactly one adjacent new round.
+ if(resultPeriod&&record.scoreable!==true)return;
+ if(!resultPeriod&&(!Number(record.t)||Number(record.t)<=Number(pending.createdAt||0)))return;
+ predictionScore[kind].push({kind,predicted:pending.predicted,actual:record.v,hit:pending.predicted===record.v,at:Date.now(),period:record.period||null,features:pending.features||null,modelRevision:pending.modelRevision||0});
+ predictionScore[kind]=predictionScore[kind].slice(-1000);
+ const results=predictionScore[kind],g=predictionScore.gates[kind]||(predictionScore.gates[kind]={lastEvalCount:0,revision:0});
+ if(results.length-g.lastEvalCount>=25){
+  const recent=results.slice(-25),hits=recent.filter(x=>x.hit).length,rate=hits/25*100;
+  g.lastEvalCount=results.length;g.lastRate=Number(rate.toFixed(1));g.lastHits=hits;g.lastCheckedAt=Date.now();
+  if(rate<55){g.revision=(g.revision||0)+1;g.lowStreak=(g.lowStreak||0)+1;g.strategy='pattern-refresh';g.selectedStrategy=null;g.selectedHits=null;g.selectedTested=null;g.cautious=true;g.reanalyzedAt=Date.now();g.reason='Last 25 hit-rate below 55%; refresh on up to 500 results; forecasts paused pending a stronger signal';}
+  else{g.lowStreak=0;g.cautious=false;g.strategy='adaptive';g.selectedStrategy=null;g.reason='Last 25 hit-rate at/above 55%; continue monitoring';}
  }
  predictionScore.pending[kind]=null;
  safeStorageSet(SCORE_KEY,JSON.stringify(predictionScore));
@@ -673,10 +713,10 @@ function renderMissLab(){
 function setTrend(prefix,x){document.getElementById(prefix==='size'?'nextSize':'nextColor').textContent=x.pick;let tag=document.getElementById(prefix+'Tag');tag.textContent=x.tag;tag.className='tag'+(x.weak?' weak':'');document.getElementById(prefix+'Detail').textContent=x.detail}
 function fmtTime(t){return new Date(t).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
 
-const NUMBER_SCORE_KEY='deadtimer_wingo_number_score_v1';
-let numberPrediction;
-try{numberPrediction=JSON.parse(safeStorageGet(NUMBER_SCORE_KEY)||'{"results":[],"pending":null}')}catch(e){numberPrediction={results:[],pending:null}}
-numberPrediction.results=Array.isArray(numberPrediction.results)?numberPrediction.results:[];
+function numberScoreKeyForTimer(timer){return timer==="30S"?"deadtimer_wingo_number_score_v1":"deadtimer_wingo_number_score_"+timer.toLowerCase()+"_v1";}
+function loadNumberPrediction(key){let p;try{p=JSON.parse(safeStorageGet(key)||'{"results":[],"pending":null}')}catch(e){p={results:[],pending:null}}p.results=Array.isArray(p.results)?p.results:[];return p;}
+let NUMBER_SCORE_KEY=numberScoreKeyForTimer(selectedTimer);
+let numberPrediction=loadNumberPrediction(NUMBER_SCORE_KEY);
 function chronologicalNumberRecords(records){
  return records.filter(x=>Number.isInteger(Number(x.number))&&Number(x.number)>=0&&Number(x.number)<=9).slice().sort((a,b)=>{
   const ta=Number(a.capturedAt)||Number(a.t)||0,tb=Number(b.capturedAt)||Number(b.t)||0;
@@ -703,7 +743,7 @@ function numberDistribution(records){
 function numberSize(n){return Number(n)>=5?'BIG':'SMALL'}
 function recordNumberPredictionOutcome(record){
  const pending=numberPrediction.pending;
- if(!pending||String(pending.anchor)===String(record.period||''))return;
+ if(!pending||record.scoreable!==true||String(pending.anchor)===String(record.period||''))return;
  const actual=Number(record.number);if(!Number.isInteger(actual)||actual<0||actual>9)return;
  numberPrediction.results.push({predictedNumber:pending.number,actualNumber:actual,numberHit:pending.number===actual,predictedSize:pending.size,actualSize:numberSize(actual),sizeHit:pending.size===numberSize(actual),period:record.period||null,at:Number(record.capturedAt)||Date.now()});
  numberPrediction.results=numberPrediction.results.slice(-1000);
