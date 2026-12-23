@@ -20,9 +20,10 @@ socket.on("disconnect", () => {
 });
 $("password").addEventListener("keydown", e => { if (e.key === "Enter") $("login").click(); });
 $("copyLink").onclick = async () => { const url = $("permanentLink").href; try { await navigator.clipboard.writeText(url); $("linkStatus").textContent = "Permanent sharing link copied."; } catch { $("linkStatus").textContent = "Copy unavailable. Select and copy the link above."; } };
-$("logout").onclick = () => { socket.emit("admin:logout"); adminPassword = ""; isAdminReady = false; $("dashboard").hidden = true; $("loginPanel").hidden = false; $("msg").textContent = "Logged out."; };
+$("logout").onclick = () => { socket.emit("admin:logout"); adminPassword = ""; isAdminReady = false; localStorage.removeItem("deadtimerAdminAuthenticated"); $("dashboard").hidden = true; $("loginPanel").hidden = false; $("msg").textContent = "Logged out."; };
 socket.on("admin:ready", items => {
   isAdminReady = true;
+  localStorage.setItem("deadtimerAdminAuthenticated","1");
   $("loginPanel").hidden = true; $("dashboard").hidden = false;
   $("msg").textContent = "Admin login successful.";
   items.forEach(item => { renderSession(item); if (item.location) renderLocation({id:item.id, ...item.location}); });
